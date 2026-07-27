@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — Consistent Hashing Notes</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · After Lesson 0013</p>
+      <h1>Consistent Hashing — Compressed Notes</h1>
+      <p class="lead">Keep this after you finish the lesson checks — not before.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Term</th><th>Meaning in this English</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>hash % n</code></td><td>Classic mapping; changing <em>n</em> reshuffles almost everything</td></tr>
+        <tr><td><code>remap</code></td><td>Keys move to a different server / slot after membership change</td></tr>
+        <tr><td><code>hash ring / unit circle</code></td><td>Abstract circle where keys and servers get hash positions</td></tr>
+        <tr><td><code>next clockwise</code></td><td>Rule that assigns a key to its owner on the ring</td></tr>
+        <tr><td><code>~1/n relocate</code></td><td>Typical fraction that moves when the <em>n</em>th server joins</td></tr>
+        <tr><td><code>virtual nodes</code></td><td>Many ring labels per physical machine — smoother load &amp; failover</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>One sentence</strong>
+      Consistent hashing keeps most key→server assignments stable when the set of servers changes.
+    </div>
+
+    <p><a href="../lessons/0013-reading-consistent-hashing.html">← Lesson 13</a></p>
+  </article>
+</body>
+</html>

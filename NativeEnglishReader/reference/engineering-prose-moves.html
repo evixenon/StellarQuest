@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — Four Moves in Engineering Prose</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · Print-friendly</p>
+      <h1>Four Moves in Engineering Prose</h1>
+      <p class="lead">Level D text (ADRs, design docs, RFC-style blogs) almost always follows this shape. You do not need domain knowledge — only move labels.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Move</th><th>Signal words</th><th>Question it answers</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>1 · Problem</strong></td><td><em>While</em>, <em>once</em>, <em>becomes a bottleneck</em></td><td>What breaks or limits the simple approach?</td></tr>
+        <tr><td><strong>2 · Alternative</strong></td><td><em>Sharding</em>, <em>instead</em>, <em>preserves … but</em></td><td>What else could we do, and what does it cost?</td></tr>
+        <tr><td><strong>3 · Decision</strong></td><td><em>We therefore</em>, <em>adopt</em>, <em>choose</em></td><td>What did we pick?</td></tr>
+        <tr><td><strong>4 · Trade-off</strong></td><td><em>trades</em>, <em>at the cost of</em>, <em>in exchange for</em></td><td>What did we give up to get what?</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>One-sentence summary template</strong>
+      Because [problem], we chose [decision] instead of [alternative], accepting [cost].
+    </div>
+
+    <p><a href="../lessons/0003-engineering-prose-moves.html">→ Lesson 3 practice</a> · <a href="../reference/reading-levels.html">Reading levels</a></p>
+  </article>
+</body>
+</html>

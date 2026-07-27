@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reference: Seams &amp; Interfaces</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Reference</div>
+    <h1>Seams &amp; Interfaces</h1>
+    <p class="lede">快速查阅：变化点、接缝、窄接口。来自 lesson 0001。</p>
+  </header>
+
+  <h2>术语</h2>
+  <ul>
+    <li><strong>变化点 (change point)</strong>：你预期未来会改的决策——格式、算法策略、数据源、部署环境等。</li>
+    <li><strong>稳定点 (stable point)</strong>：流水线骨架、数据在模块间的形状、错误如何上报——短期内不该因小需求而重写的部分。</li>
+    <li><strong>接缝 (seam)</strong>：能在不改动该处源码的情况下改变行为的位置（Feathers）。生产代码与测试/替换实现共用同一调用点。</li>
+    <li><strong>启用点 (enabling point)</strong>：决定走哪一种行为的地方（注入依赖、工厂、链接不同库等）。</li>
+    <li><strong>窄接口</strong>：只暴露调用方真正需要的操作与类型；实现细节不泄漏。</li>
+  </ul>
+
+  <h2>动手前三问</h2>
+  <ol>
+    <li>哪些决策我几乎肯定会改？</li>
+    <li>哪些步骤的顺序与数据形状应保持稳定？</li>
+    <li>变化点能不能收进一个名字清晰的接口后面？</li>
+  </ol>
+
+  <h2>主来源</h2>
+  <ul>
+    <li><a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#S-interfaces">Core Guidelines — Interfaces</a></li>
+    <li><a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">Feathers — Seams (InformIT excerpt)</a></li>
+    <li><a href="https://martinfowler.com/bliki/LegacySeam.html">Fowler — Legacy Seam</a></li>
+  </ul>
+
+  <footer class="lesson-footer">
+    <a href="../lessons/0001-design-seams-before-code.html">← Lesson 0001</a>
+  </footer>
+</body>
+</html>

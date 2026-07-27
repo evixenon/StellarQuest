@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 1 — The Skeleton of Every English Tech Doc</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0001 · ~8 minutes · Reading</p>
+      <h1>The Skeleton of Every English Tech Doc</h1>
+      <p class="lead">Before you read every word, learn to see the bones. Most English docs share the same shape — once you spot it, you read faster.</p>
+    </header>
+
+    <section>
+      <h2>Why this matters for you</h2>
+      <p>Algorithm and engineering docs (PyTorch, NumPy, Kubernetes, gRPC, internal wikis) almost always follow a predictable layout. <strong>Skimming the skeleton</strong> tells you where to spend deep-reading time — and what you can skip on a first pass.</p>
+      <p>This same skeleton appears inside English tutorials: each section is a mini-doc with Overview → Steps → Notes.</p>
+    </section>
+
+    <section>
+      <h2>The five sections you will see again and again</h2>
+      <div class="doc-skeleton">
+<span class="heading"># Overview / Introduction</span>
+<span class="comment">  → What is this? One paragraph. Read this first.</span>
+
+<span class="heading"># Prerequisites / Before you begin</span>
+<span class="comment">  → What you need installed or already know. Scan for blockers.</span>
+
+<span class="heading"># Quick start / Getting started</span>
+<span class="comment">  → Shortest path to a working example. Tutorials live here.</span>
+
+<span class="heading"># Reference / API / Parameters</span>
+<span class="comment">  → Every field, type, default. Look up later, not on first read.</span>
+
+<span class="heading"># Notes / Limitations / See also</span>
+<span class="comment">  → Edge cases, <span class="signal">deprecated</span> warnings, links out.</span>
+      </div>
+
+      <div class="callout">
+        <strong>Reading strategy</strong>
+        Overview → Prerequisites (30 sec) → Quick start (if you need to run code) → Reference only when you hit an unknown symbol.
+      </div>
+    </section>
+
+    <section>
+      <h2>Signal words: the doc is talking to you</h2>
+      <p>English technical writing uses <strong>modal verbs</strong> to encode obligation and risk. These four appear constantly:</p>
+      <table>
+        <thead>
+          <tr><th>Word</th><th>Meaning in docs</th><th>Example</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>must</code></td><td>Required — skip this and something breaks</td><td>You <em>must</em> set <code>batch_size</code> before training.</td></tr>
+          <tr><td><code>should</code></td><td>Recommended — works without it, but not ideal</td><td>You <em>should</em> normalize inputs for stability.</td></tr>
+          <tr><td><code>may</code></td><td>Optional — your choice</td><td>You <em>may</em> pass a custom <code>seed</code>.</td></tr>
+          <tr><td><code>must not</code></td><td>Forbidden — causes error or undefined behavior</td><td>You <em>must not</em> call this from multiple threads.</td></tr>
+        </tbody>
+      </table>
+      <p>Callout boxes add urgency:</p>
+      <ul>
+        <li><strong>Note</strong> — extra context, usually safe to skim</li>
+        <li><strong>Warning</strong> — read carefully; data loss or security risk</li>
+        <li><strong>Deprecated</strong> — still works today, will be removed; find the replacement</li>
+      </ul>
+      <p>Primary source: <a href="https://developers.google.com/style/word-list" target="_blank" rel="noopener">Google Developer Documentation Style Guide — Word list</a></p>
+    </section>
+
+    <section>
+      <h2>Practice: match the section to your goal</h2>
+      <p>You open the English docs for a new graph library. You want to run the smallest working example in the next ten minutes. Which section do you read <em>first</em> after Overview?</p>
+
+      <form class="quiz" id="quiz1" onsubmit="return checkQuiz(event)">
+        <fieldset>
+          <legend>Pick one</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q1" value="a"> Reference — full list of every class and method</label>
+            <label><input type="radio" name="q1" value="b"> Quick start — shortest path to runnable code</label>
+            <label><input type="radio" name="q1" value="c"> Limitations — known bugs and platform support</label>
+            <label><input type="radio" name="q1" value="d"> Changelog — version history since v0.1</label>
+          </div>
+          <button type="submit">Check answer</button>
+          <div class="quiz-feedback" id="quiz1-feedback"></div>
+        </fieldset>
+      </form>
+
+      <p><em>Try from memory first.</em> Then open any English doc you use this week and label its sections with these five names.</p>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win from this lesson</h2>
+      <p>You can open any unfamiliar English doc, name its five sections in under a minute, and know whether to deep-read or skim. That cuts lookup fatigue before you even hit vocabulary.</p>
+    </div>
+
+    <section>
+      <h2>Primary reading</h2>
+      <ul>
+        <li><a href="https://developer.mozilla.org/en-US/docs/MDN/Writing_guidelines/Page_types" target="_blank" rel="noopener">MDN — Page types</a> (how docs split into tutorials vs reference)</li>
+      </ul>
+    </section>
+
+    <footer class="lesson-footer">
+      <p>Questions? Ask your teacher in chat — e.g. “Walk me through a PyTorch doc page using this skeleton” or “What does <em>should</em> vs <em>must</em> mean in this sentence?”</p>
+      <p>Next lesson (when ready): <strong>decoding tutorial steps</strong> — imperative verbs and conditional chains in “If … then …” sentences.</p>
+    </footer>
+  </article>
+
+  <script>
+    function checkQuiz(e) {
+      e.preventDefault();
+      const selected = document.querySelector('input[name="q1"]:checked');
+      const feedback = document.getElementById('quiz1-feedback');
+      if (!selected) {
+        feedback.className = 'quiz-feedback incorrect';
+        feedback.textContent = 'Pick an option first.';
+        return false;
+      }
+      if (selected.value === 'b') {
+        feedback.className = 'quiz-feedback correct';
+        feedback.textContent = 'Correct. Quick start is built for your goal: runnable code fast. Reference is for lookup after you are already running.';
+      } else {
+        feedback.className = 'quiz-feedback incorrect';
+        feedback.textContent = 'Not quite. For a working example in ten minutes, head to Quick start after Overview. Reference is a dictionary — use it when you hit an unknown symbol.';
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

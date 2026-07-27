@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — CGCQ+A and Follow-ups</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · Print-friendly</p>
+      <h1>CGCQ+A · Artifacts · Follow-ups</h1>
+      <p class="lead">After basic CGCQ is easy: attach evidence, then steer turn two when the first answer misses.</p>
+    </header>
+
+    <h2>CGCQ+A</h2>
+    <p>Same four blocks — add an <strong>Artifact</strong> inside Context (or right after it):</p>
+    <table>
+      <thead>
+        <tr><th>Artifact type</th><th>When to use</th><th>Lead with</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Error</strong></td><td>Crash, exception, CI fail</td><td><em>Here's the traceback:</em></td></tr>
+        <tr><td><strong>Code</strong></td><td>Bug in a function</td><td><em>Relevant snippet:</em></td></tr>
+        <tr><td><strong>Metrics</strong></td><td>Perf, accuracy drift</td><td><em>Numbers:</em></td></tr>
+        <tr><td><strong>Diff</strong></td><td>Regression after change</td><td><em>What changed:</em></td></tr>
+      </tbody>
+    </table>
+
+    <h2>Follow-up (turn 2)</h2>
+    <p>When the first answer is vague or wrong, don't restart — add three lines:</p>
+    <ol>
+      <li><strong>I tried</strong> … (what you did from the answer)</li>
+      <li><strong>Instead I got</strong> … (actual outcome)</li>
+      <li><strong>Narrow:</strong> … (scope the next question to one file / layer / setting)</li>
+    </ol>
+
+    <h2>Skim the reply (RSC)</h2>
+    <p><em>Heuristic only</em> — common for how-to replies, not universal. See <a href="../reference/reply-skim-shapes.html">reply shapes</a>.</p>
+    <table>
+      <thead>
+        <tr><th>Move</th><th>Look for</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>R · Recommendation</strong></td><td>First sentence or "I'd …"</td></tr>
+        <tr><td><strong>S · Steps</strong></td><td>Numbered list, imperatives</td></tr>
+        <tr><td><strong>C · Caveat</strong></td><td>However, note, if this fails</td></tr>
+      </tbody>
+    </table>
+
+    <p><a href="../reference/ai-prompt-frame.html">Basic CGCQ</a> · <a href="../lessons/0006-cgcq-artifacts-followups.html">Lesson 6</a></p>
+  </article>
+</body>
+</html>

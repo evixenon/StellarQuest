@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — Four Technical Landscapes</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · Print-friendly</p>
+      <h1>Four Technical Landscapes (Your English World)</h1>
+      <p class="lead">Each domain has its own doc habits and phrase clusters. You are building familiarity in all four.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Landscape</th><th>Where you meet English</th><th>Register</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>C++</strong></td><td>cppreference, ISO wording, Core Guidelines, compiler errors</td><td>Precise, legalistic — <em>undefined behavior</em>, <em>lifetime</em></td></tr>
+        <tr><td><strong>Computer vision</strong></td><td>OpenCV, PyTorch vision, papers, Hugging Face model cards</td><td>Pipeline — <em>backbone</em>, <em>inference</em>, <em>augmentation</em></td></tr>
+        <tr><td><strong>Tennis tech</strong></td><td>Sports analytics, tracking papers, broadcast CV repos</td><td>Scene + event — <em>court line</em>, <em>ball track</em>, <em>bounce</em></td></tr>
+        <tr><td><strong>AI harnessing</strong></td><td>Agent frameworks, tool-calling docs, eval harness READMEs</td><td>Orchestration — <em>tool use</em>, <em>grounding</em>, <em>trace</em></td></tr>
+      </tbody>
+    </table>
+
+    <h2>C++ — phrases you'll see</h2>
+    <table>
+      <thead><tr><th>Phrase</th><th>Environment meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>undefined behavior (UB)</code></td><td>Compiler may do anything; don't rely on result</td></tr>
+        <tr><td><code>lifetime / dangling</code></td><td>Object validity period; pointer outlives object</td></tr>
+        <tr><td><code>RAII</code></td><td>Acquire resource in ctor, release in dtor</td></tr>
+        <tr><td><code>move semantics</code></td><td>Transfer ownership without copy</td></tr>
+        <tr><td><code>constexpr</code></td><td>Evaluated at compile time when possible</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Computer vision — phrases you'll see</h2>
+    <table>
+      <thead><tr><th>Phrase</th><th>Environment meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>backbone</code></td><td>Feature extractor network (ResNet, ViT, …)</td></tr>
+        <tr><td><code>pretrained weights</code></td><td>Checkpoint trained on large dataset (ImageNet, …)</td></tr>
+        <tr><td><code>bounding box / bbox</code></td><td>Rectangle around detected object</td></tr>
+        <tr><td><code>IoU</code></td><td>Overlap score between predicted and ground-truth box</td></tr>
+        <tr><td><code>data augmentation</code></td><td>Random flips, crops, color jitter during training</td></tr>
+        <tr><td><code>inference pipeline</code></td><td>Preprocess → model → postprocess for deployment</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Tennis tech — phrases you'll see</h2>
+    <table>
+      <thead><tr><th>Phrase</th><th>Environment meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>court line detection</code></td><td>Find baselines / sidelines in video frame</td></tr>
+        <tr><td><code>homography</code></td><td>Map image plane to court top-down view</td></tr>
+        <tr><td><code>ball tracking</code></td><td>Follow ball position across frames</td></tr>
+        <tr><td><code>bounce detection</code></td><td>Find when/where ball hits court</td></tr>
+        <tr><td><code>keypoint / pose</code></td><td>Body joints for player motion analysis</td></tr>
+        <tr><td><code>rally segmentation</code></td><td>Split video into point/rally segments</td></tr>
+      </tbody>
+    </table>
+
+    <h2>AI harnessing — phrases you'll see</h2>
+    <table>
+      <thead><tr><th>Phrase</th><th>Environment meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>tool calling / function calling</code></td><td>Model invokes APIs you expose</td></tr>
+        <tr><td><code>agent loop</code></td><td>Think → act → observe → repeat</td></tr>
+        <tr><td><code>orchestration</code></td><td>Wire models, tools, memory, policies together</td></tr>
+        <tr><td><code>grounding</code></td><td>Tie model output to retrieved facts or tools</td></tr>
+        <tr><td><code>eval harness</code></td><td>Scripted tests for agent / model behavior</td></tr>
+        <tr><td><code>trace / span</code></td><td>Log of steps for debugging agent runs</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Cross-cutting doc habits</h2>
+    <ul>
+      <li><strong>README</strong> — quick start, install, minimal example</li>
+      <li><strong>API reference</strong> — parameters, defaults, must/should</li>
+      <li><strong>Tutorial</strong> — if/unless steps (<a href="../lessons/0002-placement-diagnostic.html">Level C</a>)</li>
+      <li><strong>Paper abstract</strong> — claim / contrast / evidence (<a href="../lessons/0004-paper-abstract-moves.html">Level E</a>)</li>
+      <li><strong>AI prompt</strong> — CGCQ when you ask (<a href="../reference/ai-prompt-frame.html">CGCQ</a> · <a href="../reference/cgcq-plus.html">CGCQ+A</a>)</li>
+    </ul>
+
+    <p><a href="../lessons/0007-english-tech-environment.html">→ Lesson 7</a></p>
+  </article>
+</body>
+</html>

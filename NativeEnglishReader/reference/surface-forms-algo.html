@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — Algorithm Doc Surface Forms</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · Print-friendly</p>
+      <h1>Algorithm Doc Surface Forms</h1>
+      <p class="lead">Training/inference phrase cluster. For all four domains see <a href="tech-environment-landscapes.html">landscapes reference</a>.</p>
+    </header>
+
+    <h2>Four recognition types</h2>
+    <table>
+      <thead>
+        <tr><th>Type</th><th>Pattern</th><th>Example</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Repurposed word</strong></td><td>Everyday word, technical meaning</td><td><code>memory</code> = RAM; <code>attention</code> = mechanism</td></tr>
+        <tr><td><strong>Fixed collocation</strong></td><td>Words that stick together</td><td><code>learning rate</code>, <code>fine-tune</code>, <code>warm up</code></td></tr>
+        <tr><td><strong>Process phrase</strong></td><td>Describes a stage or bottleneck</td><td><code>data loader bottleneck</code>, <code>forward pass</code></td></tr>
+        <tr><td><strong>Doc formula</strong></td><td>Boilerplate in APIs/specs</td><td><code>deprecated in favor of</code>, <code>defaults to</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2>Training cluster (starter set)</h2>
+    <table>
+      <thead>
+        <tr><th>English surface form</th><th>Concept (bind here)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>epoch</code></td><td>One full pass over the training dataset</td></tr>
+        <tr><td><code>batch size</code></td><td>Samples per gradient update step</td></tr>
+        <tr><td><code>learning rate / lr</code></td><td>Step size for weight updates</td></tr>
+        <tr><td><code>fine-tune</code></td><td>Train a pretrained model on a new task/data</td></tr>
+        <tr><td><code>checkpoint</code></td><td>Saved model weights at a point in training</td></tr>
+        <tr><td><code>warmup steps</code></td><td>LR ramp-up period at start of training</td></tr>
+        <tr><td><code>converge</code></td><td>Loss stops improving meaningfully</td></tr>
+        <tr><td><code>overfit</code></td><td>Model memorizes train set, fails to generalize</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Inference &amp; perf cluster</h2>
+    <table>
+      <thead>
+        <tr><th>English surface form</th><th>Concept</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>inference / eval mode</code></td><td>Running trained model for prediction, not training</td></tr>
+        <tr><td><code>forward pass</code></td><td>Input → output through the network (no backward)</td></tr>
+        <tr><td><code>throughput</code></td><td>Examples processed per unit time</td></tr>
+        <tr><td><code>latency / p99</code></td><td>Delay; 99th percentile worst-case delay</td></tr>
+        <tr><td><code>bottleneck</code></td><td>Slowest stage limiting overall speed</td></tr>
+        <tr><td><code>OOM</code> / <code>out of memory</code></td><td>GPU/RAM exhausted</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Doc formulas</h2>
+    <table>
+      <thead>
+        <tr><th>Phrase</th><th>Meaning</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>X is deprecated in favor of Y</code></td><td>Stop using X; use Y instead (X will be removed later)</td></tr>
+        <tr><td><code>defaults to</code></td><td>Value used when you pass nothing</td></tr>
+        <tr><td><code>must be / should be</code></td><td>Required vs recommended (see <a href="../lessons/0001-doc-skeleton.html">Lesson 1</a>)</td></tr>
+        <tr><td><code>is undefined behavior</code></td><td>Don't do this — results are not specified</td></tr>
+      </tbody>
+    </table>
+
+    <p><a href="../lessons/0007-english-tech-environment.html">→ Lesson 7</a> · <a href="tech-environment-landscapes.html">All landscapes</a></p>
+  </article>
+</body>
+</html>

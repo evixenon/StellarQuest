@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0002 — 何时拆 + 文件怎么放</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Lesson 0002 · Design &amp; layout</div>
+    <h1>何时拆 + 文件怎么放</h1>
+    <p class="lede">
+      一课练一件复合技能：先判断「该不该为变化点留接缝」，再把该留的东西
+      安进合理的 <code>.hpp</code> / <code>.cpp</code> 位置——避免为小功能堆接口，也避免全塞进一个文件。
+    </p>
+  </header>
+
+  <p>
+    接续 <a href="0001-design-seams-before-code.html">0001</a>。
+    你问过：三个接口会不会让仓库臃肿？声明和实现该放哪？
+    答案不是「永远拆」或「永远一个文件」，而是<strong>按变化点收税</strong>。
+  </p>
+
+  <h2>知识 A — 何时拆：决策三问</h2>
+
+  <p>
+    Feathers 的接缝是「能换行为而不改调用处」的位置
+    （<a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">节选</a>）。
+    绿色项目里，等价于：只在<strong>预计会变</strong>的决策后面留窄接口。
+  </p>
+
+  <aside class="callout">
+    动手前问三句：（1）会变吗？（2）不拆的话，改动会撕开谁？（3）多一个类型/文件的税，是否小于返工税？
+    三问都偏「是」→ 拆。只有一处会变 → 只拆那一处。确定一次性 → 可以不拆。
+  </aside>
+
+  <p>对照你工作里的算法工具：</p>
+  <ul>
+    <li><strong>该拆：</strong>实验期要换预处理 / 换损失函数 / 换导出格式——变化点明确。</li>
+    <li><strong>可先不拆：</strong>内部一次性脚本、路径写死、下周就丢——拆接口是假装企业架构。</li>
+    <li><strong>半拆：</strong>读入写出暂时稳定，只有变换会狂换 → 只要 <code>ITransform</code>（或函数对象），不必机械拆三个。</li>
+  </ul>
+
+  <p>
+    「仓库臃肿」通常来自<strong>无意义的类型与目录</strong>，不是来自「为真实变化点多写了 15 行纯虚声明」。
+    文件数 ≠ 复杂度；缠在一起的改动面才是。
+  </p>
+
+  <h2>知识 B — 文件怎么放（跟项目约定，默认跟 Guidelines）</h2>
+
+  <p>
+    Core Guidelines 开宗明义：区分声明（接口）与定义（实现），用头文件表达接口与逻辑结构
+    （<a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#S-source">Source files</a>）。
+    本课只需抓住几条：
+  </p>
+  <ul>
+    <li>
+      <a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Rs-file-suffix">SF.1</a>：
+      实现文件用 <code>.cpp</code>，接口用头文件；若仓库已统一 <code>.hpp</code>，<strong>跟仓库</strong>，不要标新立异。
+    </li>
+    <li>
+      <a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Rs-inline">SF.2</a>：
+      头文件里不要放非 inline 的函数定义 / 带存储的对象定义（避免 ODR 链接灾难）。
+    </li>
+    <li>
+      <a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Rs-declaration-header">SF.3</a>：
+      被多个 <code>.cpp</code> 共用的声明，必须进头文件。
+    </li>
+    <li>
+      <a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Rs-source-include">SF.5</a>：
+      每个 <code>.cpp</code> 应先 include 定义自己接口的那个头——自己吃自己的药，确保头自洽。
+    </li>
+  </ul>
+
+  <p>默认骨架（小功能、已决定拆 Transform）：</p>
+<pre><code>include/batch_tool/
+  batch.hpp              // POD / 数据形状，常 header-only
+  transform.hpp          // ITransform（若三问说「拆」）
+  pipeline.hpp           // Pipeline 声明
+src/
+  zscore_transform.cpp   // 具体策略的定义（可另配 .hpp）
+  pipeline.cpp
+  main.cpp               // 组装点：唯一知道「用哪个具体类」
+</code></pre>
+
+  <p>
+    规则口诀：<strong>接口与形状进头；有分量的实现进 cpp；组装进 main/工厂。</strong>
+    尚未决定拆接缝时，可以先 <code>tool.cpp</code> 单文件——等第一个真实变化撞上来，再抽头与接口，而不是先交「企业级空壳」。
+  </p>
+
+  <aside class="callout">
+    速查：<a href="../reference/split-and-file-layout.html">reference/split-and-file-layout.html</a>
+  </aside>
+
+  <h2>练习 A — 三场景：拆不拆？拆哪里？</h2>
+
+  <div class="exercise">
+    <div class="label">对每个场景写出：拆哪些类型 / 不拆什么 / 一句话理由</div>
+    <p><strong>场景 1：</strong>同事让你写个 30 行小工具：读一个 CSV 列求和，跑完就删。路径写死。</p>
+    <p><strong>场景 2：</strong>推理前处理：输入近期稳定（公司内部二进制），但归一化 / 裁剪 / 无操作三种变换要在实验间切换，输出格式暂定文本。</p>
+    <p><strong>场景 3：</strong>流水线要同时服务训练与线上：输入可能从本地文件换成内存缓冲，变换策略会换，导出要同时支持调试用文本与上线用二进制。</p>
+  </div>
+
+  <div class="exercise">
+    <div class="label">对照答案（先自己写再看）</div>
+    <p><strong>场景 1：</strong>不拆。一个 <code>.cpp</code>（或脚本）即可；三问里「会变吗」基本是否。</p>
+    <p><strong>场景 2：</strong>半拆——至少 <code>ITransform</code>（或等价策略对象）+ 组装点；Source/Sink 可先具体类甚至函数，等真变再抽。</p>
+    <p><strong>场景 3：</strong>三处变化点都成立 → Source / Transform / Sink 接缝都值得留；Pipeline 只编排。</p>
+  </div>
+
+  <h2>练习 B — 把场景 2 落成文件树（高强度）</h2>
+
+  <div class="exercise">
+    <div class="label">禁止先写函数体；只交树状路径 + 每个文件一句话职责</div>
+    <p>
+      假设项目用 <code>include/</code> + <code>src/</code>，头文件扩展名 <code>.hpp</code>。
+      针对<strong>场景 2</strong>画出你的树。然后回答强制变更：
+    </p>
+    <p><strong>变更：</strong>新增第四种变换「鲁棒缩放」，且要能在命令行切换。</p>
+    <ul>
+      <li>你应<strong>新增/改动</strong>哪些路径？</li>
+      <li>哪些路径必须<strong>保持不动</strong>？</li>
+    </ul>
+  </div>
+
+  <div class="exercise">
+    <div class="label">参考树（同构即可）</div>
+<pre><code>include/preprocess/
+  batch.hpp
+  transform.hpp          // ITransform
+  pipeline.hpp           // 可选：若编排非平凡
+src/
+  normalize_transform.cpp
+  clip_transform.cpp
+  identity_transform.cpp
+  pipeline.cpp           // 若有
+  main.cpp               // 解析 CLI，组装具体 Transform
+</code></pre>
+    <p>
+      变更后：新增 <code>robust_scale_transform.cpp</code>（+ 其声明头若需要），改 <code>main.cpp</code> 的组装/CLI。
+      <code>transform.hpp</code> 与既有三种变换的<strong>公式实现</strong>不应被撕开；Pipeline 若只编排也不该改。
+    </p>
+  </div>
+
+  <h2>练习 C — 抓坏味道（检索）</h2>
+  <p>不看上文，指出下面布局的两处问题（各一句话）：</p>
+<pre><code>include/
+  everything.hpp     // ISource, ITransform, ISink, Pipeline, 以及三个具体类的完整实现
+src/
+  main.cpp           // 几乎是空的，只 include everything.hpp
+</code></pre>
+
+  <div class="exercise">
+    <div class="label">参考</div>
+    <p>
+      （1）把具体类的完整实现塞进头，违背 SF.2 精神，拉长编译、放大依赖。
+      （2）未按变化点分文件：换一种 Sink 仍要触碰「上帝头文件」，组装点也没成为清晰启用点。
+    </p>
+  </div>
+
+  <h2>测验</h2>
+
+  <div class="quiz"
+       data-answer="2"
+       data-ok="对：一次性且确定不变 → 不拆，避免假装架构。"
+       data-bad="再想决策三问：会变吗？这题里几乎不会。">
+    <div class="prompt">1. 路径写死的一次性 CSV 求和小工具，默认怎么做？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">先拆三个接口再写实现以免以后返工</button>
+      <button type="button" class="choice" data-index="1">只把 Sink 拆成接口，Source 与公式仍内联</button>
+      <button type="button" class="choice" data-index="2">可以单文件直写，变化点未成立就不必拆</button>
+      <button type="button" class="choice" data-index="3">必须上插件系统与动态库才能算工程化</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="1"
+       data-ok="对：半拆——变化点在 Transform，就优先只拆那里。"
+       data-bad="再想：三问只在变换策略上同时为真。">
+    <div class="prompt">2. 输入输出暂稳、只有三种变换要切换时？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">必须同时拆齐 Source Transform Sink 三接口</button>
+      <button type="button" class="choice" data-index="1">优先只为 Transform 留接缝，其余可后抽</button>
+      <button type="button" class="choice" data-index="2">禁止任何接口，全部逻辑只能写在 main 里</button>
+      <button type="button" class="choice" data-index="3">把三种公式用宏拼进同一个头文件函数中</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="0"
+       data-ok="对：SF.2——头文件不应承载非 inline 的函数定义。"
+       data-bad="对照 SF.2：头里放非 inline 定义会踩 ODR。">
+    <div class="prompt">3. 下列哪一项最符合 SF.2 的意图？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">具体 Transform 的成员函数定义放进 .cpp</button>
+      <button type="button" class="choice" data-index="1">把所有 .cpp 里的实现剪切进同一个公开头</button>
+      <button type="button" class="choice" data-index="2">在头文件里定义带外部链接的全局缓冲区</button>
+      <button type="button" class="choice" data-index="3">让每个源文件各自复制一份接口结构体定义</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="3"
+       data-ok="对：组装点改动 + 新策略文件；接口头与编排通常不动。"
+       data-bad="再想启用点在哪：谁决定『此刻用哪个具体类』？">
+    <div class="prompt">4. 场景 2 新增第四种变换时，合理改动面是？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">重写 batch.hpp 并修改全部旧变换的公式代码</button>
+      <button type="button" class="choice" data-index="1">只改 pipeline 的编排循环，不新增任何源文件</button>
+      <button type="button" class="choice" data-index="2">删除 ITransform，改回在 main 里写死三种分支</button>
+      <button type="button" class="choice" data-index="3">新增策略实现文件，并改 main 的组装与选项</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="primary-source">
+    <h2>主来源（课后必读）</h2>
+    <p>
+      精读 Core Guidelines
+      <a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#S-source">Source files</a>
+      开篇说明，以及 <strong>SF.1、SF.2、SF.3、SF.5</strong>。
+      读完用自己的话回答：头文件与 <code>.cpp</code> 各自不该装什么？
+    </p>
+  </div>
+
+  <div class="followup">
+    <h2>向教师追问</h2>
+    <p>
+      不清楚的地方直接问我：半拆时 Source 要不要预先留接口、
+      <code>.h</code> vs <code>.hpp</code>、CMake 里如何把这些文件编进同一个 target，等等。
+    </p>
+    <p>
+      <strong>请回复本课最大的一个疑惑</strong>（一句话即可）——默认成为 lesson 0003 主题。
+    </p>
+  </div>
+
+  <footer class="lesson-footer">
+    <a href="0001-design-seams-before-code.html">← 0001</a> ·
+    <a href="../reference/split-and-file-layout.html">reference</a> ·
+    <a href="../MISSION.md">MISSION.md</a>
+  </footer>
+</body>
+</html>

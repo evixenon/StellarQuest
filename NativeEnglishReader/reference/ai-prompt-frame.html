@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — CGCQ Prompt Frame</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · Print-friendly</p>
+      <h1>CGCQ — Context · Goal · Constraint · Question</h1>
+      <p class="lead">Four lines. Same order every time. Works for Cursor, ChatGPT, Claude, Copilot.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Block</th><th>Starts with…</th><th>Answers</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>C · Context</strong></td><td><em>I'm …</em>, <em>I have …</em></td><td>What are you doing? Stack, data, current state?</td></tr>
+        <tr><td><strong>G · Goal</strong></td><td><em>I want to …</em>, <em>I need …</em></td><td>What outcome do you need?</td></tr>
+        <tr><td><strong>C · Constraint</strong></td><td><em>I can't …</em>, <em>Must keep …</em></td><td>Limits — memory, time, API, no refactor?</td></tr>
+        <tr><td><strong>Q · Question</strong></td><td><em>What …</em>, <em>Should I …</em></td><td>One specific ask — not three questions</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>Anti-pattern</strong>
+      Jumping straight to Q ("fix my slow model") forces the AI to guess Context and Constraint — you get generic answers.
+    </div>
+
+    <p><a href="../lessons/0005-ai-prompt-frame.html">→ Lesson 5 practice</a></p>
+  </article>
+</body>
+</html>

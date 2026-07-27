@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 13 — Reading Task: Consistent Hashing</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0013 · Assigned reading · Outside topic</p>
+      <h1>Reading Task: Consistent Hashing</h1>
+      <p class="lead">How distributed caches keep most keys put when servers join or leave. Timed pass, then checks — including vocab in context.</p>
+    </header>
+
+    <section>
+      <p>
+        Sources:
+        <a href="https://en.wikipedia.org/wiki/Consistent_hashing" target="_blank" rel="noopener">Wikipedia — Consistent hashing</a> ·
+        <a href="https://doi.org/10.1145/258533.258660" target="_blank" rel="noopener">Karger et al., 1997</a> ·
+        Prior: <a href="0012-reading-background-subtraction.html">Lesson 12</a> ·
+        Notes: <a href="../reference/consistent-hashing-notes.html">compressed reference</a>
+      </p>
+    </section>
+
+    <section>
+      <h2>The passage</h2>
+      <p class="rt-hint" style="margin-bottom:0.75rem"><strong>Start reading</strong> → one pass → <strong>Finished passage</strong> below → quizzes. Self-check MCQs in the page; paste <strong>timer + write-backs</strong> in chat.</p>
+      <div id="reading-timer" data-passage=".passage" data-lesson="Lesson 0013 · Consistent hashing"></div>
+      <div class="passage">
+        <p>
+          <strong>Consistent hashing</strong> is a hashing technique designed for a changing set of slots — often cache servers.
+          In ordinary hash tables, the mapping is usually a modular operation: <code>hash(key) % n</code>, where <em>n</em> is the number of servers.
+          When <em>n</em> changes (scale-out or an outage), that formula reshuffles the mapping so that <strong>nearly all keys must be remapped</strong>.
+          Moving almost every cached object is expensive and can create a thundering herd of cache misses.
+        </p>
+        <p>
+          Consistent hashing avoids that blow-up. Both keys and servers are hashed onto an abstract <strong>unit circle</strong> (a hash ring).
+          Each key is assigned to the <strong>next server clockwise</strong> on the ring.
+          If a server is removed, only the keys that pointed to it move — to the next clockwise neighbor.
+          If a server is added, only about a <strong>1/n</strong> fraction of keys relocate on average; the <strong>vast majority keep their prior assignments</strong>.
+          That is the property that makes the scheme “consistent” as membership changes.
+        </p>
+        <p>
+          A practical problem remains: with few servers, random placements on the ring can leave uneven arcs, so some machines get more keys than others.
+          Systems therefore place each physical server at several points using <strong>virtual nodes</strong> (duplicate labels on the ring that point to the same machine).
+          When one server fails, its virtual nodes are scattered; their keys redistribute across different neighbors instead of dumping the whole load onto a single successor.
+          Consistent hashing became a building block for distributed caches, CDNs, and many distributed hash tables.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Comprehension checks</h2>
+      <p class="rt-hint">Use <em>Check answers</em> here. Paste MCQ letters in chat only if you want to discuss one.</p>
+      <form class="quiz" id="q-batch" onsubmit="return checkBatch(event)">
+        <fieldset>
+          <legend>1. Why does <code>hash(key) % n</code> hurt so much when <em>n</em> changes?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q1" value="a" required> Nearly all keys remap, so caches reshuffle and miss heavily.</label>
+            <label><input type="radio" name="q1" value="b"> Nearly no keys remap, so caches reshuffle and miss heavily.</label>
+            <label><input type="radio" name="q1" value="c"> Nearly all keys remap, so disks shrink and miss lightly.</label>
+            <label><input type="radio" name="q1" value="d"> Nearly no keys remap, so disks shrink and miss lightly.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>2. How does a key find its server on the ring?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q2" value="a" required> Walk counterclockwise to the previous hashed server point.</label>
+            <label><input type="radio" name="q2" value="b"> Walk clockwise to the next hashed server point.</label>
+            <label><input type="radio" name="q2" value="c"> Walk counterclockwise to the farthest hashed server point.</label>
+            <label><input type="radio" name="q2" value="d"> Walk clockwise to the farthest hashed server point.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>3. When the <em>n</em>th server is added, about how many keys move?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q3" value="a" required> About all keys on average; most prior assignments break.</label>
+            <label><input type="radio" name="q3" value="b"> About 1/n of keys on average; most prior assignments hold.</label>
+            <label><input type="radio" name="q3" value="c"> About n keys on average; most prior assignments break.</label>
+            <label><input type="radio" name="q3" value="d"> About n² keys on average; most prior assignments hold.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>4. Why introduce virtual nodes for a physical server?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q4" value="a" required> Scatter its ring points so load and failover stay more even.</label>
+            <label><input type="radio" name="q4" value="b"> Scatter its ring points so load and failover stay more skewed.</label>
+            <label><input type="radio" name="q4" value="c"> Merge its ring points so load and failover stay more even.</label>
+            <label><input type="radio" name="q4" value="d"> Merge its ring points so load and failover stay more skewed.</label>
+          </div>
+          <button type="submit">Check answers</button>
+          <div class="quiz-feedback" id="batch-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section>
+      <h2>Write-back (chat)</h2>
+      <p>Answer in English. Paste your <strong>timer report</strong> with A + B.</p>
+
+      <h3>A · Meaning</h3>
+      <ol>
+        <li>In one or two sentences: what goes wrong if adding one cache server remaps almost every key?</li>
+        <li>A teammate says: “Consistent hashing still reshuffles the whole cache whenever membership changes.” Correct them using the passage.</li>
+      </ol>
+
+      <h3>B · Vocab (this context)</h3>
+      <p>Explain each phrase <em>as used in the passage</em> — short paraphrase is enough:</p>
+      <ol start="3">
+        <li><strong>nearly all keys must be remapped</strong></li>
+        <li><strong>unit circle</strong> (hash ring)</li>
+        <li><strong>vast majority keep their prior assignments</strong></li>
+        <li><strong>virtual nodes</strong></li>
+      </ol>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You can state the consistent-hashing trade-off in English: minimize remaps when servers change, place keys on a ring clockwise, and use virtual nodes to even out load.</p>
+    </div>
+
+    <footer class="lesson-footer">
+      <p>Stuck on a sentence or MCQ? Ask in chat. Primary source: Wikipedia + Karger et al. (1997).</p>
+    </footer>
+  </article>
+
+  <script src="../assets/reading-timer.js"></script>
+  <script>
+    function checkBatch(e) {
+      e.preventDefault();
+      var keys = ['q1', 'q2', 'q3', 'q4'];
+      var expect = { q1: 'a', q2: 'b', q3: 'b', q4: 'a' };
+      var fb = document.getElementById('batch-feedback');
+      var missing = keys.some(function (k) {
+        return !document.querySelector('input[name="' + k + '"]:checked');
+      });
+      if (missing) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer all four questions first.';
+        return false;
+      }
+      var wrong = keys.filter(function (k) {
+        return document.querySelector('input[name="' + k + '"]:checked').value !== expect[k];
+      });
+      if (!wrong.length) {
+        fb.className = 'quiz-feedback correct';
+        fb.style.display = 'block';
+        fb.textContent = 'All four correct. Now do write-backs A + B in chat with your timer report.';
+      } else {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent =
+          'Not yet. Hints: (1) almost everything remaps; (2) next clockwise; (3) ~1/n moves; (4) even load/failover. Missed: ' +
+          wrong.join(', ') +
+          '.';
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

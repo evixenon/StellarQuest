@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — Background Subtraction Notes</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · After Lesson 0012</p>
+      <h1>Background Subtraction — Compressed Notes</h1>
+      <p class="lead">Keep this after you finish the lesson checks — not before.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Term</th><th>Meaning in this paper’s English</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>background subtraction</code></td><td>Find image parts that do not fit a model of the empty scene</td></tr>
+        <tr><td><code>pixel-level model</code></td><td>Separate density / statistics for each pixel location</td></tr>
+        <tr><td><code>single Gaussian</code></td><td>One mean+variance per pixel — too weak for complex histories</td></tr>
+        <tr><td><code>GMM</code></td><td>Mixture of Gaussians; richer multimodal background</td></tr>
+        <tr><td><code>online component selection</code></td><td>Choose how many mixture parts per pixel while running</td></tr>
+        <tr><td><code>adapt / not frozen</code></td><td>Update with recent frames; light and objects change</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>One sentence</strong>
+      Pixel-level background subtraction scores “does this new value fit this pixel’s background density?” — and the density must keep adapting.
+    </div>
+
+    <p><a href="../lessons/0012-reading-background-subtraction.html">← Lesson 12</a></p>
+  </article>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Prior pain points from intake interview
+
+Learner is a junior algorithm-role engineer whose real work spans development, algorithm design/optimization, and testing (often with AI). Self-reported gaps: modern C++ / STL / concurrency fluency; design that starts mid-implementation and becomes hard to change, plus weak logging habits; unfamiliarity with style guides and best practices; shaky CMake and compiler-flag literacy. Prefers interleaved, problem-driven lessons over a fixed priority stack; ~3h/week; wants high-intensity practice. This sets the ZPD floor: do not assume mastery in any of those areas, and do not re-interview the same list unless evidence shows change.

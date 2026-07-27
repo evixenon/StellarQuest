@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 6 — CGCQ+A, Follow-ups, Reply Skim</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0006 · ~12 minutes · two ~6-min blocks</p>
+      <h1>CGCQ+A, Follow-ups, Reply Skim</h1>
+      <p class="lead">CGCQ is easy for you — this lesson doubles the density: attach artifacts, steer turn two, skim AI answers without triple re-read.</p>
+    </header>
+
+    <section>
+      <p>Reference: <a href="../reference/cgcq-plus.html">CGCQ+A cheat sheet</a> · Basic: <a href="../reference/ai-prompt-frame.html">CGCQ</a> · Prior: <a href="0005-ai-prompt-frame.html">Lesson 5</a></p>
+      <div class="callout">
+        <strong>Session shape</strong>
+        Block 1 (~6 min): CGCQ+A — two examples + two quizzes. Pause 30 s. Block 2 (~6 min): follow-ups + skim replies. Stop.
+      </div>
+    </section>
+
+    <!-- BLOCK 1 -->
+    <section>
+      <h2>Block 1 — CGCQ+A</h2>
+      <p>Add an <strong>Artifact</strong> to Context: traceback, snippet, or numbers. The AI can't guess these.</p>
+
+      <h3>Example A — error artifact</h3>
+      <div class="passage">
+        <p><strong>Context:</strong> I'm running PyTorch 2.2 DDP training on 4 GPUs. <em>Traceback:</em> <code>RuntimeError: Expected to have finished reduction in the prior iteration before starting a new one.</code></p>
+        <p><strong>Goal:</strong> I want this epoch to finish without crashing.</p>
+        <p><strong>Constraint:</strong> I can't remove DDP; single-GPU is too slow for our deadline.</p>
+        <p><strong>Question:</strong> Which unused-parameter or gradient-as-bucket-view setting should I check first?</p>
+      </div>
+
+      <h3>Example B — metrics artifact</h3>
+      <div class="passage">
+        <p><strong>Context:</strong> ResNet-50 on ImageNet, single A100. <em>Numbers:</em> step time 420 ms, GPU util 61%, dataloader wait 38% of step.</p>
+        <p><strong>Goal:</strong> I want GPU util above 85% without OOM.</p>
+        <p><strong>Constraint:</strong> Batch size is already maxed at 256; I can't change the model.</p>
+        <p><strong>Question:</strong> Should I tune num_workers, prefetch_factor, or pinned memory first?</p>
+      </div>
+
+      <form class="quiz" id="artifact-quiz" onsubmit="return checkArtifact(event)">
+        <fieldset>
+          <legend>In Example A, what type of artifact is attached?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="art1" value="a" required> A code snippet from the model file</label>
+            <label><input type="radio" name="art1" value="b"> A traceback from a runtime error</label>
+            <label><input type="radio" name="art1" value="c"> A table of benchmark metrics</label>
+            <label><input type="radio" name="art1" value="d"> A git diff of recent changes</label>
+          </div>
+        </fieldset>
+        <fieldset style="margin-top:1rem">
+          <legend>In Example B, which line is the Constraint?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="art2" value="a" required> ResNet-50 on ImageNet, single A100.</label>
+            <label><input type="radio" name="art2" value="b"> I want GPU util above 85% without OOM.</label>
+            <label><input type="radio" name="art2" value="c"> Batch size is maxed at 256; no model change.</label>
+            <label><input type="radio" name="art2" value="d"> Should I tune workers or prefetch first?</label>
+          </div>
+          <button type="submit">Check Block 1</button>
+          <div class="quiz-feedback" id="artifact-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- BLOCK 2 -->
+    <section>
+      <h2>Block 2 — Follow-ups + skim the reply</h2>
+
+      <h3>When turn one misses</h3>
+      <div class="passage">
+        <p><strong>I tried</strong> setting <code>num_workers=8</code> and <code>pin_memory=True</code> as suggested.</p>
+        <p><strong>Instead I got</strong> step time 410 ms (was 420 ms) — GPU util still 63%.</p>
+        <p><strong>Narrow:</strong> Only suggest changes inside <code>DataLoader</code> construction — not model or optimizer.</p>
+      </div>
+
+      <h3>Skim AI replies — RSC</h3>
+      <p>Same trick as reading abstracts: don't decode every word on first pass.</p>
+      <table>
+        <thead>
+          <tr><th>Move</th><th>Grab this first</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>R · Recommendation</strong></td><td>Opening sentence — the main answer</td></tr>
+          <tr><td><strong>S · Steps</strong></td><td>Numbered list — what to do</td></tr>
+          <tr><td><strong>C · Caveat</strong></td><td><em>However / Note / If</em> — when it breaks</td></tr>
+        </tbody>
+      </table>
+
+      <div class="passage">
+        <p><strong>R:</strong> I'd raise <code>prefetch_factor</code> to 4 and enable <code>persistent_workers=True</code> before touching the model.</p>
+        <p><strong>S:</strong> (1) Set prefetch_factor=4. (2) Set persistent_workers=True. (3) Profile one epoch with torch.profiler.</p>
+        <p><strong>C:</strong> However, persistent_workers increases RAM — watch host OOM if workers hold large tensors.</p>
+      </div>
+
+      <form class="quiz" id="rsc-quiz" onsubmit="return checkRsc(event)">
+        <fieldset>
+          <legend>In the sample reply, where is the Caveat?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="rsc" value="a" required> The opening sentence about prefetch_factor</label>
+            <label><input type="radio" name="rsc" value="b"> The numbered profiler steps in the middle</label>
+            <label><input type="radio" name="rsc" value="c"> The however sentence about host RAM</label>
+            <label><input type="radio" name="rsc" value="d"> The question about batch size at the end</label>
+          </div>
+        </fieldset>
+        <fieldset style="margin-top:1rem">
+          <legend>Which follow-up line narrows scope for turn two?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="fu" value="a" required> I tried setting num_workers and pin_memory True.</label>
+            <label><input type="radio" name="fu" value="b"> Instead I got step time 410 ms, util still 63%.</label>
+            <label><input type="radio" name="fu" value="c"> Only suggest DataLoader changes, not model code.</label>
+            <label><input type="radio" name="fu" value="d"> My GPU is an A100 with batch size 256 today.</label>
+          </div>
+          <button type="submit">Check Block 2</button>
+          <div class="quiz-feedback" id="rsc-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section>
+      <h2>Your turn</h2>
+      <p>Take a real issue from this week. Draft <strong>CGCQ+A</strong> (include one artifact). Then write one <strong>follow-up</strong> sentence triple as if the AI's first answer partially failed.</p>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You attach evidence to prompts, steer turn two without restarting, and skim replies for R → S → C — the other half of "talk to AI in English."</p>
+    </div>
+
+    <footer class="lesson-footer">
+      <p>Paste a two-turn conversation in chat; we'll tighten both prompt and reply skim. Ask: "Is this artifact enough?" or "Where's the Caveat?"</p>
+      <p>Reading track: <a href="0007-english-tech-environment.html">Lesson 7 — English tech environment</a></p>
+    </footer>
+  </article>
+
+  <script>
+    function checkArtifact(e) {
+      e.preventDefault();
+      const a1 = document.querySelector('input[name="art1"]:checked');
+      const a2 = document.querySelector('input[name="art2"]:checked');
+      const fb = document.getElementById('artifact-feedback');
+      if (!a1 || !a2) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer both Block 1 questions.';
+        return false;
+      }
+      const ok = a1.value === 'b' && a2.value === 'c';
+      fb.className = 'quiz-feedback ' + (ok ? 'correct' : 'incorrect');
+      fb.style.display = 'block';
+      fb.textContent = ok
+        ? 'Correct. Example A = traceback artifact. Example B Constraint = batch maxed, no model change.'
+        : 'Not quite. A = traceback (RuntimeError…). B Constraint = batch size maxed + no model change.';
+      return false;
+    }
+
+    function checkRsc(e) {
+      e.preventDefault();
+      const rsc = document.querySelector('input[name="rsc"]:checked');
+      const fu = document.querySelector('input[name="fu"]:checked');
+      const fb = document.getElementById('rsc-feedback');
+      if (!rsc || !fu) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer both Block 2 questions.';
+        return false;
+      }
+      const ok = rsc.value === 'c' && fu.value === 'c';
+      fb.className = 'quiz-feedback ' + (ok ? 'correct' : 'incorrect');
+      fb.style.display = 'block';
+      fb.textContent = ok
+        ? 'Correct. Caveat = however + host RAM. Narrow = DataLoader only, not model.'
+        : 'Not quite. Caveat = "However, persistent_workers increases RAM…". Narrow = "Only suggest DataLoader changes".';
+      return false;
+    }
+  </script>
+</body>
+</html>

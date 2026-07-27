@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — Duration &amp; Convexity Notes</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · After Lesson 0014</p>
+      <h1>Duration &amp; Convexity — Compressed Notes</h1>
+      <p class="lead">Keep this after you finish the lesson checks — not before.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Term</th><th>Meaning in this English</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>modified duration</code></td><td>First-order (linear) estimate of price vs yield for small moves</td></tr>
+        <tr><td><code>convexity</code></td><td>Second-order bend of the price–yield curve</td></tr>
+        <tr><td><code>positive convexity</code></td><td>Option-free: more gain when yields fall; less loss when yields rise</td></tr>
+        <tr><td><code>effective duration</code></td><td>Sensitivity to curve shifts when cash flows can change (options)</td></tr>
+        <tr><td><code>negative convexity</code></td><td>Callable near the money: upside capped near call price</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>One sentence</strong>
+      Duration is the straight-line guess; convexity fixes the bend; callables need effective measures because cash flows are not fixed.
+    </div>
+
+    <p><a href="../lessons/0014-reading-duration-convexity.html">← Lesson 14</a></p>
+  </article>
+</body>
+</html>

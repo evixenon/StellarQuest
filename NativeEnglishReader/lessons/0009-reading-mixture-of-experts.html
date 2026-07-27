@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 9 — Reading Task: Mixture of Experts</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0009 · Assigned reading · Comprehension</p>
+      <h1>Reading Task: Mixture of Experts</h1>
+      <p class="lead">How some large models grow huge in parameters without paying huge compute on every token. Read once, then check what the text forces you to conclude.</p>
+    </header>
+
+    <section>
+      <p>Primary source: <a href="https://arxiv.org/abs/2101.03961" target="_blank" rel="noopener">Fedus et al., Switch Transformers (2021)</a> · Prior: <a href="0008-reading-speculative-decoding.html">Lesson 8</a></p>
+    </section>
+
+    <section>
+      <h2>The passage</h2>
+      <p class="rt-hint" style="margin-bottom:0.75rem"><strong>Start reading</strong> above the text · <strong>Finished passage</strong> at the bottom when you finish · paste the report with your answers. Bands: <a href="../reference/reading-timer-bands.html">soft pace guide</a>.</p>
+      <div id="reading-timer" data-passage=".passage" data-lesson="Lesson 0009 · MoE"></div>
+      <div class="passage">
+        <p>
+          In a dense Transformer, the same feed-forward weights process every token.
+          A <strong>Mixture-of-Experts (MoE)</strong> layer replaces that single feed-forward block with a pool of expert networks and a small <strong>router</strong> (also called a gating network).
+          For each token, the router scores the experts and sends the token only to a few of them — often the top-<em>k</em>, and in the Switch design, top-1.
+          The unused experts stay idle for that token. The model can therefore hold an “outrageous” number of parameters while keeping <strong>per-token FLOPs</strong> roughly constant as you add experts.
+        </p>
+        <p>
+          That sparsity is the point — and also the risk. If the router collapses onto a handful of favorites, most experts learn almost nothing and capacity is wasted.
+          Switch Transformers add an auxiliary <strong>load-balancing loss</strong> so that, across a batch, tokens are encouraged to spread across experts rather than stampeding to one winner.
+          Experts also have a finite <strong>capacity</strong> (a buffer size). When too many tokens choose the same expert, overflow tokens may be <strong>dropped</strong> (passed through via residual, without that expert’s transform).
+          Tuning capacity and the balancing loss keeps the drop rate low enough that quality does not collapse.
+        </p>
+        <p>
+          Do not confuse “more parameters” with “more compute per token.” An MoE checkpoint can look enormous on disk and still run with a compute budget close to a smaller dense model — because only a slice of the weights fires for each token.
+          The bill you do pay is elsewhere: routing logic, uneven expert load, and communication when experts live on different devices.
+          If those overheads dominate, a sparse model can train or serve slower than a dense baseline even when FLOPs-per-token look attractive on paper.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Comprehension checks</h2>
+      <form class="quiz" id="q-batch" onsubmit="return checkBatch(event)">
+        <fieldset>
+          <legend>1. What does the router decide for each token?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q1" value="a" required> Which few experts will process that token right now.</label>
+            <label><input type="radio" name="q1" value="b"> Which few layers will freeze during the next epoch.</label>
+            <label><input type="radio" name="q1" value="c"> Which few batches will skip the next optimizer step.</label>
+            <label><input type="radio" name="q1" value="d"> Which few GPUs will store the full dense checkpoint.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>2. Why can MoE parameter count grow without matching FLOPs growth?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q2" value="a" required> Every expert runs on every token, but each expert is tiny.</label>
+            <label><input type="radio" name="q2" value="b"> Only a subset of experts runs on each token, sparsely.</label>
+            <label><input type="radio" name="q2" value="c"> No expert runs on any token until after the final layer.</label>
+            <label><input type="radio" name="q2" value="d"> All experts share one weight tensor copied across devices.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>3. What problem does the load-balancing loss target?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q3" value="a" required> Tokens stampede to a few experts; others stay unused.</label>
+            <label><input type="radio" name="q3" value="b"> Tokens skip the router entirely; gradients stay unused.</label>
+            <label><input type="radio" name="q3" value="c"> Tokens duplicate across all experts; memory stays unused.</label>
+            <label><input type="radio" name="q3" value="d"> Tokens reverse through residual paths; capacity stays unused.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>4. Expert capacity is exceeded for one expert. What can happen?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q4" value="a" required> Overflow tokens may be dropped and skip that expert’s transform.</label>
+            <label><input type="radio" name="q4" value="b"> Overflow tokens may be cloned and run every expert’s transform.</label>
+            <label><input type="radio" name="q4" value="c"> Overflow tokens may be frozen and skip the residual connection.</label>
+            <label><input type="radio" name="q4" value="d"> Overflow tokens may be queued and block the entire training step.</label>
+          </div>
+          <button type="submit">Check answers</button>
+          <div class="quiz-feedback" id="batch-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section>
+      <h2>Write-back (chat)</h2>
+      <p>Answer in English (2–4 sentences each).</p>
+      <ol>
+        <li>A teammate says: “This MoE model has 8× more parameters, so each token must cost ~8× more compute.” Using the passage, why is that wrong?</li>
+        <li>When would a sparse MoE still be <em>slower</em> than a dense model in practice, even if FLOPs-per-token look good?</li>
+      </ol>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You can explain sparse routing, load balance, and capacity drops from an English systems/ML passage — without treating “bigger checkpoint” as “heavier per token.”</p>
+    </div>
+
+    <footer class="lesson-footer">
+      <p>Unclear sentence? Ask in chat. Next: <a href="0010-reading-multiview-labelfree.html">Lesson 10</a> (from your materials).</p>
+    </footer>
+  </article>
+
+  <script src="../assets/reading-timer.js"></script>
+  <script>
+    function checkBatch(e) {
+      e.preventDefault();
+      var keys = ['q1', 'q2', 'q3', 'q4'];
+      var expect = { q1: 'a', q2: 'b', q3: 'a', q4: 'a' };
+      var fb = document.getElementById('batch-feedback');
+      var missing = keys.some(function (k) {
+        return !document.querySelector('input[name="' + k + '"]:checked');
+      });
+      if (missing) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer all four questions first.';
+        return false;
+      }
+      var wrong = keys.filter(function (k) {
+        return document.querySelector('input[name="' + k + '"]:checked').value !== expect[k];
+      });
+      if (!wrong.length) {
+        fb.className = 'quiz-feedback correct';
+        fb.style.display = 'block';
+        fb.textContent = 'All four correct. Now answer the two write-backs in chat.';
+      } else {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent =
+          'Not yet. Hints: (1) router picks experts; (2) sparse activation; (3) avoid collapse to favorites; (4) overflow can drop. Missed: ' +
+          wrong.join(', ') +
+          '.';
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

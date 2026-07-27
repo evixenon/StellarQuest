@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reference: 何时拆 &amp; 文件怎么放</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Reference</div>
+    <h1>何时拆 &amp; 文件怎么放</h1>
+    <p class="lede">lesson 0002 压缩速查。接缝粒度 + 头/源文件安置。</p>
+  </header>
+
+  <h2>何时拆（决策三问）</h2>
+  <ol>
+    <li><strong>会变吗？</strong> 这个决策在可预见的需求/实验里会换吗？</li>
+    <li><strong>换了会撕开谁？</strong> 若不拆，改动会被迫碰到哪些本不该知道细节的代码？</li>
+    <li><strong>拆的税可接受吗？</strong> 多一个类型/文件的导航成本，是否小于「缠在一起」的返工成本？</li>
+  </ol>
+  <p>三问都「是」→ 留下接缝。只有一处会变 → <strong>只拆那一处</strong>。确定一次性 → 可以不拆。</p>
+
+  <h2>文件安置（默认习惯）</h2>
+  <ul>
+    <li>声明（接口）→ 头文件；定义（实现）→ <code>.cpp</code>（项目若已用 <code>.hpp</code> 则跟项目）</li>
+    <li>多文件共用的声明必须进头文件</li>
+    <li><code>.cpp</code> 先 <code>#include</code> 自己的头，再写实现</li>
+    <li>小 POD / 纯接口可 header-only；非平凡成员函数进 <code>.cpp</code></li>
+    <li>组装点（<code>main</code> / 工厂）是唯一知道「此刻用哪个具体类」的地方</li>
+  </ul>
+
+  <h2>小项目骨架</h2>
+<pre><code>include/feature/
+  batch.hpp
+  transform.hpp      // 接口（若已决定拆）
+  pipeline.hpp
+src/
+  zscore_transform.cpp
+  pipeline.cpp
+  main.cpp           // 组装
+</code></pre>
+
+  <h2>主来源</h2>
+  <ul>
+    <li><a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#S-source">Core Guidelines — Source files</a>（SF.1–SF.5）</li>
+    <li><a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">Feathers — Seams</a></li>
+    <li><a href="../lessons/0001-design-seams-before-code.html">Lesson 0001</a></li>
+  </ul>
+
+  <footer class="lesson-footer">
+    <a href="../lessons/0002-when-to-split-and-where-files-go.html">← Lesson 0002</a>
+  </footer>
+</body>
+</html>

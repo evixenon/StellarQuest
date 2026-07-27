@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0001 — 先定接缝再写代码</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Lesson 0001 · Design</div>
+    <h1>先定接缝再写代码</h1>
+    <p class="lede">
+      一课只练一件事：动手写实现之前，先标出变化点，并用窄接口隔开，
+      让需求变更时的改动面可控。
+    </p>
+  </header>
+
+  <p>
+    你描述过典型失败模式：先写一截，发现要改，再发现前面写的很难改。
+    这往往不是「不够聪明」，而是<strong>变化点被埋进了稳定流程的实现细节里</strong>——
+    读文件、选算法、写结果缠在同一个函数里，任何一处变更都要撕开整块代码。
+  </p>
+
+  <h2>知识：变化点、稳定点、接缝</h2>
+
+  <p>
+    <strong>变化点</strong>是你预期会改的决策：输入从文件换成网络、变换从「归一化」换成「裁剪」、
+    输出从 CSV 换成二进制。
+    <strong>稳定点</strong>是流水线的骨架：仍是「读入 → 变换 → 写出」，批数据仍以某种
+    <code>Batch</code> 形状在模块间流动。
+  </p>
+
+  <p>
+    Michael Feathers 把<strong>接缝 (seam)</strong>定义成：能在<strong>不改动该处源码</strong>的情况下
+    改变程序行为的位置
+    （<a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">InformIT 节选</a>；
+    亦见 <a href="https://martinfowler.com/bliki/LegacySeam.html">Fowler 的简述</a>）。
+    对绿色项目，等价操作为：在变化点上<strong>先留下窄接口</strong>，再填实现——
+    这样「换策略」改的是启用点（注入哪个实现），而不是改调用方每一行。
+  </p>
+
+  <p>
+    C++ Core Guidelines 把接口视为「程序两部分之间的契约」，并强调显式、强类型、
+    不把实现复杂度泄漏给调用方
+    （<a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#S-interfaces">Interfaces</a>，
+    尤其 <a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Ri-explicit">I.1</a>、
+    <a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Ri-typed">I.4</a>）。
+    本课不要求你背下整章；只要记住：
+    <em>接口先于实现，变化点藏在接口后面。</em>
+  </p>
+
+  <aside class="callout">
+    速查表：<a href="../reference/seams-and-interfaces.html">reference/seams-and-interfaces.html</a>
+  </aside>
+
+  <h2>练习 A — 只交接口草图（禁止写实现）</h2>
+
+  <div class="exercise">
+    <div class="label">Scenario</div>
+    <p>
+      你要做一个批处理小工具：从路径读入一批浮点特征 → 做一次变换 → 写到输出路径。
+      第一版产品经理说：输入是文本、每行一个 float；变换是「减均值再除以标准差」；
+      输出还是文本、每行一个 float。
+    </p>
+    <p><strong>任务（用纸或编辑器，但不要写函数体）：</strong></p>
+    <ol>
+      <li>列出至少三个<strong>变化点</strong>和至少两个<strong>稳定点</strong>。</li>
+      <li>只写头文件级草图：类型名 + 纯虚接口或「概念式」函数签名即可。建议至少拆出：
+        <code>ISource</code> / <code>ITransform</code> / <code>ISink</code>（名字可自定），
+        以及一个只编排三者的 <code>Pipeline::run</code>。</li>
+      <li>
+        <code>Pipeline</code> 的实现里<strong>不得</strong>出现具体文件格式或具体公式——
+        那些属于接口后面的类。
+      </li>
+    </ol>
+    <p>
+      与 AI 协同时的正确姿势：你先贴接口草图，再让 AI 填某个实现类；
+      若 AI 一上来写「一个 main 搞定所有事」，驳回并要求按你的接缝重写。
+    </p>
+  </div>
+
+  <p>完成后对照下面的参考拆分（不是唯一答案，但应同构）：</p>
+
+<pre><code>// 稳定：数据形状与编排
+struct Batch { std::vector&lt;float&gt; values; };
+
+struct ISource {
+  virtual ~ISource() = default;
+  virtual Batch read() = 0;
+};
+
+struct ITransform {
+  virtual ~ITransform() = default;
+  virtual Batch apply(const Batch&amp;) = 0;
+};
+
+struct ISink {
+  virtual ~ISink() = default;
+  virtual void write(const Batch&amp;) = 0;
+};
+
+class Pipeline {
+ public:
+  Pipeline(ISource&amp; src, ITransform&amp; xf, ISink&amp; sink);
+  void run();  // read → apply → write only
+};
+
+// 变化：具体类（本课仍可不写实现）
+// TextFileSource, ZScoreTransform, TextFileSink, ...
+</code></pre>
+
+  <h2>练习 B — 强制改需求（检索检验）</h2>
+
+  <div class="exercise">
+    <div class="label">Requirement change — do not peek at answers first</div>
+    <p>产品经理改口，连续提出两条变更。对每一条，先回答：</p>
+    <ul>
+      <li><strong>应该动哪些文件/类？</strong></li>
+      <li><strong>不应该动哪些？</strong>（若你的草图迫使你改到「不该动」的地方，草图有问题。）</li>
+    </ul>
+    <p><strong>变更 1：</strong>变换要从「Z-score」换成可插拔策略——同一流水线要能切换
+      <em>Z-score</em> 与 <em>min-max 缩放到 [0,1]</em>。</p>
+    <p><strong>变更 2：</strong>输出从「每行一个 float 的文本」改成「长度前缀 + 原始 binary float 块」。</p>
+  </div>
+
+  <div class="exercise">
+    <div class="label">Self-check answers</div>
+    <p><strong>变更 1：</strong>应新增/替换一个 <code>ITransform</code> 实现，并在组装处（main / 工厂）选择注入哪个实现。
+      <code>Pipeline</code>、<code>ISource</code>、<code>ISink</code> 不应因换公式而被改写。</p>
+    <p><strong>变更 2：</strong>应新增/替换一个 <code>ISink</code> 实现。
+      <code>Pipeline</code> 与变换逻辑不应知道「文本 vs 二进制」。</p>
+    <p>若你的第一版草图里 <code>run()</code> 直接 <code>ofstream &lt;&lt; value</code> 或内嵌公式——
+      那就是「先写实现导致难改」的微型重现。回去改草图，再回答一次上面两问。</p>
+  </div>
+
+  <h2>练习 C — 一分钟复盘</h2>
+  <p>不看上文，写出：若明天再做一个「读 → 算 → 写」工具，你动手前会先标出的三个变化点是什么？
+    写完再对照练习 A 的列表，看是否仍漏掉「输出格式」或「变换策略」这类高频变化点。</p>
+
+  <h2>测验</h2>
+
+  <div class="quiz"
+       data-answer="2"
+       data-ok="对：接缝让你在启用点切换行为，调用处源码保持不动。"
+       data-bad="再想：接缝强调的是‘不改动该处源码也能换行为’。">
+    <div class="prompt">1. Feathers 所说的 seam，核心是哪一句？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">把所有逻辑写进一个函数里方便阅读</button>
+      <button type="button" class="choice" data-index="1">用更多宏在编译期展开全部算法细节</button>
+      <button type="button" class="choice" data-index="2">能不改该处源码就改变程序行为</button>
+      <button type="button" class="choice" data-index="3">先写实现再提取函数以提高速度</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="1"
+       data-ok="对：换输出格式应落在 Sink 实现；Pipeline 只编排。"
+       data-bad="再想：哪一层‘知道磁盘格式’？那一层才该动。">
+    <div class="prompt">2. 输出改为二进制时，合理改动面是？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">重写 Pipeline 与全部 Transform 公式代码</button>
+      <button type="button" class="choice" data-index="1">替换或新增 Sink 实现并在组装处接入</button>
+      <button type="button" class="choice" data-index="2">只改 Source 头文件里的成员变量类型</button>
+      <button type="button" class="choice" data-index="3">把格式细节抄进每个 Transform 的实现</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="0"
+       data-ok="对：I.1 要求接口显式——隐藏的全局/约定不是好契约。"
+       data-bad="对照 Core Guidelines I.1：接口应显式。">
+    <div class="prompt">3. Core Guidelines I.1「Make interfaces explicit」在反对什么？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">靠隐式全局状态或口头约定传关键依赖</button>
+      <button type="button" class="choice" data-index="1">在头文件里写出虚函数或清晰的函数签名</button>
+      <button type="button" class="choice" data-index="2">把 Source Transform Sink 拆成不同的类型</button>
+      <button type="button" class="choice" data-index="3">给 Pipeline 一个只做编排的 run 成员函数</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="primary-source">
+    <h2>主来源（课后必读）</h2>
+    <p>
+      精读 Core Guidelines
+      <a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#S-interfaces">Interfaces</a>
+      开篇至 <strong>I.1</strong>、<strong>I.4</strong>（可顺带扫 I.25 的标题与例子）。
+      目标不是背条文，而是能用自己的话解释：为什么「显式、强类型的窄接口」能降低改动成本。
+    </p>
+  </div>
+
+  <div class="followup">
+    <h2>向教师追问</h2>
+    <p>
+      我是你的教师，不是一次性讲义。任何不清楚的地方——虚接口 vs 模板策略、
+      <code>Batch</code> 该不该用 <code>span</code>、组装代码放哪——直接问。
+    </p>
+    <p>
+      <strong>请回复本课最大的一个疑惑</strong>（一句话即可）。
+      按我们的约定，它会成为 lesson 0002 的默认主题。
+    </p>
+  </div>
+
+  <footer class="lesson-footer">
+    Mission: <a href="../MISSION.md">MISSION.md</a> ·
+    Resources: <a href="../RESOURCES.md">RESOURCES.md</a> ·
+    Reference: <a href="../reference/seams-and-interfaces.html">seams &amp; interfaces</a> ·
+    Next: <a href="0002-when-to-split-and-where-files-go.html">0002 何时拆 + 文件怎么放</a>
+  </footer>
+</body>
+</html>

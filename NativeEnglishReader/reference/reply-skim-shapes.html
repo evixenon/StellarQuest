@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — Reply Skim Shapes</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · Print-friendly</p>
+      <h1>Reply Skim — Three Shapes</h1>
+      <p class="lead">RSC is one common shape, not a rule. Pick the shape, then scan the slots.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Shape</th><th>When</th><th>Scan order</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>RSC</strong></td><td>How-to / debug with steps</td><td>Recommendation → Steps → Caveat</td></tr>
+        <tr><td><strong>AF</strong></td><td>Short factual / yes-no</td><td>Answer (line 1) → Follow-up question if any</td></tr>
+        <tr><td><strong>FB</strong></td><td>Code-heavy reply</td><td>First comment line → Block signature / imports</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>Fallback (any shape)</strong>
+      First sentence + any bullets or code + last sentence.
+    </div>
+
+    <p><a href="../reference/cgcq-plus.html">CGCQ+A</a> · <a href="../lessons/0007-english-tech-environment.html">Lesson 7 (reading)</a></p>
+  </article>
+</body>
+</html>

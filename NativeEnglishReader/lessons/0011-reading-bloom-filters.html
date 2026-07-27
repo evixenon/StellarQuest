@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 11 — Reading Task: Bloom Filters</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0011 · Assigned reading · Outside topic</p>
+      <h1>Reading Task: Bloom Filters</h1>
+      <p class="lead">A classic space-efficient trick for “is this maybe in the set?” Timed first pass, then checks — including a short vocab write-back.</p>
+    </header>
+
+    <section>
+      <p>
+        Sources: <a href="https://en.wikipedia.org/wiki/Bloom_filter" target="_blank" rel="noopener">Wikipedia — Bloom filter</a> ·
+        <a href="https://redis.io/docs/latest/develop/data-types/probabilistic/bloom-filter/" target="_blank" rel="noopener">Redis — Bloom filter docs</a> ·
+        Prior: <a href="0010-reading-multiview-labelfree.html">Lesson 10</a>
+      </p>
+    </section>
+
+    <section>
+      <h2>The passage</h2>
+      <p class="rt-hint" style="margin-bottom:0.75rem"><strong>Start reading</strong> → one pass → <strong>Finished passage</strong> at the bottom → then quizzes (looking back after the timer is fine).</p>
+      <div id="reading-timer" data-passage=".passage" data-lesson="Lesson 0011 · Bloom filters"></div>
+      <div class="passage">
+        <p>
+          A <strong>Bloom filter</strong> is a space-efficient probabilistic structure for set-membership tests.
+          Instead of storing the elements themselves, it keeps a bit array and several hash functions.
+          To add an item, you hash it <em>k</em> ways and set those bit positions to 1.
+          To query an item, you check the same positions: if any bit is still 0, the item was <strong>definitely never added</strong>.
+          If every bit is 1, the item is only <strong>possibly</strong> in the set — collisions can create a <strong>false positive</strong>.
+        </p>
+        <p>
+          That asymmetry is the whole point. Bloom filters admit false positives but not false negatives (in the classic design).
+          A “no” is trustworthy and can skip an expensive follow-up — disk lookup, network call, or database hit.
+          A “yes” still needs confirmation when correctness matters.
+          You trade a little uncertainty on positives for far less memory than a hash table of full keys.
+        </p>
+        <p>
+          The false-positive rate grows as you insert more items into a fixed-size filter, or if you undersize the bit array for your target error rate.
+          Engineers therefore pick capacity and an acceptable error rate up front (as in Redis <code>BF.RESERVE</code>).
+          Classic Bloom filters also do not support safe deletion: clearing bits could erase evidence of other items that shared those positions.
+          Variants such as counting Bloom filters address deletion, at the cost of more memory.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Comprehension checks</h2>
+      <form class="quiz" id="q-batch" onsubmit="return checkBatch(event)">
+        <fieldset>
+          <legend>1. What does a classic Bloom filter guarantee when it answers “no”?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q1" value="a" required> The item was never added — a false negative cannot occur here.</label>
+            <label><input type="radio" name="q1" value="b"> The item was never added — a false positive cannot occur here.</label>
+            <label><input type="radio" name="q1" value="c"> The item was surely added — a false negative cannot occur here.</label>
+            <label><input type="radio" name="q1" value="d"> The item was surely added — a false positive cannot occur here.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>2. Why keep using Bloom filters despite false positives?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q2" value="a" required> A cheap “no” can skip costly lookups; space stays much smaller.</label>
+            <label><input type="radio" name="q2" value="b"> A cheap “no” can skip costly lookups; space stays much larger.</label>
+            <label><input type="radio" name="q2" value="c"> A cheap “yes” can skip costly lookups; space stays much smaller.</label>
+            <label><input type="radio" name="q2" value="d"> A cheap “yes” can skip costly lookups; space stays much larger.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>3. You query an item never inserted; all probed bits are 1. What happened?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q3" value="a" required> A false negative from bits cleared by a later delete step.</label>
+            <label><input type="radio" name="q3" value="b"> A false positive from bits set by other inserted items.</label>
+            <label><input type="radio" name="q3" value="c"> A true negative from bits set by other inserted items.</label>
+            <label><input type="radio" name="q3" value="d"> A true positive from bits cleared by a later delete step.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>4. Why is naive deletion unsafe in a classic Bloom filter?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q4" value="a" required> Clearing shared bits can erase evidence of other stored items.</label>
+            <label><input type="radio" name="q4" value="b"> Clearing shared bits can erase evidence of hash function code.</label>
+            <label><input type="radio" name="q4" value="c"> Setting shared bits can erase evidence of other stored items.</label>
+            <label><input type="radio" name="q4" value="d"> Setting shared bits can erase evidence of hash function code.</label>
+          </div>
+          <button type="submit">Check answers</button>
+          <div class="quiz-feedback" id="batch-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section>
+      <h2>Write-back (chat)</h2>
+      <p>Answer in English. Paste your <strong>timer report</strong> with the answers.</p>
+
+      <h3>A · Meaning</h3>
+      <ol>
+        <li>In one or two sentences: when is a Bloom filter’s “yes” not enough, and what should you do next?</li>
+        <li>A teammate says: “Bloom filters never make mistakes.” Correct them using the passage.</li>
+      </ol>
+
+      <h3>B · Vocab (this context)</h3>
+      <p>Explain each phrase <em>as used in the passage</em> — a short paraphrase or near-synonym is enough:</p>
+      <ol start="3">
+        <li><strong>space-efficient</strong></li>
+        <li><strong>false positive</strong></li>
+        <li><strong>definitely never added</strong></li>
+        <li><strong>undersize the bit array</strong></li>
+      </ol>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You can state the Bloom-filter trade-off in English: trustworthy negatives, probabilistic positives, tiny memory — and you practiced retrieving key phrases from the text.</p>
+    </div>
+
+    <footer class="lesson-footer">
+      <p>Stuck on a sentence or vocab item? Ask in chat. Next lesson ~50% chance from <code>materials/</code>.</p>
+    </footer>
+  </article>
+
+  <script src="../assets/reading-timer.js"></script>
+  <script>
+    function checkBatch(e) {
+      e.preventDefault();
+      var keys = ['q1', 'q2', 'q3', 'q4'];
+      var expect = { q1: 'a', q2: 'a', q3: 'b', q4: 'a' };
+      var fb = document.getElementById('batch-feedback');
+      var missing = keys.some(function (k) {
+        return !document.querySelector('input[name="' + k + '"]:checked');
+      });
+      if (missing) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer all four questions first.';
+        return false;
+      }
+      var wrong = keys.filter(function (k) {
+        return document.querySelector('input[name="' + k + '"]:checked').value !== expect[k];
+      });
+      if (!wrong.length) {
+        fb.className = 'quiz-feedback correct';
+        fb.style.display = 'block';
+        fb.textContent = 'All four correct. Now do write-backs A + B in chat with your timer report.';
+      } else {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent =
+          'Not yet. Hints: (1) “no” = never added; (2) skip costly work + small space; (3) false positive; (4) shared bits. Missed: ' +
+          wrong.join(', ') +
+          '.';
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

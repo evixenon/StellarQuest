@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 12 — Reading Task: Background Subtraction</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0012 · Assigned reading · From your <code>materials/</code></p>
+      <h1>Reading Task: Background Subtraction</h1>
+      <p class="lead">Fair draw from <code>materials/</code> after outside Lesson 11. Timed pass, then hard checks — including vocab in context.</p>
+    </header>
+
+    <section>
+      <p>
+        Source: <code>materials/Efficient adaptive density estimation…pdf</code>
+        (Zivkovic &amp; van der Heijden, <em>Pattern Recognition Letters</em>, 2006) ·
+        Prior: <a href="0011-reading-bloom-filters.html">Lesson 11</a> ·
+        Notes: <a href="../reference/background-subtraction-notes.html">compressed reference</a>
+      </p>
+    </section>
+
+    <section>
+      <h2>The passage</h2>
+      <p class="rt-hint" style="margin-bottom:0.75rem"><strong>Start reading</strong> → one pass → <strong>Finished passage</strong> below → then quizzes. Looking back after the timer is fine. Self-check MCQs in the page; paste <strong>timer + write-backs</strong> in chat (ask if an MCQ confuses you).</p>
+      <div id="reading-timer" data-passage=".passage" data-lesson="Lesson 0012 · Background subtraction"></div>
+      <div class="passage">
+        <p>
+          A static camera watching a scene is a common setup in surveillance.
+          Detecting <strong>intruding objects</strong> is an essential first step in analyzing that scene.
+          A usually applicable assumption is that images of the scene without intruders show
+          <strong>regular behavior</strong> that a statistical model can describe well.
+          Given such a model, an intruder is found by spotting image parts that do not fit —
+          a process usually called <strong>background subtraction</strong>.
+        </p>
+        <p>
+          In common <strong>pixel-level</strong> background subtraction, the scene model keeps a
+          probability density function for each pixel separately.
+          A pixel from a new frame is treated as background if its new value is
+          <strong>well described by its density function</strong>.
+          For a truly static scene, the simplest model is just an image of the empty scene;
+          the next step is to estimate per-pixel intensity variances, because variance can differ from pixel to pixel.
+          That single-Gaussian model was used early on, but pixel values often have complex distributions,
+          so more elaborate models are needed.
+          Gaussian mixture models (GMMs) became a standard fix, yet typical GMM background methods
+          still keep a <em>fixed</em> number of components.
+        </p>
+        <p>
+          This paper’s first contribution is an improved GMM that chooses, online and per pixel,
+          how many components to keep, so the model can <strong>fully adapt to the scene</strong>.
+          The second is a simple non-parametric adaptive density estimate using a balloon variable-size kernel.
+          The third is an experimental comparison against prior algorithms.
+          In practice the scene is rarely frozen: illumination can drift gradually or switch suddenly,
+          and objects can enter or leave.
+          The background model must therefore be estimated from recent observations and updated over time,
+          not <strong>frozen from a single training set</strong>.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Comprehension checks</h2>
+      <p class="rt-hint">Use <em>Check answers</em> here. You do not need to paste MCQ letters in chat unless you want to discuss one.</p>
+      <form class="quiz" id="q-batch" onsubmit="return checkBatch(event)">
+        <fieldset>
+          <legend>1. What core assumption lets background subtraction spot an intruder?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q1" value="a" required> Empty-scene images behave regularly; outliers fail the model.</label>
+            <label><input type="radio" name="q1" value="b"> Empty-scene images behave randomly; outliers fit the model.</label>
+            <label><input type="radio" name="q1" value="c"> Moving cameras behave regularly; outliers fail the model.</label>
+            <label><input type="radio" name="q1" value="d"> Moving cameras behave randomly; outliers fit the model.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>2. When is a new pixel treated as background (pixel-level PDF)?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q2" value="a" required> When its value is poorly described by that pixel’s density.</label>
+            <label><input type="radio" name="q2" value="b"> When its value is well described by that pixel’s density.</label>
+            <label><input type="radio" name="q2" value="c"> When its value matches a global mean for the whole frame.</label>
+            <label><input type="radio" name="q2" value="d"> When its value matches a fixed count of mixture components.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>3. Why move beyond a single Gaussian for many pixels?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q3" value="a" required> Pixel values often have complex distributions needing richer models.</label>
+            <label><input type="radio" name="q3" value="b"> Pixel values always have simple distributions needing poorer models.</label>
+            <label><input type="radio" name="q3" value="c"> Frame rates often have complex distributions needing richer models.</label>
+            <label><input type="radio" name="q3" value="d"> Frame rates always have simple distributions needing poorer models.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>4. What does this paper’s GMM add beyond typical fixed-component GMMs?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q4" value="a" required> It selects component count online, per pixel, to adapt the scene.</label>
+            <label><input type="radio" name="q4" value="b"> It selects component count offline, globally, to freeze the scene.</label>
+            <label><input type="radio" name="q4" value="c"> It deletes all components online, per pixel, to erase the scene.</label>
+            <label><input type="radio" name="q4" value="d"> It deletes all components offline, globally, to freeze the scene.</label>
+          </div>
+          <button type="submit">Check answers</button>
+          <div class="quiz-feedback" id="batch-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section>
+      <h2>Write-back (chat)</h2>
+      <p>Answer in English. Paste your <strong>timer report</strong> with A + B. Skip MCQ letters unless you have a question about one.</p>
+
+      <h3>A · Meaning</h3>
+      <ol>
+        <li>In one or two sentences: why must the background model keep updating instead of staying frozen from one training set?</li>
+        <li>A teammate says: “Background subtraction only needs one empty reference image forever.” Correct them using the passage.</li>
+      </ol>
+
+      <h3>B · Vocab (this context)</h3>
+      <p>Explain each phrase <em>as used in the passage</em> — short paraphrase is enough:</p>
+      <ol start="3">
+        <li><strong>intruding objects</strong></li>
+        <li><strong>well described by its density function</strong></li>
+        <li><strong>fully adapt to the scene</strong></li>
+        <li><strong>frozen from a single training set</strong></li>
+      </ol>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You can state the pixel-level background-subtraction contract in English: model empty-scene regularity, score new pixels against a per-pixel density, and keep adapting when light and objects change.</p>
+    </div>
+
+    <footer class="lesson-footer">
+      <p>Stuck on a sentence or MCQ? Ask in chat. Primary source: the PDF in <code>materials/</code> (abstract + §1–2).</p>
+    </footer>
+  </article>
+
+  <script src="../assets/reading-timer.js"></script>
+  <script>
+    function checkBatch(e) {
+      e.preventDefault();
+      var keys = ['q1', 'q2', 'q3', 'q4'];
+      var expect = { q1: 'a', q2: 'b', q3: 'a', q4: 'a' };
+      var fb = document.getElementById('batch-feedback');
+      var missing = keys.some(function (k) {
+        return !document.querySelector('input[name="' + k + '"]:checked');
+      });
+      if (missing) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer all four questions first.';
+        return false;
+      }
+      var wrong = keys.filter(function (k) {
+        return document.querySelector('input[name="' + k + '"]:checked').value !== expect[k];
+      });
+      if (!wrong.length) {
+        fb.className = 'quiz-feedback correct';
+        fb.style.display = 'block';
+        fb.textContent = 'All four correct. Now do write-backs A + B in chat with your timer report.';
+      } else {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent =
+          'Not yet. Hints: (1) regular empty scene; (2) fits the density; (3) complex distributions; (4) online per-pixel count. Missed: ' +
+          wrong.join(', ') +
+          '.';
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

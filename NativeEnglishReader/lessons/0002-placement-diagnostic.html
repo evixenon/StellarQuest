@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Placement — Find Your Reading Level</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Placement · ~15 minutes · Self-assessment</p>
+      <h1>Find Your Reading Level</h1>
+      <p class="lead">Six short passages from real-world developer English, easiest to hardest. Rate each one honestly — we calibrate the course from where reading turns <em>Slow</em> or <em>Hard</em>.</p>
+    </header>
+
+    <section>
+      <h2>How to do this</h2>
+      <ol>
+        <li>Read each passage <strong>once</strong>, at normal speed — no dictionary.</li>
+        <li>Pick the rating that matches how it <em>felt</em>, not how you wish it felt.</li>
+        <li>Stop early if a passage is clearly too hard — rate it <strong>Stopped</strong> and still finish the form.</li>
+        <li>Submit, copy the report, paste it in chat. Add what blocked you (words? grammar? density?).</li>
+      </ol>
+      <p>See also: <a href="../reference/reading-levels.html">Reading levels reference</a> · Prior lesson: <a href="0001-doc-skeleton.html">Doc skeleton</a></p>
+    </section>
+
+    <form id="placement-form" onsubmit="return submitPlacement(event, 'placement-form', 'placement-summary', 'placement-copy')">
+
+      <div class="level-card">
+        <span class="level-badge">Level A · Doc basics</span>
+        <p class="level-source">Style: API one-liner + modal verb · Typical: README, inline docstring</p>
+        <div class="passage">
+          You <strong>must</strong> pass a non-null <code>tensor</code> of shape <code>(N, D)</code>.
+          The <code>device</code> argument is optional; if omitted, the input device is used.
+          Returns a float tensor on the same device as the input.
+        </div>
+        <fieldset class="rating-scale">
+          <legend>How did this feel?</legend>
+          <div class="rating-options">
+            <label><input type="radio" name="level-A" value="1" required> Easy — I read it at full speed</label>
+            <label><input type="radio" name="level-A" value="2"> Mostly clear — a few unknown words</label>
+            <label><input type="radio" name="level-A" value="3"> Slow — I understand but need effort</label>
+            <label><input type="radio" name="level-A" value="4"> Hard — I miss the main point</label>
+            <label><input type="radio" name="level-A" value="5"> Stopped — I cannot follow this</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="level-card">
+        <span class="level-badge">Level B · Standard reference</span>
+        <p class="level-source">Style: parameter block · Typical: NumPy, PyTorch, REST API docs</p>
+        <div class="passage">
+          <strong>dropout</strong> (<em>float</em>, optional) — probability of an element being zeroed.
+          Default: <code>0.0</code>. Must be between 0 and 1.
+          When training is enabled, dropout is applied <em>before</em> the activation;
+          at evaluation time the module runs in inference mode and dropout is disabled automatically.
+        </div>
+        <fieldset class="rating-scale">
+          <legend>How did this feel?</legend>
+          <div class="rating-options">
+            <label><input type="radio" name="level-B" value="1" required> Easy — I read it at full speed</label>
+            <label><input type="radio" name="level-B" value="2"> Mostly clear — a few unknown words</label>
+            <label><input type="radio" name="level-B" value="3"> Slow — I understand but need effort</label>
+            <label><input type="radio" name="level-B" value="4"> Hard — I miss the main point</label>
+            <label><input type="radio" name="level-B" value="5"> Stopped — I cannot follow this</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="level-card">
+        <span class="level-badge">Level C · Tutorial steps</span>
+        <p class="level-source">Style: imperative + conditionals · Typical: official getting-started guides</p>
+        <div class="passage">
+          If you have not installed the CUDA toolkit, download the CPU-only wheel instead.
+          Run <code>pip install -r requirements.txt</code>, then verify the install by importing the package in a Python REPL.
+          Unless you set <code>HF_HOME</code>, weights will be cached under your user directory —
+          on Linux this is usually <code>~/.cache/huggingface</code>.
+          If the download fails midway, delete the partial folder and retry; do not resume in place.
+        </div>
+        <fieldset class="rating-scale">
+          <legend>How did this feel?</legend>
+          <div class="rating-options">
+            <label><input type="radio" name="level-C" value="1" required> Easy — I read it at full speed</label>
+            <label><input type="radio" name="level-C" value="2"> Mostly clear — a few unknown words</label>
+            <label><input type="radio" name="level-C" value="3"> Slow — I understand but need effort</label>
+            <label><input type="radio" name="level-C" value="4"> Hard — I miss the main point</label>
+            <label><input type="radio" name="level-C" value="5"> Stopped — I cannot follow this</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="level-card">
+        <span class="level-badge">Level D · Design / architecture prose</span>
+        <p class="level-source">Style: trade-offs, hedging · Typical: RFCs, ADRs, engineering blog posts</p>
+        <div class="passage">
+          While a single global queue simplifies reasoning about ordering, it becomes a bottleneck once producers outpace consumers.
+          Sharding by partition key preserves per-key ordering but allows head-of-line blocking across unrelated keys.
+          We therefore adopt a hybrid: a small set of lanes keyed by tenant, with best-effort fairness within each lane.
+          This trades strict global FIFO for throughput that scales roughly linearly with lane count, at the cost of harder debugging when cross-tenant anomalies appear.
+        </div>
+        <fieldset class="rating-scale">
+          <legend>How did this feel?</legend>
+          <div class="rating-options">
+            <label><input type="radio" name="level-D" value="1" required> Easy — I read it at full speed</label>
+            <label><input type="radio" name="level-D" value="2"> Mostly clear — a few unknown words</label>
+            <label><input type="radio" name="level-D" value="3"> Slow — I understand but need effort</label>
+            <label><input type="radio" name="level-D" value="4"> Hard — I miss the main point</label>
+            <label><input type="radio" name="level-D" value="5"> Stopped — I cannot follow this</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="level-card">
+        <span class="level-badge">Level E · Paper abstract</span>
+        <p class="level-source">Style: compressed academic ML · Typical: arXiv abstract, conference paper intro</p>
+        <div class="passage">
+          We propose a sparse attention mechanism whose memory footprint grows sub-quadratically with sequence length by factorizing queries along block boundaries.
+          Unlike prior work that relies on hand-crafted patterns, our routing module is learned end-to-end and remains differentiable through the top-k selection via a straight-through estimator.
+          On long-context benchmarks, the method matches dense attention within one point of accuracy while reducing peak activation memory by 4.2× at 32k tokens.
+        </div>
+        <fieldset class="rating-scale">
+          <legend>How did this feel?</legend>
+          <div class="rating-options">
+            <label><input type="radio" name="level-E" value="1" required> Easy — I read it at full speed</label>
+            <label><input type="radio" name="level-E" value="2"> Mostly clear — a few unknown words</label>
+            <label><input type="radio" name="level-E" value="3"> Slow — I understand but need effort</label>
+            <label><input type="radio" name="level-E" value="4"> Hard — I miss the main point</label>
+            <label><input type="radio" name="level-E" value="5"> Stopped — I cannot follow this</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="level-card">
+        <span class="level-badge">Level F · Dense spec prose</span>
+        <p class="level-source">Style: nested clauses, legal tone · Typical: IETF RFC excerpts, formal specs</p>
+        <div class="passage">
+          An endpoint that receives a frame with the END_STREAM flag set but whose payload violates the constraints defined in Section 8.1
+          <em>must</em> treat the connection as erroneous unless it has previously sent a SETTINGS frame advertising a larger maximum frame size,
+          in which case it <em>may</em>, at its discretion, treat the frame as a protocol error subject to the error-handling rules in Section 5.4.2,
+          provided that such treatment does not induce unbounded buffering of subsequently received frames on streams that remain open.
+        </div>
+        <fieldset class="rating-scale">
+          <legend>How did this feel?</legend>
+          <div class="rating-options">
+            <label><input type="radio" name="level-F" value="1" required> Easy — I read it at full speed</label>
+            <label><input type="radio" name="level-F" value="2"> Mostly clear — a few unknown words</label>
+            <label><input type="radio" name="level-F" value="3"> Slow — I understand but need effort</label>
+            <label><input type="radio" name="level-F" value="4"> Hard — I miss the main point</label>
+            <label><input type="radio" name="level-F" value="5"> Stopped — I cannot follow this</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <button type="submit">Submit placement</button>
+    </form>
+
+    <div class="summary-panel" id="placement-summary"></div>
+
+    <footer class="lesson-footer">
+      <p>This is a <strong>self-report</strong>, not a test score. Honesty calibrates your next lessons. Ask your teacher to walk through any passage line by line.</p>
+    </footer>
+  </article>
+  <script src="../assets/placement.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — MoE Reading Notes</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · After Lesson 0009</p>
+      <h1>MoE — Compressed Notes</h1>
+      <p class="lead">Keep this after you finish the lesson checks — not before.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Term</th><th>Meaning in MoE English</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>router / gating network</code></td><td>Scores experts; chooses which ones see this token</td></tr>
+        <tr><td><code>expert</code></td><td>One feed-forward specialist in the pool</td></tr>
+        <tr><td><code>top-k / Switch (top-1)</code></td><td>How many experts fire per token</td></tr>
+        <tr><td><code>sparse activation</code></td><td>Most weights idle for a given token</td></tr>
+        <tr><td><code>load-balancing loss</code></td><td>Training term that fights router collapse</td></tr>
+        <tr><td><code>expert capacity / drop</code></td><td>Buffer limit; overflow may skip that expert</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>One sentence</strong>
+      MoE buys parameter capacity with sparse routing; FLOPs-per-token need not grow with total parameter count.
+    </div>
+
+    <p><a href="../lessons/0009-reading-mixture-of-experts.html">← Lesson 9</a></p>
+  </article>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference — Reading Levels</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Reference · Print-friendly</p>
+      <h1>Technical Reading Levels (A–F)</h1>
+      <p class="lead">What each placement level represents. Lessons start just below where you rated <em>Slow</em>.</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Level</th><th>Register</th><th>Typical source</th><th>What makes it hard</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>A</strong></td><td>Doc basics</td><td>README, docstrings</td><td>Modal verbs, types, defaults</td></tr>
+        <tr><td><strong>B</strong></td><td>API reference</td><td>PyTorch, NumPy, OpenAPI</td><td>Train vs eval modes, implicit behavior</td></tr>
+        <tr><td><strong>C</strong></td><td>Tutorial</td><td>Getting started guides</td><td>If/unless chains, platform paths</td></tr>
+        <tr><td><strong>D</strong></td><td>Engineering prose</td><td>ADRs, design docs, blogs</td><td>Trade-offs, hedging, metaphor</td></tr>
+        <tr><td><strong>E</strong></td><td>Paper abstract</td><td>arXiv, conference papers</td><td>Nominalizations, prior-work contrast</td></tr>
+        <tr><td><strong>F</strong></td><td>Formal spec</td><td>RFC, protocol specs</td><td>Nested clauses, cross-references</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Rating scale</h2>
+    <table>
+      <thead>
+        <tr><th>Score</th><th>Label</th><th>Teaching implication</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>Easy</td><td>Skip or review only</td></tr>
+        <tr><td>2</td><td>Mostly clear</td><td>Comfort zone — light practice</td></tr>
+        <tr><td>3</td><td>Slow</td><td><strong>Target zone</strong> — start here</td></tr>
+        <tr><td>4</td><td>Hard</td><td>Stretch — break down sentence by sentence</td></tr>
+        <tr><td>5</td><td>Stopped</td><td>Future goal — not next week</td></tr>
+      </tbody>
+    </table>
+
+    <p><a href="../lessons/0002-placement-diagnostic.html">→ Take the placement</a></p>
+  </article>
+</body>
+</html>

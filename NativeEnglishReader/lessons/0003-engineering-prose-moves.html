@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 3 — Engineering Prose Without Context</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0003 · ~10 minutes · Level D structure + Level C speed</p>
+      <h1>Engineering Prose Without Context</h1>
+      <p class="lead">You said D–F felt hard because the <em>domain</em> was unfamiliar — not the vocabulary. This lesson teaches you to extract meaning from structure alone, then drills speed on a tutorial passage you already know the shape of.</p>
+    </header>
+
+    <section>
+      <h2>Why this matches your placement</h2>
+      <ul>
+        <li>A–C: <strong>Slow</strong> — you understand; you want faster processing</li>
+        <li>D–F: <strong>Hard</strong> — unfamiliar context + concentration drops</li>
+      </ul>
+      <p>Fix for D: ignore <em>what a queue lane is</em>; track <em>what job each sentence does</em>. Reference: <a href="../reference/engineering-prose-moves.html">Four moves cheat sheet</a> · Placement: <a href="0002-placement-diagnostic.html">0002</a></p>
+    </section>
+
+    <section>
+      <h2>Part 1 — Label the moves (Level D)</h2>
+      <p>Same passage as placement Level D. Read once. Then match each sentence to its move — <strong>without</strong> looking up any technical terms.</p>
+
+      <div class="passage">
+        <p id="d1"><strong>1.</strong> While a single global queue simplifies reasoning about ordering, it becomes a bottleneck once producers outpace consumers.</p>
+        <p id="d2"><strong>2.</strong> Sharding by partition key preserves per-key ordering but allows head-of-line blocking across unrelated keys.</p>
+        <p id="d3"><strong>3.</strong> We therefore adopt a hybrid: a small set of lanes keyed by tenant, with best-effort fairness within each lane.</p>
+        <p id="d4"><strong>4.</strong> This trades strict global FIFO for throughput that scales roughly linearly with lane count, at the cost of harder debugging when cross-tenant anomalies appear.</p>
+      </div>
+
+      <form class="quiz" id="moves-quiz" onsubmit="return checkMoves(event)">
+        <fieldset>
+          <legend>Sentence 1 is mainly which move?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="s1" value="problem" required> The problem with the simple approach</label>
+            <label><input type="radio" name="s1" value="alt"> An alternative approach and its cost</label>
+            <label><input type="radio" name="s1" value="decision"> The decision the authors made</label>
+            <label><input type="radio" name="s1" value="tradeoff"> The trade-off they accept</label>
+          </div>
+        </fieldset>
+        <fieldset style="margin-top:1rem">
+          <legend>Sentence 4 is mainly which move?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="s4" value="problem" required> The problem with the simple approach</label>
+            <label><input type="radio" name="s4" value="alt"> An alternative approach and its cost</label>
+            <label><input type="radio" name="s4" value="decision"> The decision the authors made</label>
+            <label><input type="radio" name="s4" value="tradeoff"> The trade-off they accept</label>
+          </div>
+        </fieldset>
+        <button type="submit">Check moves</button>
+        <div class="quiz-feedback" id="moves-feedback"></div>
+      </form>
+
+      <div class="callout">
+        <strong>One-sentence summary (fill from memory)</strong>
+        Because a single queue bottlenecks under load, they chose a multi-lane hybrid, accepting harder cross-tenant debugging for better throughput scaling.
+      </div>
+    </section>
+
+    <section>
+      <h2>Part 2 — Fluency rep (Level C)</h2>
+      <p>Same tutorial passage from placement Level C. Read it <strong>twice</strong>:</p>
+      <ol>
+        <li>First read: normal speed — notice <em>If</em>, <em>Unless</em>, <em>If … do not</em> as branch points.</li>
+        <li>Second read: faster — aim to finish in ~75% of the first pass time.</li>
+      </ol>
+
+      <div class="passage">
+        If you have not installed the CUDA toolkit, download the CPU-only wheel instead.
+        Run <code>pip install -r requirements.txt</code>, then verify the install by importing the package in a Python REPL.
+        Unless you set <code>HF_HOME</code>, weights will be cached under your user directory —
+        on Linux this is usually <code>~/.cache/huggingface</code>.
+        If the download fails midway, delete the partial folder and retry; do not resume in place.
+      </div>
+
+      <form class="quiz" id="fluency-quiz" onsubmit="return checkFluency(event)">
+        <fieldset>
+          <legend>From memory: what should you do if the download fails midway?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="fq" value="a" required> Resume the partial download in place</label>
+            <label><input type="radio" name="fq" value="b"> Delete partial folder and retry</label>
+            <label><input type="radio" name="fq" value="c"> Switch to the CPU-only wheel</label>
+            <label><input type="radio" name="fq" value="d"> Set HF_HOME before retrying</label>
+          </div>
+          <button type="submit">Check recall</button>
+          <div class="quiz-feedback" id="fluency-feedback"></div>
+        </fieldset>
+      </form>
+      <p><em>Retrieval after a faster second read builds storage strength — not just fluency illusion.</em></p>
+    </section>
+
+    <section>
+      <h2>Concentration: read in chunks</h2>
+      <p>When attention fades on D+ text, stop every <strong>two sentences</strong> and say (out loud or in your head): <em>"Move 1 was… Move 2 was…"</em> Only then continue. Domain knowledge can come later; structure carries you through.</p>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win from this lesson</h2>
+      <p>You can read a Level D paragraph you have never seen before, label Problem → Alternative → Decision → Trade-off, and produce a one-sentence summary — even when the system is unfamiliar.</p>
+    </div>
+
+    <section>
+      <h2>Primary reading</h2>
+      <ul>
+        <li><a href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions" target="_blank" rel="noopener">Documenting Architecture Decisions (Nygard)</a> — why trade-off paragraphs exist</li>
+      </ul>
+    </section>
+
+    <footer class="lesson-footer">
+      <p>Ask your teacher: paste any ADR or design doc paragraph and label the four moves together. Or: "Give me another Level D passage in a domain I don't know."</p>
+      <p>Next lesson (when ready): <strong>paper abstract skeleton</strong> (Level E) — only after D feels Slow, not Hard.</p>
+    </footer>
+  </article>
+
+  <script>
+    function checkMoves(e) {
+      e.preventDefault();
+      const s1 = document.querySelector('input[name="s1"]:checked');
+      const s4 = document.querySelector('input[name="s4"]:checked');
+      const fb = document.getElementById('moves-feedback');
+      if (!s1 || !s4) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.textContent = 'Answer both questions first.';
+        return false;
+      }
+      const ok = s1.value === 'problem' && s4.value === 'tradeoff';
+      fb.className = 'quiz-feedback ' + (ok ? 'correct' : 'incorrect');
+      fb.textContent = ok
+        ? 'Correct. Sentence 1 sets up the problem; sentence 4 states the trade-off. Sentences 2–3 are alternative and decision — re-read with that lens.'
+        : 'Not quite. Sentence 1 = problem (While… bottleneck). Sentence 4 = trade-off (trades… at the cost of). Try again.';
+      return false;
+    }
+
+    function checkFluency(e) {
+      e.preventDefault();
+      const sel = document.querySelector('input[name="fq"]:checked');
+      const fb = document.getElementById('fluency-feedback');
+      if (!sel) return false;
+      const ok = sel.value === 'b';
+      fb.className = 'quiz-feedback ' + (ok ? 'correct' : 'incorrect');
+      fb.textContent = ok
+        ? 'Correct — delete partial folder and retry; do not resume in place. That is retrieval after speed practice.'
+        : 'Not quite. The last conditional is explicit: delete the partial folder and retry; do not resume in place.';
+      return false;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 7 — Your English Technical Environment</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0007 · Reading · Environment building</p>
+      <h1>Your English Technical Environment</h1>
+      <p class="lead">Fluency is not translating from your native language. It is living inside how English speaks in <strong>your</strong> fields: C++, computer vision, tennis tech, and AI harnessing. You are new to CV and tennis — this lesson maps the English you will meet while learning them.</p>
+    </header>
+
+    <section>
+      <p>
+        Reference: <a href="../reference/tech-environment-landscapes.html">Four landscapes cheat sheet</a> ·
+        Structure: <a href="../reference/reading-levels.html">Reading levels</a> ·
+        AI tools: <a href="../reference/ai-prompt-frame.html">CGCQ</a> · <a href="../reference/cgcq-plus.html">CGCQ+A</a> · <a href="../reference/reply-skim-shapes.html">Reply shapes</a>
+      </p>
+    </section>
+
+    <!-- PART 1 -->
+    <section>
+      <h2>Part 1 — What “technical environment” means</h2>
+      <p>The English technical environment is everything you touch when you work in English:</p>
+      <ul>
+        <li><strong>Phrase clusters</strong> — words that stick together in docs (<code>pretrained weights</code>, not “weights trained before”)</li>
+        <li><strong>Doc types</strong> — README vs API reference vs tutorial vs paper abstract — each has its own rhythm</li>
+        <li><strong>Domain register</strong> — C++ sounds legalistic; CV sounds like pipelines; agent docs sound like orchestration</li>
+        <li><strong>Community habits</strong> — GitHub issues, PR descriptions, model cards on Hugging Face</li>
+      </ul>
+      <p>IELTS taught general English. Nobody taught you the <em>environment</em> — the phrases that repeat in OpenCV READMEs, cppreference entries, and agent-harness docs until they feel normal.</p>
+      <div class="callout">
+        <strong>Goal for this course</strong>
+        Read English in your active domains until the phrasing feels ordinary — like reading C++ <code>std::</code> names: you don't translate, you parse.
+      </div>
+    </section>
+
+    <!-- PART 2 -->
+    <section>
+      <h2>Part 2 — Four landscapes (yours)</h2>
+      <p>You work across four overlapping worlds. English differs in each — build familiarity separately, then they'll blend.</p>
+
+      <div class="concept-card">
+        <h3>C++ · precision &amp; liability</h3>
+        <p>Docs state what is guaranteed vs <span class="surface-form">undefined behavior</span>. You see <span class="surface-form">lifetime</span>, <span class="surface-form">RAII</span>, <span class="surface-form">move semantics</span>, <span class="surface-form">constexpr</span>.</p>
+      </div>
+      <div class="concept-card">
+        <h3>Computer vision · pipelines</h3>
+        <p>Docs follow data: load → <span class="surface-form">augment</span> → train <span class="surface-form">backbone</span> → <span class="surface-form">fine-tune</span> → deploy <span class="surface-form">inference pipeline</span>. Metrics: <span class="surface-form">IoU</span>, mAP.</p>
+      </div>
+      <div class="concept-card">
+        <h3>Tennis tech · scene &amp; events</h3>
+        <p>Video analytics language: <span class="surface-form">court line detection</span>, <span class="surface-form">homography</span>, <span class="surface-form">ball tracking</span>, <span class="surface-form">bounce detection</span>, <span class="surface-form">rally segmentation</span>, player <span class="surface-form">pose keypoints</span>.</p>
+      </div>
+      <div class="concept-card">
+        <h3>AI harnessing · orchestration</h3>
+        <p>Agent docs: <span class="surface-form">tool calling</span>, <span class="surface-form">agent loop</span>, <span class="surface-form">grounding</span>, <span class="surface-form">eval harness</span>, <span class="surface-form">trace</span> / span logging. You wire models to the outside world.</p>
+      </div>
+      <p>Full tables: <a href="../reference/tech-environment-landscapes.html">landscapes reference</a></p>
+    </section>
+
+    <!-- PART 3 -->
+    <section>
+      <h2>Part 3 — Read four excerpts (one per landscape)</h2>
+      <p>Read all four at normal speed. Don't look up every word — notice which <em>landscape</em> each belongs to and which phrases repeat across English docs in that world.</p>
+
+      <h3>A · C++ (Core Guidelines style)</h3>
+      <div class="passage">
+        A <span class="surface-form">dangling pointer</span> occurs when the <span class="surface-form">lifetime</span> of the pointed-to object ends before the pointer is last used. Using it is <span class="surface-form">undefined behavior</span>. Prefer <span class="surface-form">RAII</span> and smart pointers to express ownership clearly; use <span class="surface-form">move semantics</span> when transferring large objects without copying.
+      </div>
+
+      <h3>B · Computer vision (tutorial style)</h3>
+      <div class="passage">
+        Load <span class="surface-form">pretrained weights</span> for a ResNet <span class="surface-form">backbone</span>, then <span class="surface-form">fine-tune</span> on your dataset with standard <span class="surface-form">data augmentation</span> (random crop, horizontal flip). At <span class="surface-form">inference</span>, run the full <span class="surface-form">inference pipeline</span>: resize → normalize → forward pass → NMS on <span class="surface-form">bounding boxes</span>. Report mAP and per-class <span class="surface-form">IoU</span>.
+      </div>
+
+      <h3>C · Tennis tech (project README style)</h3>
+      <div class="passage">
+        This repo detects <span class="surface-form">court lines</span> and fits a <span class="surface-form">homography</span> to map broadcast frames to a top-down court model. A Kalman filter performs <span class="surface-form">ball tracking</span>; peaks in vertical velocity trigger <span class="surface-form">bounce detection</span>. Optional: player <span class="surface-form">pose keypoints</span> for serve analysis and <span class="surface-form">rally segmentation</span> for auto-clipping highlights.
+      </div>
+
+      <h3>D · AI harnessing (framework doc style)</h3>
+      <div class="passage">
+        The <span class="surface-form">agent loop</span> calls the model, parses <span class="surface-form">tool calls</span>, executes your handlers, and appends results to context until a final answer is returned. Enable <span class="surface-form">tracing</span> to inspect each span; use the <span class="surface-form">eval harness</span> to regression-test <span class="surface-form">grounding</span> when you change retrieval or tool schemas.
+      </div>
+    </section>
+
+    <!-- PART 4 -->
+    <section>
+      <h2>Part 4 — Practice: map phrases to landscapes</h2>
+
+      <form class="quiz" id="env-quiz1" onsubmit="return checkEnv1(event)">
+        <fieldset>
+          <legend>Which landscape owns the phrase "homography"?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q1" value="a" required> C++ precision and lifetime rules</label>
+            <label><input type="radio" name="q1" value="b"> Computer vision training pipelines</label>
+            <label><input type="radio" name="q1" value="c"> Tennis video analytics and court mapping</label>
+            <label><input type="radio" name="q1" value="d"> AI agent orchestration and tool use</label>
+          </div>
+        </fieldset>
+        <fieldset style="margin-top:1rem">
+          <legend>Which landscape owns "eval harness"?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q2" value="a" required> C++ precision and lifetime rules</label>
+            <label><input type="radio" name="q2" value="b"> Computer vision training pipelines</label>
+            <label><input type="radio" name="q2" value="c"> Tennis video analytics and court mapping</label>
+            <label><input type="radio" name="q2" value="d"> AI agent orchestration and tool use</label>
+          </div>
+        </fieldset>
+        <fieldset style="margin-top:1rem">
+          <legend>Which landscape owns "undefined behavior"?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q3" value="a" required> C++ precision and lifetime rules</label>
+            <label><input type="radio" name="q3" value="b"> Computer vision training pipelines</label>
+            <label><input type="radio" name="q3" value="c"> Tennis video analytics and court mapping</label>
+            <label><input type="radio" name="q3" value="d"> AI agent orchestration and tool use</label>
+          </div>
+          <button type="submit">Check landscape mapping</button>
+          <div class="quiz-feedback" id="env1-feedback"></div>
+        </fieldset>
+      </form>
+
+      <form class="quiz" id="env-quiz2" onsubmit="return checkEnv2(event)" style="margin-top:1.5rem">
+        <fieldset>
+          <legend>In excerpt B, "NMS on bounding boxes" happens in which stage?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q4" value="a" required> Data augmentation during training epochs</label>
+            <label><input type="radio" name="q4" value="b"> Post-processing in the inference pipeline</label>
+            <label><input type="radio" name="q4" value="c"> Homography fitting on the court model</label>
+            <label><input type="radio" name="q4" value="d"> Tool calling inside the agent loop</label>
+          </div>
+        </fieldset>
+        <fieldset style="margin-top:1rem">
+          <legend>In excerpt C, "bounce detection" most likely uses which signal?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q5" value="a" required> Peaks in ball vertical velocity from tracking</label>
+            <label><input type="radio" name="q5" value="b"> IoU overlap between predicted bounding boxes</label>
+            <label><input type="radio" name="q5" value="c"> constexpr evaluation at compile time in C++</label>
+            <label><input type="radio" name="q5" value="d"> Grounding retrieval scores in the eval harness</label>
+          </div>
+          <button type="submit">Check reading comprehension</button>
+          <div class="quiz-feedback" id="env2-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- PART 5 -->
+    <section>
+      <h2>Part 5 — Skills you already have (and where they apply)</h2>
+      <p>These are part of your English toolkit — not the main bottleneck, but worth keeping:</p>
+      <table>
+        <thead>
+          <tr><th>Skill</th><th>Use when</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><a href="0001-doc-skeleton.html">Doc skeleton</a></td><td>Any API / README — find Overview vs Reference</td></tr>
+          <tr><td><a href="../reference/engineering-prose-moves.html">D moves</a></td><td>Design docs, ADRs, engineering blogs</td></tr>
+          <tr><td><a href="../reference/paper-abstract-moves.html">E moves</a></td><td>CV / ML paper abstracts while learning a technique</td></tr>
+          <tr><td><a href="../reference/ai-prompt-frame.html">CGCQ / CGCQ+A</a></td><td>Asking AI while you read or debug in a new domain</td></tr>
+          <tr><td><a href="../reference/reply-skim-shapes.html">Reply skim (RSC…)</a></td><td>Reading AI answers without triple re-read</td></tr>
+        </tbody>
+      </table>
+      <p>Environment building + structure skills together = read like you belong in the doc.</p>
+    </section>
+
+    <!-- PART 6 -->
+    <section>
+      <h2>Part 6 — Habit: environment log</h2>
+      <p>Keep a running list — file, notebook, or chat with your teacher:</p>
+      <ol>
+        <li><strong>Phrase</strong> — exact English chunk from a real doc</li>
+        <li><strong>Landscape</strong> — C++ / CV / tennis / AI harnessing</li>
+        <li><strong>Doc type</strong> — README, tutorial, reference, paper, issue</li>
+        <li><strong>One line</strong> — what it meant in that context (English definition, not translation exercise)</li>
+      </ol>
+      <div class="callout">
+        <strong>Homework</strong>
+        Pick one English doc from CV and one from tennis tech (or AI harnessing) you need this week. Log five phrases each. Paste your favorites in chat — Lesson 8 will deep-dive the landscape you choose.
+      </div>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You can name your four English landscapes, read a short excerpt from each without translating sentence-by-sentence, and you know how structure skills + CGCQ fit into environment building — not as the whole goal, but as tools inside it.</p>
+    </div>
+
+    <section>
+      <h2>Primary reading</h2>
+      <ul>
+        <li><a href="https://docs.opencv.org/4.x/d9/df8/tutorial_root.html" target="_blank" rel="noopener">OpenCV — Tutorials introduction</a> (CV environment sample)</li>
+        <li><a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines" target="_blank" rel="noopener">C++ Core Guidelines</a> (C++ register sample)</li>
+      </ul>
+    </section>
+
+    <footer class="lesson-footer">
+      <p>Next practice is assigned reading: <a href="0008-reading-speculative-decoding.html">Lesson 8</a>. Learning record: <code>learning-records/0007-english-tech-environment.md</code></p>
+    </footer>
+  </article>
+
+  <script>
+    function checkEnv1(e) {
+      e.preventDefault();
+      const q1 = document.querySelector('input[name="q1"]:checked');
+      const q2 = document.querySelector('input[name="q2"]:checked');
+      const q3 = document.querySelector('input[name="q3"]:checked');
+      const fb = document.getElementById('env1-feedback');
+      if (!q1 || !q2 || !q3) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer all three landscape questions.';
+        return false;
+      }
+      const ok = q1.value === 'c' && q2.value === 'd' && q3.value === 'a';
+      fb.className = 'quiz-feedback ' + (ok ? 'correct' : 'incorrect');
+      fb.style.display = 'block';
+      fb.textContent = ok
+        ? 'Correct. homography → tennis/court mapping · eval harness → AI harnessing · undefined behavior → C++.'
+        : 'homography = tennis/court · eval harness = AI harnessing · undefined behavior = C++.';
+      return false;
+    }
+
+    function checkEnv2(e) {
+      e.preventDefault();
+      const q4 = document.querySelector('input[name="q4"]:checked');
+      const q5 = document.querySelector('input[name="q5"]:checked');
+      const fb = document.getElementById('env2-feedback');
+      if (!q4 || !q5) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer both comprehension questions.';
+        return false;
+      }
+      const ok = q4.value === 'b' && q5.value === 'a';
+      fb.className = 'quiz-feedback ' + (ok ? 'correct' : 'incorrect');
+      fb.style.display = 'block';
+      fb.textContent = ok
+        ? 'Correct. NMS is inference post-processing. Bounce detection uses ball kinematics from tracking.'
+        : 'NMS → inference post-process. Bounce → ball velocity peaks from tracking (excerpt C).';
+      return false;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 5 — CGCQ Prompts for AI</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0005 · ~10 minutes · Writing · two 5-min blocks</p>
+      <h1>CGCQ Prompts for AI</h1>
+      <p class="lead">Your third mission goal: describe a problem in English so AI gives useful answers. Four blocks, fixed order — same skill as reading moves, but you write them.</p>
+    </header>
+
+    <section>
+      <p>Reference: <a href="../reference/ai-prompt-frame.html">CGCQ cheat sheet</a> · Reading: <a href="../reference/paper-abstract-moves.html">abstract moves</a> · Prior: <a href="0004-paper-abstract-moves.html">Lesson 4</a></p>
+      <div class="callout">
+        <strong>10-minute session shape</strong>
+        Block 1 (5 min): learn + label. Pause 30 seconds. Block 2 (5 min): quiz + say your prompt out loud. Stop.
+      </div>
+    </section>
+
+    <section>
+      <h2>Block 1 — The frame</h2>
+      <table>
+        <thead>
+          <tr><th>Block</th><th>Template</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Context</strong></td><td>I'm training … on … with …</td></tr>
+          <tr><td><strong>Goal</strong></td><td>I want to … without …</td></tr>
+          <tr><td><strong>Constraint</strong></td><td>I can't … / I must keep …</td></tr>
+          <tr><td><strong>Question</strong></td><td>What should I … first?</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Worked example</h3>
+      <div class="passage">
+        <p><strong>Context:</strong> I'm fine-tuning a 7B LLM with LoRA on 4× A100s; current step time is 2.1 s.</p>
+        <p><strong>Goal:</strong> I want to cut step time by ~30% for this week's deadline.</p>
+        <p><strong>Constraint:</strong> I can't change the base model or reduce sequence length; GPU memory is already at 92%.</p>
+        <p><strong>Question:</strong> What data-loader or distributed settings should I try first?</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Block 2 — Label the blocks</h2>
+      <p>Vague ask: <em>"my dataloader slow on multi gpu please help"</em>. Which line is the <strong>Constraint</strong>?</p>
+
+      <form class="quiz" id="cgq-quiz" onsubmit="return checkCgq(event)">
+        <fieldset>
+          <legend>Pick the Constraint line</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="cq" value="a" required> I run PyTorch DDP on 8 GPUs with a custom Dataset.</label>
+            <label><input type="radio" name="cq" value="b"> I want workers to keep GPUs fed during training.</label>
+            <label><input type="radio" name="cq" value="c"> I cannot change the Dataset or batch size.</label>
+            <label><input type="radio" name="cq" value="d"> Which num_workers and pin_memory settings should I try?</label>
+          </div>
+          <button type="submit">Check answer</button>
+          <div class="quiz-feedback" id="cgq-feedback"></div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>Which ordering is a valid full CGCQ prompt?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="order" value="a" required> Question → Context → Goal → Constraint</label>
+            <label><input type="radio" name="order" value="b"> Context → Goal → Constraint → Question</label>
+            <label><input type="radio" name="order" value="c"> Goal → Question → Context → Constraint</label>
+            <label><input type="radio" name="order" value="d"> Context → Constraint → Question → Goal</label>
+          </div>
+          <button type="submit" style="margin-top:0.75rem">Check ordering</button>
+          <div class="quiz-feedback" id="order-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section>
+      <h2>Your turn — say it out loud</h2>
+      <p>Pick a <strong>real</strong> problem you might ask AI this week. Speak four sentences — Context, Goal, Constraint, Question. No need to write it down unless you want to.</p>
+      <p>If you stall on a word, use a simpler synonym and move on. Same rule as Level E: structure first, terms later.</p>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You can turn a vague English ask into CGCQ in one pass — and you know Constraint is what stops the AI from suggesting impossible fixes.</p>
+    </div>
+
+    <section>
+      <h2>Primary reading</h2>
+      <ul>
+        <li><a href="https://platform.openai.com/docs/guides/prompt-engineering" target="_blank" rel="noopener">OpenAI — Prompt engineering (be specific, provide context)</a></li>
+      </ul>
+    </section>
+
+    <footer class="lesson-footer">
+      <p>CGCQ too easy? Skip Block 2 and go to <a href="0006-cgcq-artifacts-followups.html">Lesson 6 — CGCQ+A</a>.</p>
+      <p>Paste a draft prompt in chat; we'll rewrite it into CGCQ together.</p>
+    </footer>
+  </article>
+
+  <script>
+    function checkCgq(e) {
+      e.preventDefault();
+      const cq = document.querySelector('input[name="cq"]:checked');
+      const order = document.querySelector('input[name="order"]:checked');
+      const cqFb = document.getElementById('cgq-feedback');
+      const orderFb = document.getElementById('order-feedback');
+
+      if (!cq) {
+        cqFb.className = 'quiz-feedback incorrect';
+        cqFb.style.display = 'block';
+        cqFb.textContent = 'Pick a Constraint line first.';
+        return false;
+      }
+
+      cqFb.className = 'quiz-feedback ' + (cq.value === 'c' ? 'correct' : 'incorrect');
+      cqFb.style.display = 'block';
+      cqFb.textContent = cq.value === 'c'
+        ? 'Correct. "I cannot change the Dataset or batch size" is the limit. Line 1 = Context, 2 = Goal, 4 = Question.'
+        : 'Not quite. Constraint = what you cannot change. Only line 3 states a hard limit.';
+
+      if (order) {
+        const ok = order.value === 'b';
+        orderFb.className = 'quiz-feedback ' + (ok ? 'correct' : 'incorrect');
+        orderFb.style.display = 'block';
+        orderFb.textContent = ok
+          ? 'Correct. Context → Goal → Constraint → Question. Same order every time.'
+          : 'Not quite. Always: Context → Goal → Constraint → Question.';
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

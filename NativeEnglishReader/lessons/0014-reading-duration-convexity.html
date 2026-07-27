@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 14 — Reading Task: Duration and Convexity</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0014 · Assigned reading · From your <code>materials/</code> (CFA Quicksheet seed)</p>
+      <h1>Reading Task: Duration and Convexity</h1>
+      <p class="lead">Fair materials draw: a Level II Quicksheet bullet expanded into a real reading passage — not the telegram list itself.</p>
+    </header>
+
+    <section>
+      <p>
+        Seed: <code>materials/CFA … Quicksheet.pdf</code> (effective duration / convexity bullets) ·
+        Expanded from:
+        <a href="https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/yield-based-bond-convexity-and-portfolio-properties" target="_blank" rel="noopener">CFA Institute — Yield-Based Bond Convexity</a> ·
+        <a href="https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/valuation-analysis-bonds-embedded-options" target="_blank" rel="noopener">Bonds with Embedded Options</a> ·
+        Prior: <a href="0013-reading-consistent-hashing.html">Lesson 13</a> ·
+        Notes: <a href="../reference/duration-convexity-notes.html">compressed reference</a>
+      </p>
+    </section>
+
+    <section>
+      <h2>The passage</h2>
+      <p class="rt-hint" style="margin-bottom:0.75rem"><strong>Start reading</strong> → one pass → <strong>Finished passage</strong> below → quizzes. Self-check MCQs in the page; paste <strong>timer + meaning write-backs</strong> in chat.</p>
+      <div id="reading-timer" data-passage=".passage" data-lesson="Lesson 0014 · Duration &amp; convexity"></div>
+      <div class="passage">
+        <p>
+          Bond prices and yields move in opposite directions, but the link is not a straight line.
+          <strong>Duration</strong> is the standard first-order tool: it approximates how much a bond’s price changes when yields change, as if the price–yield relationship were linear.
+          Modified duration answers questions like “if yields rise by a small amount, roughly how much does price fall?”
+          For option-free fixed-rate bonds, that linear estimate works reasonably for tiny yield moves.
+        </p>
+        <p>
+          For larger yield shifts, the curve of the price–yield relationship matters.
+          <strong>Convexity</strong> measures that second-order bend.
+          For an option-free fixed-rate bond, convexity is positive: when yields fall, price rises by <em>more</em> than duration alone predicts; when yields rise, price falls by <em>less</em> than duration alone predicts.
+          Investors therefore treat positive convexity as valuable.
+          The convexity adjustment matters most for bigger yield moves and for longer-maturity bonds.
+        </p>
+        <p>
+          Embedded options change the story.
+          A <strong>callable</strong> bond’s cash flows are not fixed — the issuer may call when rates fall — so ordinary yield-based duration is the wrong tool.
+          Analysts use <strong>effective duration</strong> (and effective convexity), which revalue the bond under parallel shifts of the benchmark curve and allow the option to change cash flows.
+          Near the money, a callable can show <strong>negative convexity</strong>: upside price gains are capped near the call price, so the bond’s interest-rate behavior is no longer the friendly bend of a straight bond.
+          Your Level II Quicksheet’s effective-duration formulas sit in that setting.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Comprehension checks</h2>
+      <p class="rt-hint">Use <em>Check answers</em> here. Paste MCQ letters only if you want to discuss one.</p>
+      <form class="quiz" id="q-batch" onsubmit="return checkBatch(event)">
+        <fieldset>
+          <legend>1. What does modified duration approximate for small yield moves?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q1" value="a" required> The linear price change if the price–yield link were a straight line.</label>
+            <label><input type="radio" name="q1" value="b"> The linear price change if the price–yield link were a curved line.</label>
+            <label><input type="radio" name="q1" value="c"> The second-order bend if the price–yield link were a straight line.</label>
+            <label><input type="radio" name="q1" value="d"> The second-order bend if the price–yield link were a curved line.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>2. For an option-free bond, positive convexity means…</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q2" value="a" required> Yields fall → price rises less than duration; yields rise → falls more.</label>
+            <label><input type="radio" name="q2" value="b"> Yields fall → price rises more than duration; yields rise → falls less.</label>
+            <label><input type="radio" name="q2" value="c"> Yields fall → price rises less than duration; yields rise → falls less.</label>
+            <label><input type="radio" name="q2" value="d"> Yields fall → price rises more than duration; yields rise → falls more.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>3. Why switch to effective duration for a callable bond?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q3" value="a" required> Cash flows can change when the issuer calls; yield duration assumes fixed flows.</label>
+            <label><input type="radio" name="q3" value="b"> Cash flows never change when the issuer calls; yield duration assumes fixed flows.</label>
+            <label><input type="radio" name="q3" value="c"> Cash flows can change when the issuer calls; yield duration assumes random coupons.</label>
+            <label><input type="radio" name="q3" value="d"> Cash flows never change when the issuer calls; yield duration assumes random coupons.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>4. Negative convexity near the call means…</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q4" value="a" required> Upside price gains are capped near the call; the friendly bend breaks.</label>
+            <label><input type="radio" name="q4" value="b"> Upside price gains are uncapped near the call; the friendly bend holds.</label>
+            <label><input type="radio" name="q4" value="c"> Downside price losses are capped near the call; the friendly bend breaks.</label>
+            <label><input type="radio" name="q4" value="d"> Downside price losses are uncapped near the call; the friendly bend holds.</label>
+          </div>
+          <button type="submit">Check answers</button>
+          <div class="quiz-feedback" id="batch-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section>
+      <h2>Write-back (chat)</h2>
+      <p>Answer in English. Paste your <strong>timer report</strong> with these meaning answers.</p>
+      <ol>
+        <li>In one or two sentences: when is duration alone “good enough,” and when do you need the convexity adjustment?</li>
+        <li>A teammate says: “Callable bonds use the same duration math as straight bonds.” Correct them using the passage.</li>
+      </ol>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You can state the duration/convexity story in English: linear approx → bend for larger moves → effective measures when cash flows can change.</p>
+    </div>
+
+    <footer class="lesson-footer">
+      <p>Stuck on a sentence or MCQ? Ask in chat. Primary sources: CFA Institute refresher readings linked above.</p>
+    </footer>
+  </article>
+
+  <script src="../assets/reading-timer.js"></script>
+  <script>
+    function checkBatch(e) {
+      e.preventDefault();
+      var keys = ['q1', 'q2', 'q3', 'q4'];
+      var expect = { q1: 'a', q2: 'b', q3: 'a', q4: 'a' };
+      var fb = document.getElementById('batch-feedback');
+      var missing = keys.some(function (k) {
+        return !document.querySelector('input[name="' + k + '"]:checked');
+      });
+      if (missing) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer all four questions first.';
+        return false;
+      }
+      var wrong = keys.filter(function (k) {
+        return document.querySelector('input[name="' + k + '"]:checked').value !== expect[k];
+      });
+      if (!wrong.length) {
+        fb.className = 'quiz-feedback correct';
+        fb.style.display = 'block';
+        fb.textContent = 'All four correct. Now do the meaning write-backs in chat with your timer report.';
+      } else {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent =
+          'Not yet. Hints: (1) linear approx; (2) more up / less down; (3) cash flows can change; (4) upside capped. Missed: ' +
+          wrong.join(', ') +
+          '.';
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 4 — Paper Abstract in Three Moves</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0004 · ~5 minutes · Level E</p>
+      <h1>Paper Abstract in Three Moves</h1>
+      <p class="lead">One abstract, three sentences, one quiz. Designed to finish before your concentration window closes.</p>
+    </header>
+
+    <section>
+      <p>Level D is <strong>Slow</strong> for you now — good. Level E uses the same trick: label moves, ignore unknown math. Cheat sheet: <a href="../reference/paper-abstract-moves.html">Three moves</a> · Prior: <a href="0003-engineering-prose-moves.html">Lesson 3</a></p>
+    </section>
+
+    <section>
+      <h2>The three moves</h2>
+      <ol>
+        <li><strong>Claim</strong> — what they built</li>
+        <li><strong>Contrast</strong> — how it differs from prior work</li>
+        <li><strong>Evidence</strong> — benchmark numbers</li>
+      </ol>
+
+      <div class="passage">
+        <p><strong>1.</strong> We propose a sparse attention mechanism whose memory footprint grows sub-quadratically with sequence length by factorizing queries along block boundaries.</p>
+        <p><strong>2.</strong> Unlike prior work that relies on hand-crafted patterns, our routing module is learned end-to-end and remains differentiable through the top-k selection via a straight-through estimator.</p>
+        <p><strong>3.</strong> On long-context benchmarks, the method matches dense attention within one point of accuracy while reducing peak activation memory by 4.2× at 32k tokens.</p>
+      </div>
+      <p>Read once. Do not look up terms — only tag each sentence's job.</p>
+    </section>
+
+    <section>
+      <h2>Practice</h2>
+      <form class="quiz" id="abstract-quiz" onsubmit="return checkAbstract(event)">
+        <fieldset>
+          <legend>Sentence 2 is mainly which move?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="s2" value="claim" required> The new method they propose</label>
+            <label><input type="radio" name="s2" value="contrast"> How they differ from prior work</label>
+            <label><input type="radio" name="s2" value="evidence"> Benchmark results with numbers</label>
+            <label><input type="radio" name="s2" value="tradeoff"> A cost they accept for speed</label>
+          </div>
+        </fieldset>
+        <fieldset style="margin-top:1rem">
+          <legend>Sentence 3 reports what kind of move?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="s3" value="claim" required> The new method they propose</label>
+            <label><input type="radio" name="s3" value="contrast"> How they differ from prior work</label>
+            <label><input type="radio" name="s3" value="evidence"> Benchmark results with numbers</label>
+            <label><input type="radio" name="s3" value="tradeoff"> A cost they accept for speed</label>
+          </div>
+        </fieldset>
+        <button type="submit">Check answers</button>
+        <div class="quiz-feedback" id="abstract-feedback"></div>
+      </form>
+    </section>
+
+    <div class="callout">
+      <strong>Say this from memory (one sentence)</strong>
+      They propose learned sparse attention with sub-quadratic memory, unlike hand-crafted patterns, matching dense accuracy within one point while cutting peak memory 4.2× at 32k tokens.
+    </div>
+
+    <div class="win-box">
+      <h2>Your win · stop here</h2>
+      <p>You can skim an ML abstract in three moves without understanding every term. That is enough for today — stop before the 5-minute wall.</p>
+    </div>
+
+    <footer class="lesson-footer">
+      <p>Paste any arXiv abstract in chat; we'll label Claim / Contrast / Evidence together. Ask if a sentence blends two moves.</p>
+      <p>Next (another day): <strong>AI prompts in English</strong> — context → goal → constraint → question.</p>
+    </footer>
+  </article>
+
+  <script>
+    function checkAbstract(e) {
+      e.preventDefault();
+      const s2 = document.querySelector('input[name="s2"]:checked');
+      const s3 = document.querySelector('input[name="s3"]:checked');
+      const fb = document.getElementById('abstract-feedback');
+      if (!s2 || !s3) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.textContent = 'Answer both questions first.';
+        return false;
+      }
+      const ok = s2.value === 'contrast' && s3.value === 'evidence';
+      fb.className = 'quiz-feedback ' + (ok ? 'correct' : 'incorrect');
+      fb.textContent = ok
+        ? 'Correct. Sentence 2 contrasts with prior work (Unlike…). Sentence 3 gives evidence (benchmarks, 4.2×, one point). Sentence 1 is the claim.'
+        : 'Not quite. Sentence 2 = contrast (Unlike prior work…). Sentence 3 = evidence (On benchmarks… 4.2×). Sentence 1 = claim (We propose…).';
+      return false;
+    }
+  </script>
+</body>
+</html>

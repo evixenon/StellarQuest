@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 10 — Reading Task: Label-Free Multi-View Evaluation</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0010 · Assigned reading · From your <code>materials/</code></p>
+      <h1>Reading Task: Label-Free Multi-View Evaluation</h1>
+      <p class="lead">Excerpt adapted from the CalTennis paper in your materials folder. Read once with the timer, then prove what the authors claim — and what they do <em>not</em> claim.</p>
+    </header>
+
+    <section>
+      <p>Source: <code>materials/CalTennis-….pdf</code> (Demler et al., abstract + introduction) · Prior: <a href="0009-reading-mixture-of-experts.html">Lesson 9</a> · Timer bands: <a href="../reference/reading-timer-bands.html">guide</a></p>
+    </section>
+
+    <section>
+      <h2>The passage</h2>
+      <p class="rt-hint" style="margin-bottom:0.75rem"><strong>Start reading</strong> above · <strong>Finished passage</strong> below the text · paste the report with your answers.</p>
+      <div id="reading-timer" data-passage=".passage" data-lesson="Lesson 0010 · CalTennis / multi-view eval"></div>
+      <div class="passage">
+        <p>
+          Estimating three-dimensional human motion from video underpins sports coaching, clinical gait analysis, animation, and increasingly robotics.
+          Modern motion-capture (MOCAP) remains the gold standard for accuracy and supplies ground truth for most pose-estimation benchmarks,
+          but it is expensive, laboratory-bound, and constrains natural movement with markers and suits — impractical “in the wild.”
+          Replacing MOCAP with monocular video from an ordinary camera would be transformative, yet monocular methods still fall short of MOCAP-grade accuracy.
+          Large, challenging benchmarks are needed to expose remaining failure modes.
+        </p>
+        <p>
+          The Caltech Tennis Dataset (CalTennis) attacks this with synchronized multi-view recordings of real tennis practice and match play —
+          over 11 million frames from consumer cameras, without specialized MOCAP hardware.
+          Overlapping views enable a different kind of evaluation: a correct 3D reconstruction from one camera should agree with reconstructions from other cameras of the same scene.
+          Inter-view disagreement therefore lower-bounds each model’s error, without privileged ground-truth labels.
+          In the authors’ words, this is inexpensive, <strong>label-free</strong> evaluation of monocular-to-3D pose algorithms.
+        </p>
+        <p>
+          Benchmarking state-of-the-art methods on CalTennis, they find a split result.
+          Recovery of 3D joint <em>angles</em> is often quite accurate, while metric-scale <em>depth</em> estimates are highly unstable — producing rapid, unrealistic jumps in estimated body position.
+          Foot-contact detection is inconsistent across frames and views, and body-shape estimates (limb lengths, height, proportions) vary for the same person across views and models.
+          Those failing quantities are exactly what biomechanical analyses of balance, force, and speed depend on —
+          so “good joint angles” alone do not make a model ready for downstream sports or clinical use.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Comprehension checks</h2>
+      <form class="quiz" id="q-batch" onsubmit="return checkBatch(event)">
+        <fieldset>
+          <legend>1. Why is MOCAP a poor fit for “in the wild” sports video?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q1" value="a" required> It is costly, lab-bound, and constrains natural movement with gear.</label>
+            <label><input type="radio" name="q1" value="b"> It is free, phone-based, and encourages natural movement outdoors.</label>
+            <label><input type="radio" name="q1" value="c"> It is slow, court-only, and forbids any multi-view camera setups.</label>
+            <label><input type="radio" name="q1" value="d"> It is noisy, label-free, and replaces all monocular pose estimators.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>2. How does multi-view disagreement act as an error signal?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q2" value="a" required> Agreement across views proves MOCAP markers were attached correctly.</label>
+            <label><input type="radio" name="q2" value="b"> Disagreement across views lower-bounds error without ground-truth labels.</label>
+            <label><input type="radio" name="q2" value="c"> Disagreement across views upper-bounds error without ground-truth labels.</label>
+            <label><input type="radio" name="q2" value="d"> Agreement across views replaces training data for every dense network.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>3. On CalTennis, which claim matches the reported split result?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q3" value="a" required> Depth is stable; joint angles jump; foot contact is always consistent.</label>
+            <label><input type="radio" name="q3" value="b"> Depth is stable; joint angles jump; body shape never changes by view.</label>
+            <label><input type="radio" name="q3" value="c"> Joint angles often look good; depth and foot contact stay unreliable.</label>
+            <label><input type="radio" name="q3" value="d"> Joint angles often look bad; depth and foot contact stay near perfect.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>4. Why do unstable depth / contact / shape matter for downstream use?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q4" value="a" required> Biomechanics of balance, force, and speed depend on those quantities.</label>
+            <label><input type="radio" name="q4" value="b"> Biomechanics of balance, force, and speed ignore those quantities.</label>
+            <label><input type="radio" name="q4" value="c"> Compression of video bitrates and codecs depend on those quantities.</label>
+            <label><input type="radio" name="q4" value="d"> Compression of video bitrates and codecs ignore those quantities.</label>
+          </div>
+          <button type="submit">Check answers</button>
+          <div class="quiz-feedback" id="batch-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section>
+      <h2>Write-back (chat)</h2>
+      <p>Answer in English (2–4 sentences each).</p>
+      <ol>
+        <li>In your own words: what does <em>label-free evaluation</em> mean here, and what replaces MOCAP labels?</li>
+        <li>A teammate says: “If joint angles are accurate, the pose model is ready for coaching biomechanics.” Using the passage, why is that incomplete?</li>
+      </ol>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You read a real paper excerpt from your own materials and checked a key research move: multi-view consistency as a substitute for expensive ground truth — plus what still fails for sports analytics.</p>
+    </div>
+
+    <footer class="lesson-footer">
+      <p>Ask about any Slow sentence. Next: <a href="0011-reading-bloom-filters.html">Lesson 11 — Bloom filters</a>.</p>
+    </footer>
+  </article>
+
+  <script src="../assets/reading-timer.js"></script>
+  <script>
+    function checkBatch(e) {
+      e.preventDefault();
+      var keys = ['q1', 'q2', 'q3', 'q4'];
+      var expect = { q1: 'a', q2: 'b', q3: 'c', q4: 'a' };
+      var fb = document.getElementById('batch-feedback');
+      var missing = keys.some(function (k) {
+        return !document.querySelector('input[name="' + k + '"]:checked');
+      });
+      if (missing) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer all four questions first.';
+        return false;
+      }
+      var wrong = keys.filter(function (k) {
+        return document.querySelector('input[name="' + k + '"]:checked').value !== expect[k];
+      });
+      if (!wrong.length) {
+        fb.className = 'quiz-feedback correct';
+        fb.style.display = 'block';
+        fb.textContent = 'All four correct. Now do the two write-backs in chat (with your timer report).';
+      } else {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent =
+          'Not yet. Hints: (1) MOCAP cost/lab/markers; (2) disagreement lower-bounds error; (3) angles OK, depth/contact weak; (4) biomechanics needs those. Missed: ' +
+          wrong.join(', ') +
+          '.';
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 8 — Reading Task: Speculative Decoding</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ner-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="../assets/theme.js"></script>
+  <article>
+    <header class="lesson-header">
+      <p class="lesson-meta">Lesson 0008 · Assigned reading · Comprehension</p>
+      <h1>Reading Task: Speculative Decoding</h1>
+      <p class="lead">A technique for making large language models generate text faster. Read once, then prove what the text implies.</p>
+    </header>
+
+    <section>
+      <p>Primary sources: <a href="https://arxiv.org/abs/2302.01318" target="_blank" rel="noopener">Chen et al., Speculative Sampling (DeepMind)</a> · <a href="https://developer.nvidia.com/blog/an-introduction-to-speculative-decoding-for-reducing-latency-in-ai-inference/" target="_blank" rel="noopener">NVIDIA intro</a></p>
+    </section>
+
+    <section>
+      <h2>The passage</h2>
+      <p class="rt-hint" style="margin-bottom:0.75rem"><strong>Start reading</strong> above the text · <strong>Finished passage</strong> at the bottom when you finish.</p>
+      <div id="reading-timer" data-passage=".passage" data-lesson="Lesson 0008 · Speculative decoding"></div>
+      <div class="passage">
+        <p>
+          Autoregressive language models usually emit <strong>one token per forward pass</strong> of the large (“target”) model.
+          That pattern is often limited by memory bandwidth: the expensive weights must be loaded even when you only need a single next-token distribution.
+          <strong>Speculative decoding</strong> attacks this bottleneck with a draft-and-verify loop.
+          A smaller, cheaper <strong>draft model</strong> first proposes a short continuation of <em>K</em> tokens.
+          The target model then scores that whole draft in <em>one</em> forward pass — computing probabilities for every draft position in parallel — and accepts the longest prefix that matches its own predictions under a verification rule.
+        </p>
+        <p>
+          When many draft tokens are “obvious” (high agreement between draft and target), several tokens can be committed per target call, so wall-clock latency drops.
+          When the draft is wrong early, later draft tokens after the first rejection are discarded; the algorithm resamples a correct token from the target distribution and continues.
+          With the right acceptance test (for example modified rejection sampling), the samples remain distributed as if you had sampled from the target alone — you buy speed, not a different model.
+        </p>
+        <p>
+          Speedup is not free and not guaranteed. You pay draft-model cost on every step; if the acceptance rate is low, that overhead can erase the gains.
+          Draft quality therefore matters: a draft that is too weak guesses badly; a draft that is almost as large as the target may verify quickly but draft slowly.
+          Practitioners watch acceptance rate and tokens-per-second together; a high acceptance rate with a still-cheap draft is the operating point that makes speculative decoding worth deploying.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Comprehension checks</h2>
+      <form class="quiz" id="q-batch" onsubmit="return checkBatch(event)">
+        <fieldset>
+          <legend>1. What problem does speculative decoding mainly try to fix?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q1" value="a" required> Training loss rises when the target model becomes much larger.</label>
+            <label><input type="radio" name="q1" value="b"> Inference latency rises when each target call yields one token.</label>
+            <label><input type="radio" name="q1" value="c"> Dataset noise rises when each target call yields one token.</label>
+            <label><input type="radio" name="q1" value="d"> Compiler errors rise when each target call yields one token.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>2. After the draft proposes <em>K</em> tokens, what does the target do?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q2" value="a" required> It scores all draft tokens in one forward pass, in parallel.</label>
+            <label><input type="radio" name="q2" value="b"> It scores all draft tokens in K forward passes, in series.</label>
+            <label><input type="radio" name="q2" value="c"> It scores all draft tokens in one backward pass, in parallel.</label>
+            <label><input type="radio" name="q2" value="d"> It scores all draft tokens in K backward passes, in series.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>3. Draft token #2 is rejected. What happens to draft tokens #3…#K?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q3" value="a" required> They are kept because later tokens can still be correct alone.</label>
+            <label><input type="radio" name="q3" value="b"> They are fine-tuned until the target model agrees with them.</label>
+            <label><input type="radio" name="q3" value="c"> They are discarded after the first rejection stops the prefix.</label>
+            <label><input type="radio" name="q3" value="d"> They are merged into a longer draft for the next training step.</label>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin-top:1.25rem">
+          <legend>4. When can adding a draft model make decoding <em>slower</em> overall?</legend>
+          <div class="quiz-options">
+            <label><input type="radio" name="q4" value="a" required> When acceptance is high and the draft model is still cheap.</label>
+            <label><input type="radio" name="q4" value="b"> When acceptance is low and draft overhead erases the gains.</label>
+            <label><input type="radio" name="q4" value="c"> When acceptance is high and draft overhead erases the gains.</label>
+            <label><input type="radio" name="q4" value="d"> When acceptance is low and the draft model is still cheap.</label>
+          </div>
+          <button type="submit">Check answers</button>
+          <div class="quiz-feedback" id="batch-feedback"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section>
+      <h2>Write-back (chat)</h2>
+      <p>Answer in English (2–4 sentences each).</p>
+      <ol>
+        <li>In your own words: why can verifying <em>K</em> draft tokens in one target forward pass be cheaper than generating <em>K</em> tokens the usual way?</li>
+        <li>A teammate says: “If we use speculative decoding, the output distribution changes.” According to the passage, when is that claim false?</li>
+      </ol>
+    </section>
+
+    <div class="win-box">
+      <h2>Your win</h2>
+      <p>You followed a unfamiliar inference technique in English — draft, verify, accept/reject — and checked the cost/benefit logic, not just definitions.</p>
+    </div>
+
+    <footer class="lesson-footer">
+      <p>Stuck on a sentence? Ask in chat. Next: <a href="0009-reading-mixture-of-experts.html">Lesson 9 — Mixture of Experts</a>.</p>
+    </footer>
+  </article>
+
+  <script src="../assets/reading-timer.js"></script>
+  <script>
+    function checkBatch(e) {
+      e.preventDefault();
+      var keys = ['q1', 'q2', 'q3', 'q4'];
+      var expect = { q1: 'b', q2: 'a', q3: 'c', q4: 'b' };
+      var fb = document.getElementById('batch-feedback');
+      var missing = keys.some(function (k) {
+        return !document.querySelector('input[name="' + k + '"]:checked');
+      });
+      if (missing) {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent = 'Answer all four questions first.';
+        return false;
+      }
+      var wrong = keys.filter(function (k) {
+        return document.querySelector('input[name="' + k + '"]:checked').value !== expect[k];
+      });
+      if (!wrong.length) {
+        fb.className = 'quiz-feedback correct';
+        fb.style.display = 'block';
+        fb.textContent = 'All four correct. Now do the two write-backs in chat.';
+      } else {
+        fb.className = 'quiz-feedback incorrect';
+        fb.style.display = 'block';
+        fb.textContent =
+          'Not yet. Hints: (1) one-token-at-a-time latency; (2) one parallel verify pass; (3) discard after first reject; (4) low acceptance + draft cost. Missed: ' +
+          wrong.join(', ') +
+          '.';
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

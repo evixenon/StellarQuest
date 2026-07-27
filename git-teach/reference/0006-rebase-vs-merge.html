@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：rebase</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>rebase</h1>
+      <p class="lede">把当前分支独有提交重放到新基底上。</p>
+    </header>
+
+    <pre><code>git switch feature
+git rebase main
+
+# 冲突中
+git add &lt;files&gt;
+git rebase --continue
+# 或放弃
+git rebase --abort
+
+# 之后常在接收方快进
+git switch main
+git merge feature</code></pre>
+
+    <ul>
+      <li><strong>vs merge</strong>：终点快照可相同；rebase → 线性；merge → 保留分叉 + 双亲节点</li>
+      <li><strong>金科玉律</strong>：勿 rebase 他人可能已基于其上的公开提交</li>
+      <li>Rebase 产生<strong>新提交哈希</strong>（旧的被抛弃）</li>
+    </ul>
+
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing">Pro Git §3.6</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0006-rebase-vs-merge.html">← 返回课程</a>
+      ·
+      <a href="./0005-merge-ff-vs-three-way.html">合并速查</a>
+    </div>
+  </div>
+</body>
+</html>

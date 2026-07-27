@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 6 课 · Rebase：重放提交</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0006 · 接上合并</p>
+      <h1>Rebase：把你的提交「重放」到新基底上</h1>
+      <p class="lede">Merge 捏合两端；rebase 则把分叉上的提交一个个接到另一条线的尖端。终点快照可以相同，历史形状不同。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>面对「要把分支合进一条线」的场景，能判断该用 <code>merge</code> 还是 <code>rebase</code>，并说出 rebase 的金科玉律：<strong>不要 rebase 别人可能已基于其上工作的公开提交</strong>。</p>
+
+    <h2>同一分叉，两种整合</h2>
+    <p>两边从共同祖先各自前进后，整合方式有两种（见 <a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing">Pro Git §3.6</a>）：</p>
+    <ul>
+      <li><strong>merge</strong>：三方合并 → 新的双亲 merge commit（第 5 课）</li>
+      <li><strong>rebase</strong>：取出你这边的补丁，按顺序接到对方尖端上 → 线性历史</li>
+    </ul>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="分叉历史">
+        <circle cx="100" cy="110" r="24" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="100" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C2</text>
+
+        <path d="M124 98 Q180 50 230 50" fill="none" stroke="#57534e" stroke-width="2"/>
+        <path d="M124 122 Q180 170 230 170" fill="none" stroke="#57534e" stroke-width="2"/>
+
+        <circle cx="260" cy="50" r="24" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="260" y="55" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C3</text>
+        <rect x="300" y="20" width="70" height="26" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+        <text x="335" y="38" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="#92400e">main</text>
+
+        <circle cx="260" cy="170" r="24" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="260" y="175" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C4</text>
+        <rect x="300" y="156" width="100" height="26" rx="3" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.5"/>
+        <text x="350" y="174" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="#3730a3">feature</text>
+
+        <text x="480" y="90" font-family="IBM Plex Sans,sans-serif" font-size="14" fill="#57534e">共同祖先 C2</text>
+        <text x="480" y="115" font-family="IBM Plex Sans,sans-serif" font-size="14" fill="#57534e">main → C3</text>
+        <text x="480" y="140" font-family="IBM Plex Sans,sans-serif" font-size="14" fill="#57534e">feature → C4</text>
+      </svg>
+      <p class="figcap">图 1 · 分叉起点：后面两图分别用 merge / rebase 整合。</p>
+    </div>
+
+    <h2>Merge：保留分叉形状</h2>
+    <pre><code>git switch main
+git merge feature          # 产生双亲 merge commit</code></pre>
+    <p>历史里仍能看见「曾经并行」——多一个合并节点。</p>
+
+    <h2>Rebase：重放，再快进</h2>
+    <pre><code>git switch feature
+git rebase main            # 把 feature 上独有的提交接到 main 尖端
+git switch main
+git merge feature          # 此时通常是 Fast-forward</code></pre>
+    <p>Git 的做法（Pro Git）：找到共同祖先 → 抽出你分支上的 diff → 把当前分支重置到目标尖端 → 再依次 apply。结果是新的提交对象（如 C4′），<strong>不是</strong>原来的 C4。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="rebase 后线性历史">
+        <circle cx="100" cy="100" r="24" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="100" y="105" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C2</text>
+        <path d="M128 100 H168" stroke="#57534e" stroke-width="2" marker-end="url(#r)"/>
+        <circle cx="200" cy="100" r="24" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="200" y="105" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C3</text>
+        <path d="M228 100 H268" stroke="#57534e" stroke-width="2" marker-end="url(#r)"/>
+        <circle cx="300" cy="100" r="24" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="300" y="105" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C4′</text>
+
+        <rect x="160" y="30" width="70" height="26" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+        <text x="195" y="48" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="#92400e">main</text>
+        <path d="M195 56 V76" stroke="#b45309" stroke-width="2"/>
+
+        <rect x="260" y="140" width="90" height="26" rx="3" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.5"/>
+        <text x="305" y="158" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="#3730a3">feature</text>
+        <path d="M305 140 V124" stroke="#4338ca" stroke-width="2"/>
+
+        <text x="420" y="85" font-family="IBM Plex Sans,sans-serif" font-size="14" fill="#0f766e">C4 的改动重放在 C3 上</text>
+        <text x="420" y="110" font-family="IBM Plex Sans,sans-serif" font-size="14" fill="#57534e">得到新提交 C4′（新哈希）</text>
+        <text x="420" y="135" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">main 再 merge → Fast-forward</text>
+
+        <defs>
+          <marker id="r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#57534e"/></marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 2 · Rebase 后历史看起来像一路直线前进。</p>
+    </div>
+
+    <div class="callout">
+      终点内容可以相同：Pro Git 强调 merge 的最终快照与 rebase 后的尖端快照往往一致——<strong>差的是历史怎么讲故事</strong>。
+    </div>
+
+    <h2>金科玉律</h2>
+    <p>官方原话浓缩成一句：</p>
+    <blockquote>
+      <strong>不要 rebase 已经离开你仓库、别人可能已基于其上工作的提交。</strong>
+    </blockquote>
+    <p>Rebase 会<strong>抛弃旧提交、造出新提交</strong>。若别人已 pull 过旧哈希再在其上开发，你 force-push 重写历史，对方会陷入重复合并与混乱。</p>
+    <ul>
+      <li>✅ 只 rebase 还在本机、未分享的提交 → 安全</li>
+      <li>✅ 已 push，但确定无人基于它 → 通常也还行</li>
+      <li>❌ 已公开且可能有人基于它 → 用 merge，别 rebase</li>
+    </ul>
+
+    <h2>冲突时</h2>
+    <p>Rebase 也可能冲突：解决后 <code>git add</code>，再 <code>git rebase --continue</code>。想放弃整次重放：<code>git rebase --abort</code>。</p>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：rebase 把当前分支的独有提交接到目标尖端上。"
+         data-bad="回想：你站在哪根分支上执行 rebase？">
+      <h3>Q1</h3>
+      <p class="prompt"><code>git switch feature &amp;&amp; git rebase main</code> 在做什么？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">把 main 的尖端并入 feature 成双亲</button>
+        <button type="button" class="option" data-i="1">把 feature 独有提交接到 main 尖端</button>
+        <button type="button" class="option" data-i="2">删除 main，并把名字改成 feature</button>
+        <button type="button" class="option" data-i="3">只更新远程，不改任何本地提交</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：公开且可能被依赖的提交，不要 rebase。"
+         data-bad="金科玉律：别人可能已基于其上时怎么办？">
+      <h3>Q2</h3>
+      <p class="prompt">下列哪种情况最不该用 rebase？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">整理尚未 push 的本地提交历史</button>
+        <button type="button" class="option" data-i="1">把私人草稿接到最新的 main 上</button>
+        <button type="button" class="option" data-i="2">重写团队已拉取并基于其上的提交</button>
+        <button type="button" class="option" data-i="3">仅自己用的实验分支上重排提交</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：rebase 后 main 合并 feature 常是快进。"
+         data-bad="图 2：线性之后 main 再 merge 会怎样？">
+      <h3>Q3</h3>
+      <p class="prompt">feature 已 rebase 到 main 尖端后，再在 main 上 merge feature，常见结果是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">Fast-forward，main 指针滑到尖端</button>
+        <button type="button" class="option" data-i="1">必定再造一个新的双亲 merge commit</button>
+        <button type="button" class="option" data-i="2">自动删除所有远程跟踪的分支名</button>
+        <button type="button" class="option" data-i="3">工作区被清空，需要重新 clone 仓库</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing" target="_blank" rel="noopener">
+        Pro Git §3.6 — Rebasing
+      </a>
+      （重点：Basic Rebase、The Perils of Rebasing、Rebase vs. Merge）
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>可以贴一条真实的 rebase / merge 决策场景，或冲突时的终端输出，我帮你判断该重放还是该合并。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0005-merge-ff-vs-three-way.html">合并：快进与三方</a></div>
+      <div>速查：<a href="../reference/0006-rebase-vs-merge.html">rebase 速查</a></div>
+      <div>相关：<a href="../reference/0005-merge-ff-vs-three-way.html">合并速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

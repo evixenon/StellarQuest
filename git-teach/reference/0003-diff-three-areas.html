@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：diff 与三区</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>两条 diff</h1>
+      <p class="lede">工作区 ↔ 暂存区 ↔ HEAD</p>
+    </header>
+
+    <pre><code>git diff              # 工作区 vs 暂存区（未暂存）
+git diff --staged     # 暂存区 vs HEAD（即将提交）
+git diff --cached     # 同上，同义词</code></pre>
+
+    <ul>
+      <li>全部已 add 时，裸 <code>git diff</code> 常为空——去看 <code>--staged</code></li>
+      <li><code>status</code> 看文件名；<code>diff</code> 看行级补丁</li>
+      <li>图形工具：<code>git difftool</code>（可选）</li>
+    </ul>
+
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository">Pro Git §2.2</a> ·
+      <a href="https://git-scm.com/docs/git-diff">git-diff(1)</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0003-diff-three-areas.html">← 返回课程</a>
+    </div>
+  </div>
+</body>
+</html>

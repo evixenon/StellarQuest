@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：restore 与 unstage</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>restore · unstage</h1>
+      <p class="lede">记住：有没有 <code>--staged</code>，决定动哪一层。</p>
+    </header>
+
+    <pre><code># unstage（撤出暂存，保留工作区改动）
+git restore --staged &lt;path&gt;
+
+# 丢弃工作区改动（危险：覆盖工作区）
+git restore &lt;path&gt;
+
+# 暂存区 + 工作区都对齐 HEAD
+git restore --source=HEAD --staged --worktree &lt;path&gt;</code></pre>
+
+    <ul>
+      <li>默认无 <code>--staged</code> → 改<strong>工作区</strong>，来源默认是<strong>暂存区</strong></li>
+      <li>有 <code>--staged</code> → 改<strong>暂存区</strong>，来源默认是 <strong>HEAD</strong>（这就是 unstage）</li>
+      <li>旧写法 unstage：<code>git reset HEAD &lt;path&gt;</code></li>
+    </ul>
+
+    <p class="cite">
+      <a href="https://git-scm.com/docs/git-restore">git-restore(1)</a> ·
+      <a href="https://git-scm.com/book/en/v2/Git-Basics-Undoing-Things">Pro Git §2.4</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0002-restore-vs-unstage.html">← 返回课程</a>
+    </div>
+  </div>
+</body>
+</html>

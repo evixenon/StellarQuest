@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 3 课 · 用 diff 看三区</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0003 · 巩固三区</p>
+      <h1>用 <code>git diff</code> 看清「差在哪一层」</h1>
+      <p class="lede"><code>status</code> 告诉你哪些文件动了；<code>diff</code> 告诉你改了哪些行——以及这些行在不在即将提交的草稿里。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>面对「提交前要核对什么」，能脱口说出该用 <code>git diff</code> 还是 <code>git diff --staged</code>，并预判空输出意味着什么。</p>
+
+    <h2>只记两把尺子</h2>
+    <p><a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository">Pro Git §2.2</a> 说日常最常问两件事：</p>
+    <ol>
+      <li>改了但<strong>还没暂存</strong>的是什么？→ <code>git diff</code></li>
+      <li><strong>已经暂存</strong>、马上要进提交的是什么？→ <code>git diff --staged</code>（与 <code>--cached</code> 同义）</li>
+    </ol>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="两条 diff 比较哪两层">
+        <rect x="30" y="50" width="180" height="120" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="120" y="105" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="18" font-weight="700" fill="#134e4a">工作区</text>
+        <text x="120" y="130" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">working tree</text>
+
+        <rect x="280" y="50" width="180" height="120" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="370" y="105" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="18" font-weight="700" fill="#92400e">暂存区</text>
+        <text x="370" y="130" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">index</text>
+
+        <rect x="530" y="50" width="180" height="120" rx="4" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="620" y="105" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="18" font-weight="700" fill="#1c1917">HEAD</text>
+        <text x="620" y="130" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">上次提交</text>
+
+        <!-- bracket git diff -->
+        <path d="M120 185 V200 H370 V185" fill="none" stroke="#0f766e" stroke-width="2"/>
+        <text x="245" y="225" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13" fill="#0f766e">git diff</text>
+        <text x="245" y="245" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#57534e">未暂存的行级差异</text>
+
+        <!-- bracket staged -->
+        <path d="M370 30 V18 H620 V30" fill="none" stroke="#b45309" stroke-width="2"/>
+        <text x="495" y="14" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13" fill="#b45309">git diff --staged</text>
+      </svg>
+      <p class="figcap">图 1 · 每条 diff 都是「两层之间的尺子」，不是「自从上次提交以来的全部改动」。</p>
+    </div>
+
+    <div class="callout">
+      关键坑点（Pro Git 原文）：单独的 <code>git diff</code> <strong>不会</strong>显示自上次提交以来的全部改动——只显示<strong>仍未暂存</strong>的部分。
+      若改动已全部 <code>add</code>，<code>git diff</code> 会是<strong>空输出</strong>；这时要用 <code>git diff --staged</code> 看即将提交的内容。
+    </div>
+
+    <h2>和上一课串起来</h2>
+    <div class="figure">
+      <svg viewBox="0 0 740 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="同一文件两层内容时的两条 diff">
+        <rect x="40" y="25" width="280" height="120" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="180" y="55" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14" font-weight="600" fill="#134e4a">工作区 · app.js</text>
+        <text x="180" y="90" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="15" fill="#1c1917">version = 2</text>
+        <text x="180" y="118" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#57534e">add 之后又改过</text>
+
+        <rect x="420" y="25" width="280" height="120" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="560" y="55" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14" font-weight="600" fill="#92400e">暂存区 · app.js</text>
+        <text x="560" y="90" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="15" fill="#1c1917">version = 1</text>
+        <text x="560" y="118" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#57534e">上次 add 的快照</text>
+
+        <text x="370" y="90" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="20" fill="#a8a29e">≠</text>
+      </svg>
+      <p class="figcap">图 2 · 这种「同一文件两层内容不同」时：<code>git diff</code> 看 2↔1；<code>git diff --staged</code> 看暂存相对 HEAD。</p>
+    </div>
+
+    <h2>提交前最小核对</h2>
+    <pre><code>git status              # 哪些文件、在哪一层
+git diff                # 还没进暂存的行
+git diff --staged       # 即将 commit 的行
+git commit -m "…"       # 满意再提交</code></pre>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：裸 diff 比较工作区与暂存区，只显示未暂存差异。"
+         data-bad="回想图 1：左边那把尺子连的是哪两层？">
+      <h3>Q1</h3>
+      <p class="prompt">你改了文件并全部 <code>git add</code> 完。此时跑 <code>git diff</code>（无 flag），最常见结果是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">列出相对 HEAD 的全部补丁</button>
+        <button type="button" class="option" data-i="1">自动打开外部图形 diff 工具</button>
+        <button type="button" class="option" data-i="2">通常没有输出，因为已暂存</button>
+        <button type="button" class="option" data-i="3">报错并提示必须加 --staged</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：--staged / --cached 比较暂存区与 HEAD，即「即将提交」。"
+         data-bad="提交前要看的是暂存区相对上次提交。">
+      <h3>Q2</h3>
+      <p class="prompt">提交前想核对「这次 commit 会装进哪些行」，应优先用？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git diff --staged（或 --cached）</button>
+        <button type="button" class="option" data-i="1">git diff 不带任何额外选项</button>
+        <button type="button" class="option" data-i="2">git restore --staged 全部路径</button>
+        <button type="button" class="option" data-i="3">git status -s 然后直接提交</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：两条命令是同义词，都看暂存区相对 HEAD。"
+         data-bad="查 Pro Git：--staged 与 --cached 是同义。">
+      <h3>Q3</h3>
+      <p class="prompt"><code>git diff --staged</code> 与 <code>git diff --cached</code> 的关系是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">前者看工作区，后者看远程</button>
+        <button type="button" class="option" data-i="1">二者同义，都比较暂存与 HEAD</button>
+        <button type="button" class="option" data-i="2">cached 会删除暂存区中文件</button>
+        <button type="button" class="option" data-i="3">staged 只在 GitHub 上可用</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository" target="_blank" rel="noopener">
+        Pro Git §2.2 — Viewing Your Staged and Unstaged Changes
+      </a>
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>可以把某次真实的 <code>status</code> + 两条 <code>diff</code> 输出贴过来，我对着帮你读。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0002-restore-vs-unstage.html">restore 与 unstage</a> · 下一课：<a href="./0004-branch-and-head.html">分支与 HEAD</a></div>
+      <div>速查：<a href="../reference/0003-diff-three-areas.html">diff 三区速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

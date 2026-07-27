@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 1 课 · 三区模型</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0001 · Git 熟练度</p>
+      <h1>三区模型：你的命令在动哪一层？</h1>
+      <p class="lede">先能预判 <code>add</code> / <code>commit</code> 改的是哪一层，再谈分支与历史改写。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>看完并能做对测验后，你应能：面对一条日常命令，立刻指出它影响的是<strong>工作区</strong>、<strong>暂存区</strong>还是<strong>提交历史</strong>。</p>
+
+    <h2>一张图讲清</h2>
+    <p>本地 Git 里，你几乎总在这三层之间搬内容。<a href="https://git-scm.com/docs/gitglossary">官方术语</a>分别叫 <em>working tree</em>、<em>index</em>（俗称 staging area）、以及由 <em>commit</em> 组成的历史。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三区与命令流向">
+        <defs>
+          <marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#0f766e"/>
+          </marker>
+          <marker id="b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#b45309"/>
+          </marker>
+        </defs>
+
+        <!-- boxes -->
+        <rect x="30" y="50" width="190" height="160" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="125" y="95" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="20" font-weight="700" fill="#134e4a">工作区</text>
+        <text x="125" y="125" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">working tree</text>
+        <text x="125" y="155" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#44403c">编辑器里的真实文件</text>
+        <text x="125" y="178" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#44403c">改了但未必要提交</text>
+
+        <rect x="275" y="50" width="190" height="160" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="370" y="95" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="20" font-weight="700" fill="#92400e">暂存区</text>
+        <text x="370" y="125" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">index / staging</text>
+        <text x="370" y="155" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#44403c">下一次 commit 的草稿</text>
+        <text x="370" y="178" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#44403c">可只装部分改动</text>
+
+        <rect x="520" y="50" width="190" height="160" rx="4" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="615" y="95" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="20" font-weight="700" fill="#1c1917">提交历史</text>
+        <text x="615" y="125" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">commits</text>
+        <text x="615" y="155" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#44403c">一次次完整快照</text>
+        <text x="615" y="178" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#44403c">通常当作不可变记录</text>
+
+        <!-- forward arrows -->
+        <path d="M225 100 H265" stroke="#0f766e" stroke-width="2.5" marker-end="url(#a)"/>
+        <text x="245" y="88" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#0f766e">add</text>
+
+        <path d="M470 100 H510" stroke="#0f766e" stroke-width="2.5" marker-end="url(#a)"/>
+        <text x="490" y="88" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#0f766e">commit</text>
+
+        <!-- status spans all -->
+        <rect x="30" y="230" width="680" height="36" rx="2" fill="#fff" stroke="#a8a29e" stroke-dasharray="4 3"/>
+        <text x="370" y="253" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13" fill="#44403c">git status  ——  对照这三层，报告差异</text>
+      </svg>
+      <p class="figcap">图 1 · 命令移动的是「内容副本在哪一层」，不是神秘魔法。</p>
+    </div>
+
+    <h2>为什么会「同一文件又暂存又未暂存」？</h2>
+    <p><a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository">Pro Git §2.2</a> 说得很直白：<code>git add</code> 记录的是<strong>你执行 add 那一刻</strong>的文件内容。若之后又改了工作区里的同一文件，暂存区仍是旧快照，工作区是新内容——于是 <code>status</code> 会同时列出 staged 与 unstaged。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="同一文件两层内容不同">
+        <rect x="40" y="30" width="300" height="140" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="190" y="60" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="16" font-weight="600" fill="#134e4a">工作区 · app.js</text>
+        <text x="190" y="100" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="14" fill="#1c1917">version = 2</text>
+        <text x="190" y="130" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">你刚又改了一刀</text>
+
+        <rect x="400" y="30" width="300" height="140" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="550" y="60" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="16" font-weight="600" fill="#92400e">暂存区 · app.js</text>
+        <text x="550" y="100" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="14" fill="#1c1917">version = 1</text>
+        <text x="550" y="130" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">上次 add 时的内容</text>
+
+        <text x="370" y="100" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="22" fill="#a8a29e">≠</text>
+      </svg>
+      <p class="figcap">图 2 · 若现在直接 <code>commit</code>，进历史的是右边（version = 1），不是左边。</p>
+    </div>
+
+    <div class="callout">
+      心智口诀：把 <code>git add</code> 想成「把<strong>这份内容</strong>放进下一次提交」，而不是「把这个文件名标记一下」。
+      （Pro Git 原文也强调这一层语义。）
+    </div>
+
+    <h2>最小练习循环</h2>
+    <pre><code>git status          # 先看三层差在哪
+# 编辑文件…
+git add path/file   # 工作区 → 暂存区
+git status          # 再看：Changes to be committed
+git commit -m "…"   # 暂存区 → 新提交</code></pre>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：commit 只打包暂存区里已有的内容；工作区里没 add 的改动不会进这次提交。"
+         data-bad="再想：commit 吃的是哪一层？对照图 1。">
+      <h3>Q1</h3>
+      <p class="prompt">工作区有改动，但你<strong>还没</strong> <code>git add</code>。此时执行 <code>git commit</code>，通常会发生？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">工作区改动被写入新提交</button>
+        <button type="button" class="option" data-i="1">暂存区被清空且历史回退</button>
+        <button type="button" class="option" data-i="2">没有可提交内容，提交失败</button>
+        <button type="button" class="option" data-i="3">远程仓库会自动同步更新</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：add 只更新暂存区快照；未再次 add 的新编辑仍留在工作区。"
+         data-bad="想想图 2：两层可以同时「装着」同一路径的不同内容。">
+      <h3>Q2</h3>
+      <p class="prompt"><code>git add app.js</code> 后又改了 <code>app.js</code>，还没再 add。现在 <code>status</code> 最可能？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">只显示未跟踪，其它皆干净</button>
+        <button type="button" class="option" data-i="1">同文件既在暂存又在未暂存</button>
+        <button type="button" class="option" data-i="2">工作区被自动还原成暂存版</button>
+        <button type="button" class="option" data-i="3">上一次提交被静默改写覆盖</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：status 的工作就是对照工作区、暂存区与 HEAD，报告差异。"
+         data-bad="status 不搬家；它是「仪表盘」。">
+      <h3>Q3</h3>
+      <p class="prompt"><code>git status</code> 的核心职责更接近哪一句？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">报告三层之间当前有何差异</button>
+        <button type="button" class="option" data-i="1">把工作区内容全部写入历史</button>
+        <button type="button" class="option" data-i="2">把暂存区内容推送到远程库</button>
+        <button type="button" class="option" data-i="3">把提交历史永久压缩成打包</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      请打开并读一遍：
+      <a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository" target="_blank" rel="noopener">
+        Pro Git §2.2 — Recording Changes to the Repository
+      </a>
+      （重点看 file lifecycle 与「同一文件既 staged 又 modified」那一段。）
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>我是你的 Git 老师：图没看懂、测验卡住、或想用你仓库里的真实 <code>status</code> 输出对练，直接在对话里发即可。
+      若你贴出一条不熟的命令，我会专门给它开一课。
+    </div>
+
+    <div class="links">
+      <div>速查：<a href="../reference/0001-three-areas.html">三区速查卡</a></div>
+      <div>资源台账：<a href="../RESOURCES.md">RESOURCES.md</a> · 任务：<a href="../MISSION.md">MISSION.md</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

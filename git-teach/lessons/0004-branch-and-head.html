@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 4 课 · 分支与 HEAD</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0004 · 进入分支心智模型</p>
+      <h1>分支只是会动的指针，HEAD 指出你站在哪</h1>
+      <p class="lede">三区管「这一次改动装哪」；分支管「历史往哪长」。后面的 merge / rebase / push 都建立在这张图上。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>能用自己的话说明：创建code>branch</code> 创建了什么、<code>switch</code> 移动了什么、再 <code>commit</code> 时哪根指针会往前走。</p>
+
+    <h2>提交是一条带父指针的链</h2>
+    <p><a href="https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell">Pro Git §3.1</a>：每次 commit 存的是快照 + 元数据 + 指向父提交的指针。普通提交有一个父；合并提交可以有多个。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 720 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="提交链">
+        <circle cx="80" cy="55" r="28" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="80" y="60" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#1c1917">C1</text>
+        <path d="M112 55 H152" stroke="#57534e" stroke-width="2" marker-end="url(#arr)"/>
+        <circle cx="190" cy="55" r="28" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="190" y="60" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#1c1917">C2</text>
+        <path d="M222 55 H262" stroke="#57534e" stroke-width="2" marker-end="url(#arr)"/>
+        <circle cx="300" cy="55" r="28" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="300" y="60" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#1c1917">C3</text>
+        <text x="420" y="50" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">箭头指向「父提交」</text>
+        <text x="420" y="72" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">（时间上更早的那次）</text>
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#57534e"/>
+          </marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 1 · 历史是提交对象串起来的图，不是文件夹副本。</p>
+    </div>
+
+    <h2>分支 = 指向某次提交的轻量指针</h2>
+    <p>Git 的分支<strong>不是</strong>整棵目录的拷贝。Pro Git 的原话：分支只是指向某次 commit 的可移动指针；默认名常叫 <code>master</code>/<code>main</code>，但它并不比别的分支更「特殊」。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="分支与 HEAD">
+        <circle cx="100" cy="120" r="26" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="100" y="125" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C1</text>
+        <path d="M130 120 H170" stroke="#57534e" stroke-width="2" marker-end="url(#arr2)"/>
+        <circle cx="206" cy="120" r="26" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="206" y="125" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C2</text>
+        <path d="M236 120 H276" stroke="#57534e" stroke-width="2" marker-end="url(#arr2)"/>
+        <circle cx="312" cy="120" r="26" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="312" y="125" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C3</text>
+
+        <!-- main label -->
+        <rect x="360" y="40" width="90" height="32" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="405" y="61" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14" font-weight="600" fill="#92400e">main</text>
+        <path d="M405 72 V94" stroke="#b45309" stroke-width="2" marker-end="url(#arrO)"/>
+
+        <!-- testing label -->
+        <rect x="480" y="40" width="100" height="32" rx="3" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="530" y="61" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14" font-weight="600" fill="#3730a3">testing</text>
+        <path d="M500 72 Q420 90 338 100" fill="none" stroke="#4338ca" stroke-width="2" marker-end="url(#arrP)"/>
+
+        <!-- HEAD -->
+        <rect x="360" y="150" width="90" height="32" rx="3" fill="#0f766e" stroke="#0f766e"/>
+        <text x="405" y="171" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14" font-weight="600" fill="#ecfdf5">HEAD</text>
+        <path d="M405 150 V120" stroke="#0f766e" stroke-width="2.5" marker-end="url(#arrT)"/>
+        <text x="500" y="172" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">HEAD → 当前分支（这里是 main）</text>
+
+        <defs>
+          <marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#57534e"/></marker>
+          <marker id="arrO" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#b45309"/></marker>
+          <marker id="arrP" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4338ca"/></marker>
+          <marker id="arrT" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0f766e"/></marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 2 · <code>git branch testing</code> 只多了一个指向同一 commit 的标签；HEAD 仍停在原分支，除非你再 switch。</p>
+    </div>
+
+    <div class="callout">
+      <strong>HEAD</strong>（见 <a href="https://git-scm.com/docs/gitglossary">gitglossary</a>）：通常指向「你当前所在的本地分支」。新 commit 会让<strong>HEAD 所指的那根分支指针</strong>往前挪；其它分支原地不动。
+    </div>
+
+    <h2>三个动作，只动指针</h2>
+    <pre><code>git branch testing          # 新建指针，不切换
+git switch testing          # 移动 HEAD（现代推荐；旧写法 checkout）
+git switch -c feature/x     # 创建并切换（旧：checkout -b）
+
+# 看指针落在哪
+git log --oneline --decorate --graph --all</code></pre>
+
+    <div class="callout warn">
+      切换分支会改工作区文件，使其匹配目标分支尖端的快照。工作区/暂存区有冲突改动时，Git 可能拒绝切换——先 commit、stash 或处理掉，再 switch。
+    </div>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：分支是指向某次 commit 的轻量可移动指针。"
+         data-bad="Pro Git：不是整目录拷贝，是指针。">
+      <h3>Q1</h3>
+      <p class="prompt">在 Git 里，「创建一个新分支」本质上最接近？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">复制整份工作区到新文件夹</button>
+        <button type="button" class="option" data-i="1">新增一个指向某次提交的指针</button>
+        <button type="button" class="option" data-i="2">立刻把远程仓库分叉一份</button>
+        <button type="button" class="option" data-i="3">把暂存区内容写成新的提交</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：git branch 只创建指针；要用 switch（或 checkout）才移动 HEAD。"
+         data-bad="创建 ≠ 切换。看图 2。">
+      <h3>Q2</h3>
+      <p class="prompt">你在 <code>main</code> 上执行 <code>git branch topic</code> 之后，当前所在分支是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">一定已经自动切到 topic</button>
+        <button type="button" class="option" data-i="1">进入游离 HEAD 分离状态</button>
+        <button type="button" class="option" data-i="2">仍在 main，除非再 switch</button>
+        <button type="button" class="option" data-i="3">main 被删除只剩 topic</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：新 commit 推动 HEAD 当前指向的那根分支前进。"
+         data-bad="谁被 HEAD 指着，谁跟着 commit 往前走。">
+      <h3>Q3</h3>
+      <p class="prompt">HEAD 指向 <code>testing</code> 时你做了一次 commit，通常会发生？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">testing 指针前移，其它分支不动</button>
+        <button type="button" class="option" data-i="1">所有本地分支一起同时前移</button>
+        <button type="button" class="option" data-i="2">只有 main 会强制前移对齐</button>
+        <button type="button" class="option" data-i="3">HEAD 断开，分支指针全部回退</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell" target="_blank" rel="noopener">
+        Pro Git §3.1 — Branches in a Nutshell
+      </a>
+      （读到 divergent history 与 <code>git switch</code> 注释即可）
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>可以把 <code>git log --oneline --decorate --graph --all</code> 的输出贴过来，我帮你指认 HEAD 与各分支尖端。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0003-diff-three-areas.html">用 diff 看三区</a> · 下一课：<a href="./0005-merge-ff-vs-three-way.html">合并：快进与三方</a></div>
+      <div>速查：<a href="../reference/0004-branch-and-head.html">分支与 HEAD 速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

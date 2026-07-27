@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：工作区 · 暂存区 · 提交</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>三区速查</h1>
+      <p class="lede">Git 本地仓库里你真正在操作的三层状态。</p>
+    </header>
+
+    <div class="figure" aria-hidden="true">
+      <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg" role="img">
+        <rect x="20" y="40" width="200" height="140" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="120" y="85" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="18" font-weight="600" fill="#134e4a">工作区</text>
+        <text x="120" y="115" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" fill="#57534e">working tree</text>
+        <text x="120" y="145" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#57534e">你正在编辑的文件</text>
+
+        <path d="M230 110 H290" stroke="#0f766e" stroke-width="2" marker-end="url(#arr)"/>
+        <text x="260" y="98" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#0f766e">add</text>
+
+        <rect x="300" y="40" width="200" height="140" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="400" y="85" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="18" font-weight="600" fill="#92400e">暂存区</text>
+        <text x="400" y="115" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" fill="#57534e">index / staging</text>
+        <text x="400" y="145" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#57534e">下一次提交的草稿</text>
+
+        <path d="M510 110 H570" stroke="#0f766e" stroke-width="2" marker-end="url(#arr)"/>
+        <text x="540" y="98" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#0f766e">commit</text>
+
+        <rect x="580" y="40" width="120" height="140" rx="4" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="640" y="85" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="18" font-weight="600" fill="#1c1917">仓库</text>
+        <text x="640" y="115" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" fill="#57534e">commits</text>
+        <text x="640" y="145" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#57534e">历史快照</text>
+
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#0f766e"/>
+          </marker>
+        </defs>
+      </svg>
+      <p class="figcap">图：内容如何从工作区进入暂存区，再固化为提交。</p>
+    </div>
+
+    <h2>对照表</h2>
+    <table style="width:100%;border-collapse:collapse;font-family:var(--sans);font-size:0.92rem">
+      <thead>
+        <tr style="border-bottom:1px solid var(--rule);text-align:left">
+          <th style="padding:0.5rem">中文</th>
+          <th style="padding:0.5rem">官方词</th>
+          <th style="padding:0.5rem">你在想什么</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--rule)">
+          <td style="padding:0.5rem">工作区</td>
+          <td style="padding:0.5rem"><code>working tree</code></td>
+          <td style="padding:0.5rem">磁盘上正在改的文件</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--rule)">
+          <td style="padding:0.5rem">暂存区</td>
+          <td style="padding:0.5rem"><code>index</code> / staging area</td>
+          <td style="padding:0.5rem">「下一次 commit 要装什么」</td>
+        </tr>
+        <tr>
+          <td style="padding:0.5rem">提交 / 仓库历史</td>
+          <td style="padding:0.5rem"><code>commit</code></td>
+          <td style="padding:0.5rem">已记录的不可变快照（通常）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>关键命令（只记方向）</h2>
+    <ul>
+      <li><code>git status</code> — 看三区差异</li>
+      <li><code>git add</code> — 工作区 → 暂存区（写入「下一次提交」）</li>
+      <li><code>git commit</code> — 暂存区 → 新提交</li>
+      <li><code>git restore</code> / <code>git restore --staged</code> — 反向移动内容（现代推荐）</li>
+    </ul>
+
+    <p class="cite">术语对齐：<a href="https://git-scm.com/docs/gitglossary">gitglossary</a> · 流程详解：<a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository">Pro Git §2.2</a></p>
+
+    <div class="links">
+      <a href="../lessons/0001-three-areas.html">← 返回课程：三区模型</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：分支与 HEAD</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>分支 · HEAD</h1>
+      <p class="lede">指针模型，一张纸能装下。</p>
+    </header>
+
+    <ul>
+      <li><strong>分支</strong>：指向某次 commit 的可移动指针（很便宜）</li>
+      <li><strong>HEAD</strong>：通常指向「当前分支」；新 commit 推动该分支前进</li>
+      <li><code>git branch name</code>：只创建，不切换</li>
+      <li><code>git switch name</code>：移动 HEAD（现代）；旧：<code>checkout</code></li>
+      <li><code>git switch -c name</code>：创建并切换</li>
+    </ul>
+
+    <pre><code>git log --oneline --decorate --graph --all</code></pre>
+
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell">Pro Git §3.1</a> ·
+      <a href="https://git-scm.com/docs/gitglossary">gitglossary — HEAD / branch</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0004-branch-and-head.html">← 返回课程</a>
+    </div>
+  </div>
+</body>
+</html>

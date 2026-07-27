@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 5 课 · 合并：快进与三方</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0005 · 接上分支指针</p>
+      <h1>合并：快进只挪指针，分叉才造 merge commit</h1>
+      <p class="lede">你站在目标分支上（HEAD），把另一根分支「合进来」。结果是快进还是新提交，取决于历史有没有分叉。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>看到 <code>git merge</code> 的输出时，能判断发生的是 <strong>fast-forward</strong> 还是 <strong>三方合并（merge commit）</strong>，并知道冲突时的最小收尾步骤。</p>
+
+    <h2>口令：先站到「要留下成果」的那根分支</h2>
+    <pre><code>git switch main
+git merge hotfix          # 把 hotfix 合进当前的 main</code></pre>
+    <p class="cite">流程与术语来自 <a href="https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging">Pro Git §3.2 Basic Branching and Merging</a>。</p>
+
+    <h2>情况 A · Fast-forward（快进）</h2>
+    <p>若当前提交是被合并分支历史的<strong>直系祖先</strong>（没有分叉工作要捏合），Git 只需把当前分支指针<strong>向前滑</strong>到对方尖端——输出里会出现 <code>Fast-forward</code>。不产生额外的 merge commit。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="快进合并">
+        <circle cx="80" cy="100" r="24" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="80" y="105" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C2</text>
+        <path d="M108 100 H148" stroke="#57534e" stroke-width="2" marker-end="url(#a)"/>
+        <circle cx="180" cy="100" r="24" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="180" y="105" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">C4</text>
+
+        <rect x="40" y="30" width="80" height="28" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="80" y="49" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#92400e">main</text>
+        <path d="M80 58 V76" stroke="#b45309" stroke-width="2" marker-end="url(#o)"/>
+
+        <rect x="140" y="150" width="80" height="28" rx="3" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="180" y="169" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#3730a3">hotfix</text>
+        <path d="M180 150 V124" stroke="#4338ca" stroke-width="2" marker-end="url(#p)"/>
+
+        <text x="320" y="70" font-family="IBM Plex Sans,sans-serif" font-size="14" fill="#0f766e">merge hotfix →</text>
+        <text x="320" y="95" font-family="IBM Plex Sans,sans-serif" font-size="14" fill="#0f766e">main 指针滑到 C4</text>
+        <text x="320" y="125" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">没有新的合并提交</text>
+
+        <path d="M250 100 H300" stroke="#0f766e" stroke-width="2.5" stroke-dasharray="4 3"/>
+        <text x="520" y="105" font-family="JetBrains Mono,monospace" font-size="13" fill="#0f766e">Fast-forward</text>
+
+        <defs>
+          <marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#57534e"/></marker>
+          <marker id="o" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#b45309"/></marker>
+          <marker id="p" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4338ca"/></marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 1 · hotfix 在 main 正前方：合并 = 移动指针。</p>
+    </div>
+
+    <h2>情况 B · 三方合并（产生 merge commit）</h2>
+    <p>两边从某共同祖先各自前进过，历史已<strong>分叉</strong>。Git 取三份快照——两边分支尖端 + 共同祖先——算出结果，并创建一个<strong>有两个父提交</strong>的 merge commit。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三方合并">
+        <circle cx="120" cy="120" r="24" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="120" y="125" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">祖先</text>
+
+        <path d="M144 108 Q200 60 250 55" fill="none" stroke="#57534e" stroke-width="2"/>
+        <path d="M144 132 Q200 180 250 185" fill="none" stroke="#57534e" stroke-width="2"/>
+
+        <circle cx="280" cy="55" r="24" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="280" y="60" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">main</text>
+
+        <circle cx="280" cy="185" r="24" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="280" y="190" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">iss53</text>
+
+        <path d="M304 55 H360" stroke="#b45309" stroke-width="2" marker-end="url(#m)"/>
+        <path d="M304 185 H360" stroke="#4338ca" stroke-width="2" marker-end="url(#n)"/>
+
+        <circle cx="400" cy="120" r="28" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="400" y="116" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">merge</text>
+        <text x="400" y="132" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="10" fill="#134e4a">双亲</text>
+
+        <text x="480" y="100" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">三方：main 尖端</text>
+        <text x="480" y="120" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">　　　iss53 尖端</text>
+        <text x="480" y="140" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">　　　共同祖先</text>
+
+        <defs>
+          <marker id="m" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#b45309"/></marker>
+          <marker id="n" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4338ca"/></marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 2 · 分叉后合并：新节点同时连着两边历史。</p>
+    </div>
+
+    <h2>冲突时怎么收尾（最小环）</h2>
+    <p>同一文件同一区域两边改法不同时，Git <strong>暂停</strong>合并，不会自动生成 merge commit。文件里会出现 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> / <code>=======</code> / <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> 标记。</p>
+    <pre><code>git status                # 看 unmerged paths
+# 编辑文件，去掉冲突标记，留下最终内容
+git add &lt;已解决的文件&gt;     # 标记已解决
+git commit                # 完成 merge commit</code></pre>
+    <p>可选图形工具：<code>git mergetool</code>。</p>
+
+    <div class="callout">
+      合并方向口诀：<strong>站在接收方</strong>，merge <strong>来源分支</strong>。
+      <code>git switch main &amp;&amp; git merge iss53</code> = 把 iss53 的成果并进 main。
+    </div>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：直系祖先、无分叉时只需前移指针，即 fast-forward。"
+         data-bad="回想图 1：对方在正前方时发生什么？">
+      <h3>Q1</h3>
+      <p class="prompt">合并时输出出现 <code>Fast-forward</code>，通常表示？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">一定创建了带双亲的 merge commit</button>
+        <button type="button" class="option" data-i="1">当前分支指针被滑到对方尖端</button>
+        <button type="button" class="option" data-i="2">远程已强制覆盖本地全部历史</button>
+        <button type="button" class="option" data-i="3">工作区冲突标记尚未清理完毕</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：先 switch 到接收分支，再 merge 来源分支。"
+         data-bad="成果要留在哪，HEAD 就先站到哪。">
+      <h3>Q2</h3>
+      <p class="prompt">想把 <code>feature</code> 的成果合进 <code>main</code>，正确顺序是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">switch main，再 merge feature</button>
+        <button type="button" class="option" data-i="1">switch feature，再 merge main</button>
+        <button type="button" class="option" data-i="2">只跑 merge，Git 会猜接收方</button>
+        <button type="button" class="option" data-i="3">先删 main，再 rename feature</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：解决冲突 → add 标记已解决 → commit 结束合并。"
+         data-bad="冲突时合并已暂停，需要你收尾后 commit。">
+      <h3>Q3</h3>
+      <p class="prompt">合并冲突已手改完文件，接下来最小正确步骤是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git restore . 然后立刻 push</button>
+        <button type="button" class="option" data-i="1">git switch - 丢弃整个合并</button>
+        <button type="button" class="option" data-i="2">git add 冲突文件，再 git commit</button>
+        <button type="button" class="option" data-i="3">git branch -d 当前分支强制结束</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging" target="_blank" rel="noopener">
+        Pro Git §3.2 — Basic Branching and Merging
+      </a>
+      （重点：fast-forward、three-way merge、Basic Merge Conflicts）
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>可以把一次真实的 merge 输出或冲突片段贴过来，我帮你标出是快进、三方还是卡在冲突。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0004-branch-and-head.html">分支与 HEAD</a></div>
+      <div>速查：<a href="../reference/0005-merge-ff-vs-three-way.html">合并速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

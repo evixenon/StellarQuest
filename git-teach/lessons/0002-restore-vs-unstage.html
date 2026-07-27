@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 2 课 · restore 与 unstage</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0002 · 由你的问题开课</p>
+      <h1><code>git restore</code> 做什么？和 unstage 什么关系？</h1>
+      <p class="lede">一句话：unstage 是一种意图；<code>git restore --staged</code> 是实现它的现代命令。裸的 <code>git restore</code> 则是另一回事。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>看到 <code>restore</code> 时，能立刻判断：它要改的是<strong>工作区</strong>还是<strong>暂存区</strong>，以及会不会丢掉未提交的编辑。</p>
+
+    <h2>先拆开两个词</h2>
+    <ul>
+      <li><strong>unstage</strong>：把某路径从「即将提交」里拿出来——只动<strong>暂存区（index）</strong>，工作区里的改动通常还在。</li>
+      <li><strong><code>git restore</code></strong>：用某个来源的内容，去<strong>覆盖</strong>工作区和/或暂存区里的指定路径（官方名：Restore working tree files）。</li>
+    </ul>
+    <p class="cite">来源：<a href="https://git-scm.com/docs/git-restore">git-restore(1)</a> · <a href="https://git-scm.com/book/en/v2/Git-Basics-Undoing-Things">Pro Git §2.4 Undoing Things</a></p>
+
+    <h2>一张图：两种 restore</h2>
+    <div class="figure">
+      <svg viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="restore 与 restore --staged">
+        <!-- LEFT: restore file -->
+        <text x="190" y="28" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="15" font-weight="700" fill="currentColor">A · git restore file</text>
+        <text x="190" y="48" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#78716c">丢弃工作区改动（危险）</text>
+
+        <rect x="40" y="70" width="120" height="70" rx="3" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="100" y="100" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#134e4a">工作区</text>
+        <text x="100" y="120" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#44403c">被覆盖 ←</text>
+
+        <rect x="200" y="70" width="120" height="70" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="260" y="100" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#92400e">暂存区</text>
+        <text x="260" y="120" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#44403c">默认来源</text>
+
+        <path d="M200 105 H170" stroke="#b91c1c" stroke-width="2.5" marker-end="url(#arrR)"/>
+        <text x="100" y="170" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#b91c1c">本地未暂存编辑可能永久丢失</text>
+
+        <!-- RIGHT: restore --staged -->
+        <text x="560" y="28" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="15" font-weight="700" fill="currentColor">B · git restore --staged file</text>
+        <text x="560" y="48" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#78716c">= unstage（相对安全）</text>
+
+        <rect x="410" y="70" width="120" height="70" rx="3" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="470" y="100" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#134e4a">工作区</text>
+        <text x="470" y="120" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#44403c">改动保留</text>
+
+        <rect x="570" y="70" width="120" height="70" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="630" y="100" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#92400e">暂存区</text>
+        <text x="630" y="120" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#44403c">被改回 ←</text>
+
+        <rect x="490" y="180" width="120" height="55" rx="3" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="550" y="205" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#1c1917">HEAD</text>
+        <text x="550" y="222" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#44403c">默认来源</text>
+
+        <path d="M550 180 V150" stroke="#0f766e" stroke-width="2.5" marker-end="url(#arrR)"/>
+        <text x="560" y="260" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#15803d">只从「待提交」拿掉；文件内容还在磁盘上</text>
+
+        <defs>
+          <marker id="arrR" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#0f766e"/>
+          </marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 1 · 有没有 <code>--staged</code>，决定改的是哪一层、风险完全不同。</p>
+    </div>
+
+    <div class="callout">
+      <strong>默认规则</strong>（摘自 man page）：不写 <code>--staged</code> 时，恢复的是<strong>工作区</strong>，内容默认来自<strong>暂存区（index）</strong>；
+      写了 <code>--staged</code> 时，恢复的是<strong>暂存区</strong>，内容默认来自 <strong>HEAD</strong>。
+    </div>
+
+    <h2>和「unstage」的关系</h2>
+    <p>Git 里没有名叫 <code>unstage</code> 的子命令。unstage 只是口语：把已 <code>add</code> 的东西撤出暂存区。</p>
+    <p>现代写法（Git ≥ 2.23，也是今天 <code>git status</code> 提示的）：</p>
+    <pre><code>git restore --staged path/to/file</code></pre>
+    <p>旧写法（Pro Git 仍会提到）：</p>
+    <pre><code>git reset HEAD path/to/file</code></pre>
+    <p>两者在「只 unstage 这个路径」场景下意图相同：<strong>暂存区对齐 HEAD，工作区不动</strong>。</p>
+
+    <h2>对照表</h2>
+    <div class="figure" style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-family:var(--sans);font-size:0.9rem">
+        <thead>
+          <tr style="border-bottom:1px solid var(--rule);text-align:left">
+            <th style="padding:0.45rem">你想做的事</th>
+            <th style="padding:0.45rem">命令</th>
+            <th style="padding:0.45rem">动哪一层</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--rule)">
+            <td style="padding:0.45rem">Unstage（撤出暂存）</td>
+            <td style="padding:0.45rem"><code>git restore --staged f</code></td>
+            <td style="padding:0.45rem">只改暂存区</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--rule)">
+            <td style="padding:0.45rem">丢掉工作区未暂存改动</td>
+            <td style="padding:0.45rem"><code>git restore f</code></td>
+            <td style="padding:0.45rem">只改工作区（危险）</td>
+          </tr>
+          <tr>
+            <td style="padding:0.45rem">两边都对齐某次提交</td>
+            <td style="padding:0.45rem"><code>git restore -s HEAD --staged --worktree f</code></td>
+            <td style="padding:0.45rem">暂存区 + 工作区</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      Pro Git 明确警告：<code>git restore &lt;file&gt;</code>（无 <code>--staged</code>）会用暂存区/提交里的版本<strong>覆盖</strong>工作区——未提交的本地修改可能再也找不回。不确定时，先 <code>git status</code> / <code>git diff</code>，或先 <code>stash</code>。
+    </div>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：--staged 才是 unstage；工作区改动一般还在。"
+         data-bad="再看图 1 的 B：unstage 改的是暂存区。">
+      <h3>Q1</h3>
+      <p class="prompt">不小心 <code>git add *</code> 了，想把其中一个文件撤出暂存、但保留磁盘上的修改，应？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git restore 那个文件路径即可</button>
+        <button type="button" class="option" data-i="1">git restore --staged 加该路径</button>
+        <button type="button" class="option" data-i="2">git commit --amend 立刻重写</button>
+        <button type="button" class="option" data-i="3">git clean -fd 清掉未跟踪项</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：默认 restore 覆盖工作区；未提交编辑可能丢掉。"
+         data-bad="对照图 1 的 A：箭头指向工作区。">
+      <h3>Q2</h3>
+      <p class="prompt"><code>git restore app.js</code>（没有 <code>--staged</code>）最准确的描述是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">把 app.js 从远程仓库拉下来</button>
+        <button type="button" class="option" data-i="1">只把 app.js 移出暂存区</button>
+        <button type="button" class="option" data-i="2">用暂存版覆盖工作区内容</button>
+        <button type="button" class="option" data-i="3">删除最近一次本地的提交</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：unstage 是意图；restore --staged 是现代实现方式之一。"
+         data-bad="Git 没有名为 unstage 的子命令。">
+      <h3>Q3</h3>
+      <p class="prompt">关于「unstage」与 <code>git restore</code>，哪句正确？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">unstage 是意图，可用 restore --staged</button>
+        <button type="button" class="option" data-i="1">unstage 是子命令，等价于 restore</button>
+        <button type="button" class="option" data-i="2">二者完全无关，绝不能一起用</button>
+        <button type="button" class="option" data-i="3">restore 只能 unstage，不能丢改动</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Basics-Undoing-Things" target="_blank" rel="noopener">Pro Git §2.4 — Undoing Things</a>
+      （尤其 “Undoing things with git restore”）·
+      <a href="https://git-scm.com/docs/git-restore" target="_blank" rel="noopener">git-restore 手册</a>
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>测验卡住、或想拿你真实的 <code>git status</code> 对练 restore，直接发过来。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0001-three-areas.html">三区模型</a> · 下一课：<a href="./0003-diff-three-areas.html">用 diff 看三区</a></div>
+      <div>速查：<a href="../reference/0002-restore-vs-unstage.html">restore / unstage 速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：合并</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>merge</h1>
+      <p class="lede">站在接收方，合入来源分支。</p>
+    </header>
+
+    <pre><code>git switch main
+git merge &lt;other&gt;
+
+# 冲突后
+git status
+# 编辑并去掉 &lt;&lt;&lt; === &gt;&gt;&gt;
+git add &lt;files&gt;
+git commit</code></pre>
+
+    <ul>
+      <li><strong>Fast-forward</strong>：无分叉 → 只挪当前分支指针</li>
+      <li><strong>三方合并</strong>：已分叉 → 新 merge commit（双亲）</li>
+      <li>删已合入分支：<code>git branch -d &lt;name&gt;</code></li>
+      <li>图形解决：<code>git mergetool</code></li>
+    </ul>
+
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging">Pro Git §3.2</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0005-merge-ff-vs-three-way.html">← 返回课程</a>
+    </div>
+  </div>
+</body>
+</html>

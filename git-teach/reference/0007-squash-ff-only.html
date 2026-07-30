@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：squash + ff-only</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>squash → rebase → ff-only</h1>
+      <p class="lede">私有功能分支：压成一条，接到最新 main，快进合入。</p>
+    </header>
+
+    <pre><code>git fetch
+git switch feature
+git rebase -i origin/main
+# pick / squash / fixup → 写好最终 commit message
+
+git switch main
+git merge --ff-only feature
+
+# 若 feature 曾 push 过且仅你使用：
+# git push --force-with-lease origin feature</code></pre>
+
+    <ul>
+      <li><strong>安全条件</strong>：提交尚未被他人基于（或根本未分享）</li>
+      <li><strong>--ff-only</strong>：不能快进就失败 = 验收「已接到 tip」</li>
+      <li>一次 <code>rebase -i &lt;最新 main&gt;</code> 可同时换基底 + squash</li>
+    </ul>
+
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History">Pro Git §7.6</a>
+      ·
+      <a href="https://git-scm.com/docs/git-merge">git-merge --ff-only</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0007-squash-ff-only.html">← 返回课程</a>
+    </div>
+  </div>
+</body>
+</html>

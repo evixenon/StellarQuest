@@ -10,6 +10,10 @@
   快进、三方合并、冲突收尾。Use for: merge 决策与冲突最小环。
 - [Pro Git §3.6 Rebasing](https://git-scm.com/book/en/v2/Git-Branching-Rebasing)
   重放提交、线性历史、公开提交的危险。Use for: rebase vs merge 选型与金科玉律。
+- [Pro Git §7.6 Rewriting History](https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History)
+  交互 rebase、squash/fixup、改写前勿分享。Use for: 本地整理提交再合入 main。
+- [git-merge `--ff-only`](https://git-scm.com/docs/git-merge)
+  仅允许快进合并。Use for: 验收「分支 tip 已在最新 main 之上」。
 - [Git Reference (man pages)](https://git-scm.com/docs)
   官方命令手册。Use for: 核对 flag、行为细节、精确语义。
 - [gitglossary](https://git-scm.com/docs/gitglossary)

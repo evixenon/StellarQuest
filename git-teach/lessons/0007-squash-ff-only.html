@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 7 课 · squash + ff-only</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0007 · 真实工作流</p>
+      <h1>本地整理：squash 成一提交，再快进合进 main</h1>
+      <p class="lede">功能分支上乱打了几次 commit → 交互 rebase 收成一条 → 接到最新 main → <code>merge --ff-only</code>。私有分支上，这是正规玩法。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>能判断「<code>rebase -i</code> 压扁 + rebase 到 main + <code>merge --ff-only</code>」何时安全，以及怎样用<strong>一次</strong>交互 rebase 同时完成「接到最新基底」和「squash」。</p>
+
+    <h2>结论先说</h2>
+    <div class="callout">
+      <strong>没问题</strong>——前提是这些提交还只在你手里（未分享，或虽 push 过但无人基于它们开发）。
+      这正符合 Pro Git 的建议：本地改到满意再分享；公开后视作基本定稿。
+    </div>
+
+    <h2>你描述的流程（拆开看）</h2>
+    <ol>
+      <li>功能分支上多次 commit（草稿历史）</li>
+      <li><code>rebase -i</code> 把多次改动<strong>压成一次</strong>（squash / fixup）</li>
+      <li>再让该提交落在 <strong>main 的最新 tip</strong> 上</li>
+      <li>回到 main：<code>git merge --ff-only feature</code></li>
+    </ol>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="squash 再快进">
+        <!-- before -->
+        <text x="40" y="28" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#57534e">整理前</text>
+        <circle cx="60" cy="90" r="18" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="60" y="95" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10">M0</text>
+        <path d="M78 90 H108" stroke="#57534e" stroke-width="2"/>
+        <circle cx="126" cy="90" r="18" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="126" y="95" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10">M1</text>
+        <text x="126" y="128" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#92400e">main</text>
+
+        <path d="M78 100 Q100 150 120 160" fill="none" stroke="#4338ca" stroke-width="2"/>
+        <circle cx="140" cy="170" r="16" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="140" y="174" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">a</text>
+        <path d="M156 170 H186" stroke="#4338ca" stroke-width="2"/>
+        <circle cx="202" cy="170" r="16" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="202" y="174" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">b</text>
+        <path d="M218 170 H248" stroke="#4338ca" stroke-width="2"/>
+        <circle cx="264" cy="170" r="16" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="264" y="174" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">c</text>
+        <text x="264" y="208" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#3730a3">feature</text>
+
+        <!-- arrow -->
+        <path d="M310 120 H360" stroke="#0f766e" stroke-width="2.5" marker-end="url(#go)"/>
+        <text x="335" y="108" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#0f766e">-i squash</text>
+        <text x="335" y="148" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#0f766e">+ onto main</text>
+
+        <!-- after -->
+        <text x="400" y="28" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#57534e">整理后 · 可 ff-only</text>
+        <circle cx="420" cy="110" r="18" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="420" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10">M0</text>
+        <path d="M438 110 H468" stroke="#57534e" stroke-width="2"/>
+        <circle cx="486" cy="110" r="18" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="486" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10">M1</text>
+        <path d="M504 110 H534" stroke="#57534e" stroke-width="2"/>
+        <circle cx="552" cy="110" r="20" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="552" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">S</text>
+        <text x="552" y="150" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#0f766e">一条提交</text>
+        <text x="620" y="100" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#92400e">main</text>
+        <text x="620" y="120" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#3730a3">feature</text>
+        <text x="620" y="145" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">同指 S 后</text>
+        <text x="620" y="165" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">merge = 滑指针</text>
+
+        <defs>
+          <marker id="go" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0f766e"/></marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 1 · 压成一条且父提交是最新 main → <code>--ff-only</code> 只会挪指针。</p>
+    </div>
+
+    <h2>推荐写法：一次交互 rebase 做完两件事</h2>
+    <p>不必「先 squash、再单独 rebase」。先更新远程参照，再：</p>
+    <pre><code>git fetch
+git switch feature
+git rebase -i origin/main    # 或已更新的本地 main</code></pre>
+    <p>编辑器里把草稿改成类似：</p>
+    <pre><code>pick  a111aaa  开始做功能
+squash b222bbb  修 typo
+squash c333ccc  再补测试
+# 保存后合并提交说明，写成一条清晰消息</code></pre>
+    <p>Git 会：以 <code>origin/main</code> 为新基底重放，并在重放中把多条 meld 成一条（见 <a href="https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History">Pro Git §7.6 Squashing Commits</a>）。</p>
+    <p>然后：</p>
+    <pre><code>git switch main
+git merge --ff-only feature   # 不是快进就失败，避免悄悄造 merge commit</code></pre>
+    <p><code>--ff-only</code>：仅当当前分支 tip 是对方的祖先时才前进；否则拒绝合并（<a href="https://git-scm.com/docs/git-merge">git-merge</a>）。正好用来验收「你是否真接到了最新 main」。</p>
+
+    <h2>真正要注意的边界</h2>
+    <ul>
+      <li><strong>已 push 过 feature？</strong> 重写后需要 <code>git push --force-with-lease</code>。仅当你独占该分支时才做。</li>
+      <li><strong>别人已基于你的旧提交？</strong> 不要 squash/rebase（第 6 课金科玉律）。改用普通 merge，或让对方知情后再强推。</li>
+      <li><strong>没先 fetch？</strong> 接到的是过期 main，<code>--ff-only</code> 可能失败，或你合进的是旧 tip。</li>
+      <li><strong>提交说明</strong>：squash 会丢掉中间草稿信息——最终那一条消息要写得能进 main。</li>
+    </ul>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：私有草稿整理后再分享，正是官方鼓励的用法。"
+         data-bad="想想：这些提交有没有离开「只有你」的范围？">
+      <h3>Q1</h3>
+      <p class="prompt">本地 feature 从未 push，squash 后 rebase 到最新 main 再 ff-only，通常？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">危险：任何 squash 都会破坏远程历史</button>
+        <button type="button" class="option" data-i="1">安全：本地改写后再合入是常规做法</button>
+        <button type="button" class="option" data-i="2">无效：ff-only 永远拒绝单提交分支</button>
+        <button type="button" class="option" data-i="3">必须先在 main 上造一个 merge commit</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：--ff-only 在无法快进时直接失败，当作验收。"
+         data-bad="查一下 --ff-only 在不能快进时做什么。">
+      <h3>Q2</h3>
+      <p class="prompt"><code>git merge --ff-only feature</code> 在无法快进时会？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">拒绝合并，不创建 merge commit</button>
+        <button type="button" class="option" data-i="1">自动改成三方合并并提交</button>
+        <button type="button" class="option" data-i="2">静默删除 feature 上全部提交</button>
+        <button type="button" class="option" data-i="3">强制把 main 重置成远程默认</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：一次 rebase -i &lt;最新 main&gt; 可同时换基底并 squash。"
+         data-bad="交互 rebase 的「onto」目标可以是最新 main。">
+      <h3>Q3</h3>
+      <p class="prompt">想同时「接到最新 main」和「压成一条」，更干净的做法是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">只在 main 上 amend，从不碰 feature</button>
+        <button type="button" class="option" data-i="1">先 merge main 进 feature，再 reset --hard</button>
+        <button type="button" class="option" data-i="2">git rebase -i origin/main，再编辑 squash</button>
+        <button type="button" class="option" data-i="3">删除仓库后重新 clone 再手工拷文件</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History" target="_blank" rel="noopener">
+        Pro Git §7.6 — Rewriting History（Squashing Commits）
+      </a>
+      · 金科玉律回顾：
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing" target="_blank" rel="noopener">§3.6 Perils of Rebasing</a>
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>可以贴你的 <code>rebase -i</code> todo 列表，或 <code>--ff-only</code> 失败时的终端输出，我帮你看卡在哪一步。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0006-rebase-vs-merge.html">Rebase：重放提交</a></div>
+      <div>速查：<a href="../reference/0007-squash-ff-only.html">squash + ff-only 速查</a></div>
+      <div>相关：<a href="../reference/0006-rebase-vs-merge.html">rebase 速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

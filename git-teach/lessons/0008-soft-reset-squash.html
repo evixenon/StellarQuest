@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 8 课 · soft reset 压提交</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0008 · 无编辑器场景</p>
+      <h1>没有编辑器时：用 soft reset 把多笔压成一条</h1>
+      <p class="lede"><code>rebase -i</code> 要开编辑器改 todo。<code>reset --soft</code> + <code>commit -m</code> 能在纯终端里完成「全量 squash」——但基底必须是祖先。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>在无可用编辑器的机器上，能用 <code>git reset --soft &lt;base&gt;</code> 把分支上自 <code>base</code> 以来的提交压成一条，并判断何时<strong>不能</strong>用它代替 rebase。</p>
+
+    <h2>真实场景</h2>
+    <pre><code>git switch line-detect
+git reset --soft dev_01
+git commit -m "$(cat &lt;&lt;'EOF'
+用新 line-detect / match_lines2 流程取代旧检测匹配路径。
+
+EOF
+)"</code></pre>
+    <p>意图：把 <code>line-detect</code> 上相对 <code>dev_01</code> 的多次草稿，收成<strong>一条</strong>提交，且不依赖 <code>vim</code>/<code>nano</code>。</p>
+
+    <h2>三区视角：soft 只动 HEAD</h2>
+    <p><a href="https://git-scm.com/docs/git-reset">git-reset</a> 官方说明：<code>--soft</code> 把当前分支 tip（HEAD）挪到目标提交，但<strong>不改</strong>暂存区与工作区。手册甚至直接举例：<code>git reset --soft HEAD~5; git commit</code> 可把最近 5 个提交合成 1 个。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="soft reset 再 commit">
+        <text x="40" y="28" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#57534e">① 压之前</text>
+        <circle cx="70" cy="90" r="20" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="70" y="95" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">B</text>
+        <text x="70" y="128" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#92400e">dev_01</text>
+        <path d="M90 90 H120" stroke="#57534e" stroke-width="2"/>
+        <circle cx="140" cy="90" r="18" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="140" y="95" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10">a</text>
+        <path d="M158 90 H188" stroke="#57534e" stroke-width="2"/>
+        <circle cx="206" cy="90" r="18" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="206" y="95" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10">b</text>
+        <path d="M224 90 H254" stroke="#57534e" stroke-width="2"/>
+        <circle cx="272" cy="90" r="18" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="272" y="95" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10">c</text>
+        <text x="272" y="128" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#0f766e">HEAD</text>
+        <text x="180" y="155" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">index / 工作区 = tip 的树（c）</text>
+
+        <text x="40" y="190" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#57534e">② reset --soft B 之后</text>
+        <circle cx="70" cy="230" r="20" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="70" y="235" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">B</text>
+        <text x="140" y="225" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#0f766e">HEAD → B</text>
+        <text x="140" y="245" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">index 仍是 c 的树 → 相对 B 已全部 staged</text>
+
+        <text x="420" y="28" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#57534e">③ commit -m 之后</text>
+        <circle cx="450" cy="110" r="20" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="450" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">B</text>
+        <path d="M470 110 H510" stroke="#57534e" stroke-width="2"/>
+        <circle cx="530" cy="110" r="22" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="530" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12">S</text>
+        <text x="530" y="150" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#0f766e">一条新提交</text>
+        <text x="620" y="100" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">父 = B</text>
+        <text x="620" y="120" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">树 = 原 tip</text>
+        <text x="620" y="145" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">a/b/c 被抛弃</text>
+        <text x="620" y="165" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">（新哈希 S）</text>
+      </svg>
+      <p class="figcap">图 1 · soft 只挪指针；再 commit 等于把「B→原 tip」的全部差异打成一包。</p>
+    </div>
+
+    <h2>硬前提：base 必须是祖先</h2>
+    <pre><code>git merge-base --is-ancestor dev_01 line-detect &amp;&amp; echo OK</code></pre>
+    <p>为真时：soft reset + commit ≈「把自 <code>dev_01</code> 以来的提交全量 squash」。</p>
+    <p>为假（两边已分叉）时：你只是把<strong>旧 tip 的树</strong>硬挂到 <code>dev_01</code> 下——<strong>不会</strong>重放/合并对方独有提交。那不是 rebase。正确顺序是：先 <code>git rebase dev_01</code>（或接到最新 main），确认是祖先后，再 soft reset 压平。</p>
+
+    <div class="callout">
+      口诀：<strong>soft reset 会换父提交，但不会帮你「接到新基底并重放」</strong>。换基底用 rebase；只压历史且 base 已是祖先时，用 soft。
+    </div>
+
+    <h2>和 rebase -i 怎么选</h2>
+    <ul>
+      <li>✅ 无编辑器、要把「自 base 以来」<strong>全部</strong>压成一条、base 已是祖先 → <code>reset --soft</code> + <code>commit -m</code></li>
+      <li>✅ 要只压一部分、调序、drop、一边换基底一边 squash → 仍用 <code>rebase -i</code>（第 7 课）</li>
+      <li>❌ 已公开且别人可能基于旧提交 → 两种改写都危险（第 6 课金科玉律）</li>
+    </ul>
+
+    <h2>提交说明：避开编辑器</h2>
+    <ul>
+      <li><strong>bash / zsh / Git Bash</strong>：heredoc + <code>-m "$(cat &lt;&lt;'EOF' …)"</code> 可用</li>
+      <li><strong>PowerShell</strong>：heredoc 不能原样用；单行即可：
+        <pre><code>git commit -m "用新 line-detect / match_lines2 流程取代旧检测匹配路径。"</code></pre>
+      </li>
+      <li>也可：<code>git commit -F msg.txt</code>（事先写好说明文件）</li>
+    </ul>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：--soft 只移动 HEAD，暂存区仍是原 tip 的树。"
+         data-bad="对照图 1 的②：哪一层变了，哪一层没变？">
+      <h3>Q1</h3>
+      <p class="prompt"><code>git reset --soft base</code> 之后，暂存区相对新 HEAD 通常是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">被清空，与工作区一起回到 base</button>
+        <button type="button" class="option" data-i="1">仍是原 tip 的树，相对 base 已暂存</button>
+        <button type="button" class="option" data-i="2">只保留冲突文件，其余全部丢弃</button>
+        <button type="button" class="option" data-i="3">自动打开编辑器让你挑选 hunk</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：分叉时 soft 不会 rebase，树可能与「在新 tip 上重做」不一致。"
+         data-bad="soft 换的是父指针，不是重放补丁。">
+      <h3>Q2</h3>
+      <p class="prompt">feature 与 main 已分叉时，在 feature 上 <code>reset --soft main</code> 再 commit，主要风险是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">一定会删除远程上的所有分支引用</button>
+        <button type="button" class="option" data-i="1">Git 会拒绝执行，因为分叉无法 soft</button>
+        <button type="button" class="option" data-i="2">未重放：旧 tip 树硬挂到 main，可能丢对方改动</button>
+        <button type="button" class="option" data-i="3">只会快进 main，feature 上的提交原样保留</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：先确认祖先，再 soft + commit -m，适合无编辑器机器。"
+         data-bad="目标是全量压平且不用编辑器时选哪条路？">
+      <h3>Q3</h3>
+      <p class="prompt">无编辑器、要把自 <code>dev_01</code> 以来全部压成一条，且已确认是祖先，应选？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">reset --soft dev_01，再 commit -m</button>
+        <button type="button" class="option" data-i="1">rebase -i，并在编辑器里改 todo</button>
+        <button type="button" class="option" data-i="2">merge --no-ff，强制造双亲节点</button>
+        <button type="button" class="option" data-i="3">reset --hard dev_01，丢掉全部改动</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/docs/git-reset" target="_blank" rel="noopener">
+        git-reset — <code>--soft</code>（含「combine commits」示例）
+      </a>
+      · 交互 squash 对照：
+      <a href="https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History" target="_blank" rel="noopener">Pro Git §7.6</a>
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>可以贴 <code>git log --oneline --graph dev_01..HEAD</code> 的输出，我帮你看能不能安全 soft squash。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0007-squash-ff-only.html">squash + ff-only</a></div>
+      <div>速查：<a href="../reference/0008-soft-reset-squash.html">soft reset 压提交速查</a></div>
+      <div>相关：<a href="../reference/0007-squash-ff-only.html">squash + ff-only 速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

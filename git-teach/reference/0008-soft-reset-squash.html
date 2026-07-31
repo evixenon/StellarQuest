@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：soft reset 压提交</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>soft reset → 一条提交</h1>
+      <p class="lede">无编辑器时的全量 squash（base 须为祖先）。</p>
+    </header>
+
+    <pre><code># 先确认
+git merge-base --is-ancestor &lt;base&gt; HEAD &amp;&amp; echo OK
+
+git reset --soft &lt;base&gt;
+git commit -m "一条清晰的最终说明"
+
+# bash heredoc（PowerShell 请用单行 -m）
+git commit -m "$(cat &lt;&lt;'EOF'
+最终说明
+
+EOF
+)"</code></pre>
+
+    <ul>
+      <li><strong>--soft</strong>：只挪 HEAD；index/工作区仍是原 tip → 相对 base 已 staged</li>
+      <li><strong>≠ rebase</strong>：分叉时不会重放；先 <code>rebase &lt;base&gt;</code> 再 soft</li>
+      <li>要挑提交/调序 → 仍用 <code>rebase -i</code></li>
+    </ul>
+
+    <p class="cite">
+      <a href="https://git-scm.com/docs/git-reset">git-reset --soft</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0008-soft-reset-squash.html">← 返回课程</a>
+      ·
+      <a href="./0007-squash-ff-only.html">squash + ff-only</a>
+    </div>
+  </div>
+</body>
+</html>

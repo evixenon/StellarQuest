@@ -14,6 +14,8 @@
   交互 rebase、squash/fixup、改写前勿分享。Use for: 本地整理提交再合入 main。
 - [git-merge `--ff-only`](https://git-scm.com/docs/git-merge)
   仅允许快进合并。Use for: 验收「分支 tip 已在最新 main 之上」。
+- [git-reset `--soft`](https://git-scm.com/docs/git-reset)
+  只移动 HEAD，保留 index/工作区；手册含 combine commits 示例。Use for: 无编辑器时全量 squash。
 - [Git Reference (man pages)](https://git-scm.com/docs)
   官方命令手册。Use for: 核对 flag、行为细节、精确语义。
 - [gitglossary](https://git-scm.com/docs/gitglossary)

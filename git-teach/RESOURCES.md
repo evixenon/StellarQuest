@@ -16,6 +16,10 @@
   仅允许快进合并。Use for: 验收「分支 tip 已在最新 main 之上」。
 - [git-reset `--soft`](https://git-scm.com/docs/git-reset)
   只移动 HEAD，保留 index/工作区；手册含 combine commits 示例。Use for: 无编辑器时全量 squash。
+- [Pro Git §7.1 Revision Selection](https://git-scm.com/book/en/v2/Git-Tools-Revision-Selection)
+  短哈希、分支名、祖先语法、范围；含 `rev-parse` 示例。Use for: 「这个名字指哪次提交」。
+- [git-rev-parse](https://git-scm.com/docs/git-rev-parse)
+  解析修订与路径参数的 plumbing。Use for: 脚本取值、核对引用、AI 命令里的「翻译层」。
 - [Git Reference (man pages)](https://git-scm.com/docs)
   官方命令手册。Use for: 核对 flag、行为细节、精确语义。
 - [gitglossary](https://git-scm.com/docs/gitglossary)

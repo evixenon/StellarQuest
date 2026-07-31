@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：rev-parse</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>rev-parse</h1>
+      <p class="lede">解析引用 → SHA / 名字 / 路径。默认只读。</p>
+    </header>
+
+    <pre><code>git rev-parse HEAD
+git rev-parse --abbrev-ref HEAD
+git rev-parse --show-toplevel
+git rev-parse --is-inside-work-tree
+git rev-parse --verify refs/heads/main
+
+# 祖先语法同样可解析
+git rev-parse HEAD~
+git rev-parse HEAD~3</code></pre>
+
+    <ul>
+      <li><strong>角色</strong>：plumbing「查字典」，不是 merge/rebase</li>
+      <li><strong>AI 用法</strong>：给脚本变量（根路径、分支名、SHA）</li>
+      <li>审查长脚本时：盯 <code>rev-parse</code> <em>之后</em> 会改状态的命令</li>
+    </ul>
+
+    <p class="cite">
+      <a href="https://git-scm.com/docs/git-rev-parse">git-rev-parse</a>
+      ·
+      <a href="https://git-scm.com/book/en/v2/Git-Tools-Revision-Selection">Pro Git §7.1</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0009-rev-parse.html">← 返回课程</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -124,6 +124,34 @@ ul, ol { padding-left: 1.2rem; }
 
 li { margin: 0.35rem 0; }
 
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+th {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+td code {
+  font-size: 0.84em;
+  white-space: nowrap;
+}
+
 .figure {
   margin: 1.4rem 0;
   padding: 1rem;

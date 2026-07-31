@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 9 课 · git rev-parse</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0009 · AI 脚本里常见的 plumbing</p>
+      <h1>rev-parse：把「名字」翻译成 Git 真正认的东西</h1>
+      <p class="lede">它几乎不改仓库状态。AI 爱用它，是因为脚本需要<strong>确切的 SHA、分支名、仓库根路径</strong>，而不是人类口语里的「当前分支」。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>看到 <code>git rev-parse …</code> 时，能立刻判断：它在<strong>解析</strong>什么（提交 / 分支名 / 路径 / 是否在仓库里），而不是在做 merge、rebase 一类改历史的操作。</p>
+
+    <h2>它是什么</h2>
+    <p><a href="https://git-scm.com/docs/git-rev-parse">官方手册</a>标题就是 <em>Pick out and massage parameters</em>——挑出参数并整理。日常你写 <code>git show main</code>，Git 内部要把 <code>main</code> 变成一次提交的完整哈希；<code>rev-parse</code> 就是把这层「翻译」单独拿出来给你看、给脚本用。</p>
+    <p><a href="https://git-scm.com/book/en/v2/Git-Tools-Revision-Selection">Pro Git §7.1</a> 说得很直白：它是 plumbing（底层工具），平时手敲不多，但想弄清「这个名字到底指谁」时很有用：</p>
+    <pre><code>git rev-parse topic1
+# → ca82a6dff817ec66f44342007202690a93763949</code></pre>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="rev-parse 翻译">
+        <rect x="40" y="50" width="200" height="100" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="140" y="85" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="16" font-weight="600" fill="#92400e">人类说法</text>
+        <text x="140" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13" fill="#1c1917">HEAD / main / HEAD~2</text>
+
+        <path d="M250 100 H320" stroke="#0f766e" stroke-width="2.5" marker-end="url(#t)"/>
+        <text x="285" y="85" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#0f766e">rev-parse</text>
+
+        <rect x="330" y="50" width="360" height="100" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="510" y="85" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="16" font-weight="600" fill="#134e4a">机器结果</text>
+        <text x="510" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#1c1917">完整 SHA / 短名 / 路径 / true|false</text>
+
+        <defs>
+          <marker id="t" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0f766e"/></marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 1 · 默认情况下：读信息，不搬三区、不改历史。</p>
+    </div>
+
+    <div class="callout">
+      口诀：<strong>rev-parse = 查字典</strong>。字典查完，仓库还是原样；真正改状态的是后面的 <code>reset</code> / <code>rebase</code> / <code>commit</code>。
+    </div>
+
+    <h2>AI 脚本里最常见的几招</h2>
+    <table>
+      <thead>
+        <tr><th>命令</th><th>在问什么</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>git rev-parse HEAD</code></td>
+          <td>当前 tip 的完整提交哈希</td>
+        </tr>
+        <tr>
+          <td><code>git rev-parse --abbrev-ref HEAD</code></td>
+          <td>当前分支名（如 <code>line-detect</code>）；游离 HEAD 时常得到 <code>HEAD</code></td>
+        </tr>
+        <tr>
+          <td><code>git rev-parse --show-toplevel</code></td>
+          <td>工作区根目录绝对路径（方便 <code>cd</code>、拼路径）</td>
+        </tr>
+        <tr>
+          <td><code>git rev-parse --is-inside-work-tree</code></td>
+          <td>是否在 Git 工作树里（输出 <code>true</code>/<code>false</code>）</td>
+        </tr>
+        <tr>
+          <td><code>git rev-parse --verify refs/heads/dev_01</code></td>
+          <td>这个引用是否存在；不存在则非零退出（脚本可用来做守卫）</td>
+        </tr>
+        <tr>
+          <td><code>git rev-parse HEAD^</code> / <code>HEAD~3</code></td>
+          <td>按祖先语法解析（见 Pro Git 修订选择）</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>典型脚本写法：</p>
+    <pre><code>ROOT=$(git rev-parse --show-toplevel)
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+SHA=$(git rev-parse HEAD)
+# 然后用这些变量拼后续命令——变量本身不改仓库</code></pre>
+
+    <h2>和你已学命令的关系</h2>
+    <p>上一课里的：</p>
+    <pre><code>BASE=$(git merge-base line-detect origin/dev_01)</code></pre>
+    <p><code>merge-base</code> 算出共同祖先的哈希；若只想把已有名字「摊开」成哈希，才用 <code>rev-parse</code>。例如确认 soft 目标到底是谁：</p>
+    <pre><code>git rev-parse "$BASE"
+git rev-parse origin/dev_01</code></pre>
+    <p>两边打印不同 → 你 soft 的不是「最新 tip」，而是更早的祖先（这往往正是 squash 想要的）。</p>
+
+    <h2>不必害怕，也不必天天手敲</h2>
+    <ul>
+      <li>日常看 tip：用 <code>git log -1 --oneline</code> / <code>git status</code> 往往更友好</li>
+      <li>脚本、CI、AI agent：需要机器可解析、可检测失败 → <code>rev-parse</code> 合适</li>
+      <li>看见它出现在一长串命令最前面：多半是在<strong>取变量</strong>，真正危险/有副作用的是后面那几条</li>
+    </ul>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：默认是解析/查询，不改三区也不改历史。"
+         data-bad="想想：查字典会不会改书架上的书？">
+      <h3>Q1</h3>
+      <p class="prompt"><code>git rev-parse HEAD</code> 通常会？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">把当前提交改写并生成新哈希</button>
+        <button type="button" class="option" data-i="1">打印当前 tip 对应的提交哈希</button>
+        <button type="button" class="option" data-i="2">把暂存区清空并回到上一提交</button>
+        <button type="button" class="option" data-i="3">强制快进合并远程的默认分支</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：--show-toplevel 给出仓库工作区根路径。"
+         data-bad="AI 常用来 cd 到仓库根，对应哪个开关？">
+      <h3>Q2</h3>
+      <p class="prompt">脚本里想拿到「这个仓库根目录的绝对路径」，常用？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git rev-parse --show-toplevel</button>
+        <button type="button" class="option" data-i="1">git rev-parse --abbrev-ref HEAD</button>
+        <button type="button" class="option" data-i="2">git reset --soft HEAD~1</button>
+        <button type="button" class="option" data-i="3">git merge --ff-only origin/main</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：先看它解析出什么；改状态的是后面的命令。"
+         data-bad="rev-parse 本身通常不搬三区。">
+      <h3>Q3</h3>
+      <p class="prompt">AI 给出一串命令，开头是 <code>SHA=$(git rev-parse HEAD)</code>，你应先？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">假设它会 soft reset，先 stash 全部改动</button>
+        <button type="button" class="option" data-i="1">立刻 abort，因为 plumbing 不能在生产用</button>
+        <button type="button" class="option" data-i="2">把它当取值；重点审查后面是否改历史</button>
+        <button type="button" class="option" data-i="3">改成 rebase -i，否则变量无法展开</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Tools-Revision-Selection" target="_blank" rel="noopener">
+        Pro Git §7.1 — Revision Selection（Branch References 中的 rev-parse 示例）
+      </a>
+      ·
+      <a href="https://git-scm.com/docs/git-rev-parse" target="_blank" rel="noopener">git-rev-parse 手册</a>
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>可以把 AI 贴给你的一整段含 <code>rev-parse</code> 的脚本丢过来，我帮你标出哪些只是取值、哪些会改仓库。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0008-soft-reset-squash.html">soft reset 压提交</a></div>
+      <div>速查：<a href="../reference/0009-rev-parse.html">rev-parse 速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

@@ -16,6 +16,12 @@
   Defines a seam as a place to alter behavior without editing that place. Use for: design-before-code, testability, change isolation (lesson 0001).
 - [Legacy Seam — Martin Fowler](https://martinfowler.com/bliki/LegacySeam.html)
   Short restatement of Feathers’ seam idea plus migration uses. Use for: quick refresh of why seams matter beyond greenfield design.
+- [Code Smell — Martin Fowler](https://martinfowler.com/bliki/CodeSmell.html)
+  Defines a smell as a quick-to-spot surface signal that often (not always) maps to a deeper design problem. Use for: lesson 0003 framing before any refactor catalog.
+- [Catalog of Refactorings — refactoring.com](https://refactoring.com/catalog/)
+  Online catalog supporting *Refactoring* (2nd ed.). Use for: naming a move after a smell is confirmed (e.g. Replace Conditional with Polymorphism).
+- Book: _Refactoring_ — Martin Fowler (esp. “Bad Smells in Code”)
+  Origin of the smell catalog (with Kent Beck). Use for: deeper reading after the sniffable-signal idea lands; not required before practicing the mission-tied subset.
 - [spdlog — gabime/spdlog](https://github.com/gabime/spdlog)
   Widely used C++ logging library with levels, sinks, async mode. Use for: concrete logging habits once a lesson covers observability (not a substitute for deciding *what* to log).
 

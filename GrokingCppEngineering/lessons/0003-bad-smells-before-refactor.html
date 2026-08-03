@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0003 — 先闻坏味道，再谈重构</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Lesson 0003 · Design review</div>
+    <h1>先闻坏味道，再谈重构</h1>
+    <p class="lede">
+      一课只练嗅觉：在改代码之前，先用几个高信号「坏味道」标出
+      「这里可能难改」——尤其针对你已经会画的接缝与文件布局。
+    </p>
+  </header>
+
+  <p>
+    接续 <a href="0002-when-to-split-and-where-files-go.html">0002</a>。
+    你已经能说清：公开头放契约、策略分文件、组装点启用。
+    下一步是<strong>在真实或 AI 甩来的代码里快速闻出异常</strong>——
+    否则接缝知识停留在「理想树」，一进乱仓库就失灵。
+  </p>
+
+  <h2>知识 A — 味道是信号，不是罪名</h2>
+
+  <p>
+    Martin Fowler（术语由 Kent Beck 提出）把
+    <strong>code smell</strong> 定义为：一种<strong>容易一眼扫到</strong>的表面迹象，
+    通常对应系统更深层的问题
+    （<a href="https://martinfowler.com/bliki/CodeSmell.html">Code Smell</a>）。
+  </p>
+
+  <aside class="callout">
+    两句关键限定：（1）味道要「闻得到」——扫一眼就能起疑。
+    （2）味道<strong>不自动等于坏设计</strong>——有的长函数没问题；闻到后要再问「更深的问题是什么」。
+  </aside>
+
+  <p>
+    对本使命，气味的价值很具体：减少「写死再推倒」。
+    你先标味道 → 再决定动哪条接缝 / 哪个文件；
+    不要一上来大改，也不要因为「能编译」就当作没味道。
+  </p>
+
+  <h2>知识 B — 本课只记四个高相关味道</h2>
+
+  <p>
+    Fowler《Refactoring》里有一整章坏味道目录；本课<strong>不背目录</strong>。
+    只练与「难改、接缝、策略切换」最贴的四个（名字跟社区常用说法对齐）：
+  </p>
+
+  <ol>
+    <li>
+      <strong>过长的条件分支（Switch / if 链选策略）</strong>
+      ——同一函数里用 <code>mode == "add"</code> / <code>"mul"</code> 决定算法。
+      新增一种运算就要改这段中心逻辑。
+      常见对策方向：
+      <a href="https://refactoring.com/catalog/replaceConditionalWithPolymorphism.html">Replace Conditional with Polymorphism</a>
+      （你在计算器例子里已经做过「好味道」版本）。
+    </li>
+    <li>
+      <strong>发散式修改（Divergent Change）</strong>
+      ——改一个模块却因为<strong>多种无关理由</strong>：今天改公式、明天改文件格式、后天改日志字段，
+      全撞进同一个「上帝函数/上帝头」。说明变化点没拆开（对照
+      <a href="0001-design-seams-before-code.html">0001</a>）。
+    </li>
+    <li>
+      <strong>散弹式修改（Shotgun Surgery）</strong>
+      ——一个需求变更要同时改<strong>很多文件里的同一类细节</strong>
+      （例如每个策略文件都硬编码同一种输出格式）。
+      与发散相反：该集中的知识被复制散开了。
+    </li>
+    <li>
+      <strong>上帝头 / 巨型编译单元</strong>
+      ——一个公开 <code>.hpp</code> 塞满接口、具体类、公式实现（0002 练习 C）。
+      换一个 Sink 仍要碰整份头；编译与依赖面爆炸。对照 Core Guidelines
+      <a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Rs-inline">SF.2</a> 精神。
+    </li>
+  </ol>
+
+  <aside class="callout">
+    速查：<a href="../reference/bad-smells.html">reference/bad-smells.html</a>。
+    注意：流水线里的 <code>Batch</code> 常常是「纯数据」——这不自动算坏味道；
+    若编排与策略都被迫知道彼此内部字段细节，才开始发臭。
+  </aside>
+
+  <h2>练习 A — 闻计算器的坏版本（检索）</h2>
+
+  <div class="exercise">
+    <div class="label">先不改代码；只标味道名 + 一句话证据</div>
+<pre><code>// calc_all_in_one.hpp  （被 main 与「工具函数」到处 include）
+enum class Op { Add, Sub, Mul, Div };
+
+inline double run(Op op, double a, double b) {
+  if (op == Op::Add) return a + b;
+  if (op == Op::Sub) return a - b;
+  if (op == Op::Mul) return a * b;
+  // 还没写 Div；而且这里直接 std::cout 打日志、写死输出路径……
+  std::ofstream("out.txt") &lt;&lt; "todo";
+  return 0;
+}
+</code></pre>
+    <p>至少标出 <strong>两个</strong>本课味道（可叠加）。写完再看对照。</p>
+  </div>
+
+  <div class="exercise">
+    <div class="label">对照（同构即可）</div>
+    <ul>
+      <li><strong>条件选策略：</strong><code>if (op == …)</code> 链；加 Div / Mod 必改这里。</li>
+      <li><strong>发散式修改 / 上帝头：</strong>运算、日志、输出路径缠在同一处；头里还 inline 了带副作用的实现。</li>
+    </ul>
+  </div>
+
+  <h2>练习 B — 改需求，逼出「该不该动」</h2>
+
+  <div class="exercise">
+    <div class="label">高强度：对坏版本与好版本各答一遍</div>
+    <p><strong>变更：</strong>新增取模 <code>Mod</code>，并要求结果改写到二进制文件（不再是文本）。</p>
+    <ol>
+      <li>在<strong>练习 A 的坏版本</strong>上：你会被迫改哪些地方？闻到的是发散还是散弹？</li>
+      <li>在<strong>你已理解的好版本</strong>（<code>IOp</code> + 各策略 <code>.cpp</code> + <code>main</code> 组装 + 独立 Sink）上：
+        合理改动面是什么？哪些文件必须保持不动？</li>
+    </ol>
+    <p>
+      与 AI 协同时：把坏片段贴给 AI 并要求「只闻味道、先别重构」；
+      若它直接甩一坨新实现，驳回，要求先列味道与改动面。
+    </p>
+  </div>
+
+  <div class="exercise">
+    <div class="label">对照要点</div>
+    <p>
+      坏版本：同一函数/头往往既要加 <code>Mod</code> 分支，又要改写出逻辑 → <strong>发散</strong>。
+      好版本：新增 <code>ModOp</code> 文件 + 改组装；新增/替换 Sink 实现；
+      <code>IOp</code> / 既有策略公式 / Pipeline 编排通常不动。
+      若每个 <code>*Op.cpp</code> 里都复制「写文件」→ 那是<strong>散弹</strong>苗头，写出应收到 Sink。
+    </p>
+  </div>
+
+  <h2>练习 C — 一分钟复盘</h2>
+  <p>
+    不看上文，写出四个味道的「一句话嗅探标准」。
+    写完对照知识 B：少了「表面可闻」或「不等于立刻有罪」任一限定，就补上。
+  </p>
+
+  <h2>测验</h2>
+
+  <div class="quiz"
+       data-answer="2"
+       data-ok="对：味道是可快速察觉的表面信号，常指向更深问题，但本身不是判决。"
+       data-bad="再读 Fowler：sniffable surface indication，且不总是真有问题。">
+    <div class="prompt">1. 关于 code smell，哪句最贴 Fowler 的定义？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">凡是编译器警告都必须立刻删掉全部相关代码</button>
+      <button type="button" class="choice" data-index="1">只有单元测试失败才算味道，绿测就没有设计问题</button>
+      <button type="button" class="choice" data-index="2">易察觉的表面迹象，常对应更深问题，但不自动定罪</button>
+      <button type="button" class="choice" data-index="3">任何超过两行的函数都已构成不可修复的架构事故</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="1"
+       data-ok="对：用 if/枚举在一处切换全部策略，正是条件选策略的典型味道。"
+       data-bad="想计算器：加一种运算时，改动是否被迫落在同一条 if 链？">
+    <div class="prompt">2. 下面哪段最像「条件选策略」味道？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">Pipeline 只调用 IOp::apply，具体类在 main 注入</button>
+      <button type="button" class="choice" data-index="1">一个 run 里用枚举分支实现加减乘除全部公式</button>
+      <button type="button" class="choice" data-index="2">每个策略一个 cpp，辅助函数放匿名命名空间</button>
+      <button type="button" class="choice" data-index="3">公开头只声明 IOp，具体声明按需进各自头文件</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="0"
+       data-ok="对：一个模块因多种无关理由被改 = 发散式修改。"
+       data-bad="对照：发散=一处多理由；散弹=一改打许多处。">
+    <div class="prompt">3. 「同一个 cpp 既改公式又改导出格式又改日志字段」主要是？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">发散式修改：一处承载多种变化理由</button>
+      <button type="button" class="choice" data-index="1">散弹式修改：一处知识被复制到许多文件</button>
+      <button type="button" class="choice" data-index="2">完全无味：只要测过就能无限堆进单文件</button>
+      <button type="button" class="choice" data-index="3">Batch 数据类本身被禁止出现在任何流水线</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="3"
+       data-ok="对：好接缝下新增策略 + 换 Sink，接口与旧公式通常不动。"
+       data-bad="回想 0002：启用点与新文件，而不是撕开 IOp。">
+    <div class="prompt">4. 好接缝下新增 Mod 并改二进制输出，合理动作是？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">重写 IOp 签名并修改全部旧策略的公式代码</button>
+      <button type="button" class="choice" data-index="1">只在 Pipeline 里加 if，继续把写出逻辑复制进每个 Op</button>
+      <button type="button" class="choice" data-index="2">把所有策略实现剪进同一个公开头以便一处修改</button>
+      <button type="button" class="choice" data-index="3">新增 Mod 实现并改组装，另换 Sink，接口头常不动</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="primary-source">
+    <h2>主来源（课后必读）</h2>
+    <p>
+      精读 Fowler
+      <a href="https://martinfowler.com/bliki/CodeSmell.html">Code Smell</a>
+      （全文很短）。读完用自己的话回答：为什么「闻得到」和「不自动有罪」这两点，
+      能避免你在评审里要么麻木要么过度重构？
+    </p>
+    <p>
+      可选：在
+      <a href="https://refactoring.com/catalog/replaceConditionalWithPolymorphism.html">Replace Conditional with Polymorphism</a>
+      上看一眼动机段——对照你的策略类拆分。
+    </p>
+  </div>
+
+  <div class="followup">
+    <h2>向教师追问</h2>
+    <p>
+      不清楚就问：发散 vs 散弹在你仓库里的实例、AI 稿怎么快速闻、
+      某个味道对应该先 Extract 还是先留接缝，等等。
+    </p>
+    <p>
+      <strong>请回复本课最大的一个疑惑</strong>（一句话即可）——默认成为 lesson 0004 主题。
+    </p>
+  </div>
+
+  <footer class="lesson-footer">
+    <a href="0002-when-to-split-and-where-files-go.html">← 0002</a> ·
+    <a href="../reference/bad-smells.html">reference</a> ·
+    <a href="../MISSION.md">MISSION.md</a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reference: 坏味道（本课子集）</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Reference</div>
+    <h1>坏味道速查</h1>
+    <p class="lede">lesson 0003 压缩。气味是信号；先闻后改。</p>
+  </header>
+
+  <h2>定义</h2>
+  <p>
+    <strong>Code smell</strong>：易察觉的表面迹象，常对应更深问题，但<strong>不自动定罪</strong>
+    （<a href="https://martinfowler.com/bliki/CodeSmell.html">Fowler</a>）。
+  </p>
+
+  <h2>本课四个</h2>
+  <table>
+    <thead>
+      <tr><th>味道</th><th>怎么闻</th><th>常指向</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>条件选策略</td>
+        <td>一处 if/枚举切换多种算法</td>
+        <td>该拆策略接缝；Replace Conditional with Polymorphism</td>
+      </tr>
+      <tr>
+        <td>发散式修改</td>
+        <td>同一模块因多种无关理由被改</td>
+        <td>变化点缠在一起；回到 0001 三问</td>
+      </tr>
+      <tr>
+        <td>散弹式修改</td>
+        <td>一次变更要打许多文件的同一类细节</td>
+        <td>该集中的知识被复制；抽公共或收进一处</td>
+      </tr>
+      <tr>
+        <td>上帝头 / 巨型单元</td>
+        <td>公开头塞满具体实现与副作用</td>
+        <td>违背 SF.2 精神；编译与改动面爆炸</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>不是味道（常见误判）</h2>
+  <ul>
+    <li>流水线 <code>Batch</code> 纯数据形状 —— 稳定契约，通常保留。</li>
+    <li><code>main</code> 里短暂的组装 switch —— 启用点可以集中；臭的是把公式也塞进同一条链。</li>
+  </ul>
+
+  <h2>主来源</h2>
+  <ul>
+    <li><a href="https://martinfowler.com/bliki/CodeSmell.html">Fowler — Code Smell</a></li>
+    <li><a href="https://refactoring.com/catalog/">Refactoring catalog</a></li>
+    <li><a href="../lessons/0003-bad-smells-before-refactor.html">Lesson 0003</a></li>
+  </ul>
+
+  <footer class="lesson-footer">
+    <a href="../lessons/0003-bad-smells-before-refactor.html">← Lesson 0003</a>
+  </footer>
+</body>
+</html>

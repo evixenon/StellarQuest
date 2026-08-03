@@ -8,16 +8,18 @@
 - Problem-driven next lesson: the learner's biggest confusion from the previous lesson becomes the default topic for the next one.
 - Real work problems may be brought in; when none are provided, the teacher chooses content.
 - Role is algorithm engineer in name, but work includes development, algorithm design/optimization, and testing (often with AI). Do not limit lessons to "algorithm ability" alone.
+- When writing learning records (and session notes), briefly capture questions the learner asked in that session — condensed, not a transcript.
 
 ## AI collaboration
 - Design exercises that practice: defining interfaces first, then letting AI fill implementations; reviewing AI-produced C++ for ownership, seams, and changeability.
 - Prefer "you decide the seam, AI drafts the body" over accepting a full dump of code.
 
 ## Session defaults
-- After each lesson, explicitly ask for the single biggest remaining doubt — that seeds `0002`, `0003`, …
+- After each lesson, explicitly ask for the single biggest remaining doubt — that seeds the next lesson number.
 - Build storage strength with retrieval practice and forced requirement changes mid-exercise.
 
 ## Open threads
-- Done as 0002: when-to-split + file layout (learner chose 1+3 merge).
-- Still available later: concrete `struct` interface shapes; chrono literals / `using` scope habits.
-- After 0002: wait for learner's single biggest remaining doubt → 0003.
+- Done as 0002: when-to-split + file layout.
+- Done as 0003: bad smells (learner requested after clarifying 0002 Q&A).
+- Still available later: concrete `struct` interface shapes; chrono literals / `using` scope habits; CMake target wiring for strategy files.
+- After 0003: wait for learner's single biggest remaining doubt → 0004.

@@ -11,3 +11,6 @@
 **偏好（同步进 NOTES）：** 做课程/学习记录时，把学习者提过的问题精简记入。
 
 **下一课指定：** bad smell。
+
+**样例入库：** 问答中的计算器流水线已写入
+`reference/calculator-pipeline-example.html`。

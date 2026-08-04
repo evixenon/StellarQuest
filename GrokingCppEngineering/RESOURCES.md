@@ -22,6 +22,16 @@
   Online catalog supporting *Refactoring* (2nd ed.). Use for: naming a move after a smell is confirmed (e.g. Replace Conditional with Polymorphism).
 - Book: _Refactoring_ — Martin Fowler (esp. “Bad Smells in Code”)
   Origin of the smell catalog (with Kent Beck). Use for: deeper reading after the sniffable-signal idea lands; not required before practicing the mission-tied subset.
+- [Test Double — Martin Fowler](https://martinfowler.com/bliki/TestDouble.html)
+  Meszaros vocabulary: Dummy / Fake / Stub / Spy / Mock. Use for: lesson 0004; stop using “mock” as a catch-all.
+- [Mocks Aren't Stubs — Martin Fowler](https://martinfowler.com/articles/mocksArentStubs.html)
+  State vs behavior verification; why mocks ≠ stubs. Use for: deepening after the five doubles are clear.
+- [The Practical Test Pyramid — Ham Vocke (martinfowler.com)](https://martinfowler.com/articles/practical-test-pyramid.html)
+  Cohn’s pyramid restated: many fast unit tests, fewer broader tests, very few end-to-end. Use for: choosing test granularity (lesson 0004).
+- [Smoke test — ISTQB Glossary](https://istqb-glossary.page/smoke-test/)
+  Official short definition: suite covering main functionality before planned finer testing. Use for: “冒烟” vs unit/integration naming.
+- [GoogleTest Primer](https://google.github.io/googletest/primer.html)
+  De-facto C++ unit-test framework primer. Use for: next hands-on lesson after the vocabulary map (not required to finish 0004).
 - [spdlog — gabime/spdlog](https://github.com/gabime/spdlog)
   Widely used C++ logging library with levels, sinks, async mode. Use for: concrete logging habits once a lesson covers observability (not a substitute for deciding *what* to log).
 
@@ -37,3 +47,4 @@
 - Hands-on concurrency curriculum tied to this mission (threads, atomics, data races) — not yet curated beyond Core Guidelines concurrency sections.
 - Company-internal coding standards / review checklists — learner must supply if they exist.
 - Structured logging / observability practice notes beyond library choice (what fields, correlation IDs, failure paths).
+- Hands-on GoogleTest + CMake/`ctest` lesson still pending (vocabulary covered in 0004).

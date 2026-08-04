@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0004 — 测试地图：接缝、替身、冒烟</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Lesson 0004 · Testing</div>
+    <h1>测试地图：接缝、替身、冒烟</h1>
+    <p class="lede">
+      一课只练一件事：面对一段 C++ 流水线，能说出「测哪一层、换不换替身、换哪种」——
+      先建立地图，再谈 GoogleTest 怎么写。
+    </p>
+  </header>
+
+  <p>
+    接续 <a href="0003-bad-smells-before-refactor.html">0003</a>。
+    使命里「测试」是日常职责；你已有
+    <a href="../reference/glossary.html">接缝 / Source / Sink</a>
+    词汇。本课把它们接到测试领域的常见叫法上，避免「一切都叫 mock」。
+  </p>
+
+  <h2>知识 A — 接缝为什么先于测试框架</h2>
+
+  <p>
+    Feathers 的接缝：能在<strong>不改该处源码</strong>的情况下改变行为
+    （<a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">节选</a>）。
+    对测试而言：接缝就是「把真实文件 / 网络 / 重型依赖换成可控替身」的插入点。
+  </p>
+
+  <aside class="callout">
+    没有接缝 → 测 <code>AddOp</code> 也被迫写磁盘、起真服务 → 慢、脆、难复现。
+    有 <code>IOp</code> / <code>ISink</code> → 单元测只注入假协作对象。
+    样例：<a href="../reference/calculator-pipeline-example.html">计算器流水线</a>。
+  </aside>
+
+  <h2>知识 B — 粒度：金字塔 + 冒烟</h2>
+
+  <p>
+    Mike Cohn 的测试金字塔经
+    <a href="https://martinfowler.com/articles/practical-test-pyramid.html">Practical Test Pyramid</a>
+    重述后，实用直觉是：
+  </p>
+  <ul>
+    <li><strong>很多</strong>又快又窄的<strong>单元测试</strong></li>
+    <li><strong>一些</strong>覆盖真实边界的<strong>集成测试</strong></li>
+    <li><strong>很少</strong>昂贵的<strong>端到端</strong>路径</li>
+  </ul>
+
+  <p>
+    <strong>冒烟测试 (smoke test)</strong>：覆盖主要功能、判断组件/系统是否正常工作、
+    是否值得进入更细测试的短套件
+    （<a href="https://istqb-glossary.page/smoke-test/">ISTQB Glossary</a>）。
+    它不是金字塔的新一层，而是「构建刚出来时先吹一口烟」——常挂在 CI 最前。
+  </p>
+
+  <p>对照计算器：</p>
+  <ul>
+    <li>单元：<code>AddOp::apply</code>，Batch 在内存里，断言 <code>result == 7</code>。</li>
+    <li>集成：真实临时文件 Sink，写完再读回。</li>
+    <li>端到端：编译出的 CLI，从命令行跑通一条主路径。</li>
+    <li>冒烟：CI 里只跑「进程能起 + add 通」两条，失败则别浪费细测时间。</li>
+  </ul>
+
+  <h2>知识 C — 测试替身：mock 不是统称</h2>
+
+  <p>
+    Gerard Meszaros 用 <strong>Test Double（测试替身）</strong>作总称；Fowler 整理为五类
+    （<a href="https://martinfowler.com/bliki/TestDouble.html">Test Double</a>）：
+  </p>
+  <ol>
+    <li><strong>Dummy</strong> — 占位，几乎不用。</li>
+    <li><strong>Fake</strong> — 能工作的捷径（内存数据库）。</li>
+    <li><strong>Stub</strong> — 预制返回值，方便断言<strong>状态结果</strong>。</li>
+    <li><strong>Spy</strong> — Stub + 记录「被怎么调用」。</li>
+    <li><strong>Mock</strong> — 预先写好<strong>期望交互</strong>，校验调用是否按约定发生
+      （细节见 <a href="https://martinfowler.com/articles/mocksArentStubs.html">Mocks Aren't Stubs</a>）。</li>
+  </ol>
+
+  <aside class="callout">
+    口语里有人把一切假对象叫 mock——评审时请改口：先说替身，再说是 Stub 还是 Mock。
+    速查：<a href="../reference/testing-basics.html">testing-basics</a> ·
+    <a href="../reference/glossary.html">glossary</a>。
+  </aside>
+
+  <p>计算器直觉：</p>
+<pre><code>// 测 Pipeline：注入 Stub Op（永远把 result 写成 42）
+// 测「有没有写出」：Spy Sink（记录 write 被调用次数与 Batch）
+// 测「必须调用 write 恰好一次」：Mock Sink（期望失败则测试红）
+</code></pre>
+
+  <h2>练习 A — 选层（检索）</h2>
+
+  <div class="exercise">
+    <div class="label">对每个目标选：单元 / 集成 / 冒烟 / 端到端（可附一句理由）</div>
+    <ol>
+      <li>改完 Div 的除零处理，只想确认公式分支对。</li>
+      <li>合并前想 30 秒内知道「主路径还活着」。</li>
+      <li>怀疑「文本 Sink 与真实文件系统权限」有问题。</li>
+      <li>验收：用户从安装包启动 GUI/CLI 完成一次完整计算。</li>
+    </ol>
+  </div>
+
+  <div class="exercise">
+    <div class="label">对照</div>
+    <ol>
+      <li>单元（可在接缝隔离）。</li>
+      <li>冒烟（短、主功能）。</li>
+      <li>集成（真实边界）。</li>
+      <li>端到端（入口到出口）。</li>
+    </ol>
+  </div>
+
+  <h2>练习 B — 替身选型（高强度）</h2>
+
+  <div class="exercise">
+    <div class="label">禁止先写框架代码；只交「替身种类 + 挂在哪条接缝」</div>
+    <p>场景：要单测 <code>Pipeline::run</code>——它调用 <code>IOp::apply</code> 再调用 <code>ISink::write</code>。</p>
+    <ul>
+      <li>你只关心：给定 Op 把 result 设为 9 之后，Sink 是否收到 <code>result==9</code> 的 Batch。</li>
+      <li>磁盘很慢，且本测不关心真实落盘。</li>
+    </ul>
+    <p>
+      强制变更：产品说「Pipeline 必须调用 write 恰好一次，多调少调都算 bug」。
+      你的替身选型要不要升级？升成哪一种？
+    </p>
+    <p>与 AI 协作：先贴你的选型，再让它生成测试草稿；若它无脑上 mocking 框架，要求先对齐 Stub/Spy/Mock。</p>
+  </div>
+
+  <div class="exercise">
+    <div class="label">对照要点</div>
+    <p>
+      第一问：Stub（或 Fake）Op 提供固定 result；Spy Sink 记录写入的 Batch 即可做状态断言。
+      变更后：若要用「期望交互」卡死次数，Sink 升级为 <strong>Mock</strong>（或 Spy + 显式断言次数——精神接近 Spy）。
+      关键点：真实文件 Sink 不必出现。
+    </p>
+  </div>
+
+  <h2>练习 C — 一分钟复盘</h2>
+  <p>
+    不看上文，写出：Dummy / Fake / Stub / Spy / Mock 各半句。
+    写完对照知识 C；若把 Mock 写成「假的依赖」统称，划掉重写。
+  </p>
+
+  <h2>测验</h2>
+
+  <div class="quiz"
+       data-answer="1"
+       data-ok="对：接缝让你不改被测处即可换协作实现，从而隔离测。"
+       data-bad="回想 Feathers：不改该处源码也能换行为——测试正用这一点。">
+    <div class="prompt">1. 接缝对单元测试最直接的帮助是？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">让编译器自动生成全部测试用例与覆盖率报告</button>
+      <button type="button" class="choice" data-index="1">在不改被测处源码时替换协作者以便隔离</button>
+      <button type="button" class="choice" data-index="2">保证端到端测试可以完全取代所有单元测试</button>
+      <button type="button" class="choice" data-index="3">消除启用点，使工厂函数永远不必再修改</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="3"
+       data-ok="对：冒烟是主功能短套件，用来判断是否值得细测。"
+       data-bad="对照 ISTQB：covers main functionality before planned testing。">
+    <div class="prompt">2. 下列哪项最接近冒烟测试？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">对 AddOp 全部边界值做穷尽组合的百万级参数化</button>
+      <button type="button" class="choice" data-index="1">只 Mock 每一个私有辅助函数的每一次内部调用</button>
+      <button type="button" class="choice" data-index="2">用调试器单步穿越 Div 的每一行汇编指令</button>
+      <button type="button" class="choice" data-index="3">构建后跑短套件确认主路径还能工作再细测</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="0"
+       data-ok="对：Stub 提供预制答案；Mock 强调期望交互的行为校验。"
+       data-bad="读 Fowler Test Double：Stub 罐装答案，Mock 预定期望调用。">
+    <div class="prompt">3. Stub 与 Mock 最关键的差别是？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">Stub 偏预制答案；Mock 偏校验期望交互是否发生</button>
+      <button type="button" class="choice" data-index="1">Stub 只能测文件；Mock 只能测网络与数据库</button>
+      <button type="button" class="choice" data-index="2">Stub 必须用框架生成；Mock 禁止出现在单元测试</button>
+      <button type="button" class="choice" data-index="3">Stub 等于端到端；Mock 等于冒烟测试的别名而已</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="quiz"
+       data-answer="2"
+       data-ok="对：公式单元测应隔离；磁盘属集成或更高层关注点。"
+       data-bad="金字塔：窄而快的测不要拖进真实 I/O。">
+    <div class="prompt">4. 只验证 Mul 公式时，默认策略是？</div>
+    <div class="choices">
+      <button type="button" class="choice" data-index="0">每次都走真实网络 Sink 并校验远端落库字段</button>
+      <button type="button" class="choice" data-index="1">只跑完整安装包 GUI 端到端并人工点按钮</button>
+      <button type="button" class="choice" data-index="2">单元测 MulOp，Batch 留内存，不碰真实磁盘</button>
+      <button type="button" class="choice" data-index="3">删除全部接缝，把公式与写文件粘回同一个函数</button>
+    </div>
+    <div class="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="primary-source">
+    <h2>主来源（课后必读）</h2>
+    <p>
+      精读 Fowler
+      <a href="https://martinfowler.com/bliki/TestDouble.html">Test Double</a>
+      （很短）。读完用自己的话区分 Stub 与 Mock。
+    </p>
+    <p>
+      可选扫读
+      <a href="https://martinfowler.com/articles/practical-test-pyramid.html">Practical Test Pyramid</a>
+      开篇「记住两件事」小节；冒烟定义见
+      <a href="https://istqb-glossary.page/smoke-test/">ISTQB</a>。
+    </p>
+  </div>
+
+  <div class="followup">
+    <h2>向教师追问</h2>
+    <p>
+      不清楚就问：公司里「单测」实际测到哪、Spy 与 Mock 边界、
+      下一步用 GoogleTest 怎么挂上计算器例子，等等。
+    </p>
+    <p>
+      <strong>请回复本课最大的一个疑惑</strong>（一句话即可）——默认成为 lesson 0005 主题。
+    </p>
+  </div>
+
+  <footer class="lesson-footer">
+    <a href="0003-bad-smells-before-refactor.html">← 0003</a> ·
+    <a href="../reference/testing-basics.html">testing-basics</a> ·
+    <a href="../reference/glossary.html">glossary</a> ·
+    <a href="../MISSION.md">MISSION.md</a>
+  </footer>
+</body>
+</html>

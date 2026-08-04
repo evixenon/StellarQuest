@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reference: 测试地图</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Reference</div>
+    <h1>测试地图</h1>
+    <p class="lede">lesson 0004 压缩。接缝让你测得动；金字塔告诉你测多少；替身告诉你换什么。</p>
+  </header>
+
+  <h2>接缝 ↔ 可测性</h2>
+  <p>
+    接缝让你在<strong>不改被测处源码</strong>的情况下换掉协作者
+    （<a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">Feathers</a>）。
+    流水线里：测 <code>AddOp</code> 时换掉真实 Sink；测 Pipeline 编排时注入假 Op。
+  </p>
+
+  <h2>粒度（金字塔直觉）</h2>
+  <table>
+    <thead>
+      <tr><th>层</th><th>问什么</th><th>数量直觉</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>单元</td>
+        <td>这个策略/函数在给定输入下结果对不对？</td>
+        <td>多、快</td>
+      </tr>
+      <tr>
+        <td>集成</td>
+        <td>和真实文件/库/服务边界能不能接上？</td>
+        <td>一些</td>
+      </tr>
+      <tr>
+        <td>端到端</td>
+        <td>从入口跑通主路径？</td>
+        <td>很少</td>
+      </tr>
+      <tr>
+        <td>冒烟</td>
+        <td>主功能是否「还活着」、值不值得细测？</td>
+        <td>短套件，常挂在构建后</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    来源：
+    <a href="https://martinfowler.com/articles/practical-test-pyramid.html">Practical Test Pyramid</a>；
+    冒烟：
+    <a href="https://istqb-glossary.page/smoke-test/">ISTQB smoke test</a>。
+  </p>
+
+  <h2>五种替身（别把一切叫 mock）</h2>
+  <table>
+    <thead>
+      <tr><th>种类</th><th>一句话</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Dummy</td><td>占位，几乎不用</td></tr>
+      <tr><td>Fake</td><td>能跑的捷径实现（内存版）</td></tr>
+      <tr><td>Stub</td><td>预制返回值</td></tr>
+      <tr><td>Spy</td><td>Stub + 记录调用</td></tr>
+      <tr><td>Mock</td><td>预设期望交互并校验「有没有按约定调用」</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <a href="https://martinfowler.com/bliki/TestDouble.html">Fowler — Test Double</a>
+  </p>
+
+  <h2>计算器对照</h2>
+  <ul>
+    <li>单元：<code>AddOp</code> + 内存 Batch，不碰磁盘。</li>
+    <li>替身：测试 Pipeline 时注入「固定写 result」的 Stub Op；断言写出时用 Spy Sink。</li>
+    <li>冒烟：进程起来，<code>add 3 4</code> 打印 7 即过。</li>
+    <li>集成：真实写临时文件再读回。</li>
+  </ul>
+
+  <h2>相关</h2>
+  <ul>
+    <li><a href="glossary.html">glossary</a></li>
+    <li><a href="calculator-pipeline-example.html">calculator-pipeline-example</a></li>
+    <li><a href="../lessons/0004-testing-map-seams-and-doubles.html">Lesson 0004</a></li>
+  </ul>
+
+  <footer class="lesson-footer">
+    <a href="../lessons/0004-testing-map-seams-and-doubles.html">← Lesson 0004</a>
+  </footer>
+</body>
+</html>

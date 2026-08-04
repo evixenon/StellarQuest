@@ -17,9 +17,11 @@
 ## Session defaults
 - After each lesson, explicitly ask for the single biggest remaining doubt — that seeds the next lesson number.
 - Build storage strength with retrieval practice and forced requirement changes mid-exercise.
+- Adhere to `reference/glossary.html` term names in all new lessons once the glossary exists.
 
 ## Open threads
 - Done as 0002: when-to-split + file layout.
-- Done as 0003: bad smells (learner requested after clarifying 0002 Q&A).
-- Still available later: concrete `struct` interface shapes; chrono literals / `using` scope habits; CMake target wiring for strategy files.
-- After 0003: wait for learner's single biggest remaining doubt → 0004.
+- Done as 0003: bad smells.
+- Done as 0004: testing map (seams × doubles × smoke / pyramid) — learner requested.
+- Still available later: GoogleTest + CMake `ctest` wiring; concrete `struct` interface shapes; chrono / `using` habits; plugin registry beyond factory if.
+- After 0004: wait for learner's single biggest remaining doubt → 0005.

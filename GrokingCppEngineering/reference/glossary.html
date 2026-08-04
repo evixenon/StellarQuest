@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reference: 术语表</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Reference · Glossary</div>
+    <h1>术语表</h1>
+    <p class="lede">本工作区统一用语。新课与问答优先沿用这里的名字。</p>
+  </header>
+
+  <h2>设计与流水线</h2>
+  <dl>
+    <dt>变化点</dt>
+    <dd>预期会改的决策（格式、策略、数据源等）。</dd>
+    <dt>稳定点</dt>
+    <dd>短期内不该因小需求重写的骨架与数据形状。</dd>
+    <dt>接缝 (seam)</dt>
+    <dd>能在不改该处源码的情况下改变行为的位置（Feathers）。</dd>
+    <dt>启用点</dt>
+    <dd>决定走哪一种行为的地方（组装、工厂、注入）。</dd>
+    <dt>Source</dt>
+    <dd>流水线<strong>输入端</strong>：数据从哪来。</dd>
+    <dt>Transform / Op</dt>
+    <dd>流水线<strong>变换</strong>：中间怎么算。</dd>
+    <dt>Sink</dt>
+    <dd>流水线<strong>输出端 / 数据汇</strong>：结果写到哪（文件、内存、网络等）。</dd>
+    <dt>Batch</dt>
+    <dd>模块间约定的<strong>数据形状</strong>；通常不是策略本身。</dd>
+  </dl>
+
+  <h2>测试</h2>
+  <dl>
+    <dt>单元测试 (unit)</dt>
+    <dd>测最小可隔离单元（函数/类），通常快；常在接缝处替换协作者。</dd>
+    <dt>集成测试 (integration)</dt>
+    <dd>测与外部部件的接合（文件、库、进程边界等）是否真能连上。</dd>
+    <dt>端到端 (end-to-end)</dt>
+    <dd>从用户/入口视角穿过整条路径；贵且慢，宜少。</dd>
+    <dt>冒烟测试 (smoke)</dt>
+    <dd>覆盖主要功能、判断「值不值得细测」的短套件（ISTQB）。</dd>
+    <dt>测试替身 (test double)</dt>
+    <dd>测试时替换生产对象的总称（Meszaros / Fowler）。</dd>
+    <dt>Dummy</dt>
+    <dd>仅占位、基本不会被用到的参数填充物。</dd>
+    <dt>Fake</dt>
+    <dd>有可用实现但走捷径（如内存库），不适合生产。</dd>
+    <dt>Stub</dt>
+    <dd>对调用给出<strong>预制答案</strong>，方便测被测对象的状态结果。</dd>
+    <dt>Spy</dt>
+    <dd>在 Stub 基础上<strong>记录调用信息</strong>（次数、参数等）。</dd>
+    <dt>Mock</dt>
+    <dd>预先设定期望交互，并按<strong>行为是否发生</strong>做校验（不是「假对象」统称）。</dd>
+  </dl>
+
+  <h2>相关</h2>
+  <ul>
+    <li><a href="testing-basics.html">testing-basics</a></li>
+    <li><a href="calculator-pipeline-example.html">calculator-pipeline-example</a></li>
+    <li><a href="seams-and-interfaces.html">seams-and-interfaces</a></li>
+  </ul>
+
+  <footer class="lesson-footer">
+    Living glossary · update when a lesson introduces a sticky term
+  </footer>
+</body>
+</html>

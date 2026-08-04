@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reference: 计算器流水线例子</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/reader-controls.js"></script>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="meta">Reference</div>
+    <h1>计算器流水线例子</h1>
+    <p class="lede">
+      0002 课后问答里的微型样例：策略 = 加减乘除；用来对照接缝、文件安置与坏味道。
+    </p>
+  </header>
+
+  <h2>角色一览</h2>
+  <ul>
+    <li><strong><code>Batch</code></strong>：模块间流动的<strong>数据形状</strong>（<code>a</code>/<code>b</code>/<code>result</code>），不是策略。</li>
+    <li><strong><code>IOp</code></strong>：窄接口（变化点接缝）；公开头只放契约。</li>
+    <li><strong><code>AddOp</code> 等</strong>：每种策略一个具体类 + 各自实现文件。</li>
+    <li><strong><code>Pipeline</code></strong>：只编排，只认 <code>IOp</code>。</li>
+    <li><strong><code>main</code></strong>：启用点——解析 CLI、组装具体策略。</li>
+  </ul>
+
+  <h2>建议文件树</h2>
+<pre><code>include/calc/
+  batch.hpp
+  op.hpp                 // IOp
+  pipeline.hpp
+  add_op.hpp             // 具体类声明（若 main 需要看见）
+  sub_op.hpp
+  mul_op.hpp
+  div_op.hpp
+src/
+  add_op.cpp
+  sub_op.cpp
+  mul_op.cpp
+  div_op.cpp
+  main.cpp               // 组装
+</code></pre>
+
+  <h2>骨架代码</h2>
+
+<pre><code>// batch.hpp
+#pragma once
+struct Batch {
+  double a{};
+  double b{};
+  double result{};
+};
+</code></pre>
+
+<pre><code>// op.hpp
+#pragma once
+#include "batch.hpp"
+
+struct IOp {
+  virtual ~IOp() = default;
+  virtual void apply(Batch&amp; x) = 0;
+};
+</code></pre>
+
+<pre><code>// add_op.hpp
+#pragma once
+#include "op.hpp"
+
+struct AddOp : IOp {
+  void apply(Batch&amp; x) override;
+};
+</code></pre>
+
+<pre><code>// add_op.cpp
+#include "add_op.hpp"
+
+void AddOp::apply(Batch&amp; x) {
+  x.result = x.a + x.b;
+}
+// Sub / Mul / Div 同构；仅本文件用的辅助函数放匿名命名空间
+</code></pre>
+
+<pre><code>// pipeline.hpp
+#pragma once
+#include "batch.hpp"
+#include "op.hpp"
+
+struct Pipeline {
+  explicit Pipeline(IOp&amp; op) : op_(op) {}
+  void run(Batch&amp; x) { op_.apply(x); }
+private:
+  IOp&amp; op_;
+};
+</code></pre>
+
+<pre><code>// main.cpp（启用点）
+#include &lt;memory&gt;
+#include &lt;string&gt;
+#include "add_op.hpp"
+#include "sub_op.hpp"
+#include "mul_op.hpp"
+#include "div_op.hpp"
+#include "pipeline.hpp"
+
+std::unique_ptr&lt;IOp&gt; make_op(const std::string&amp; name) {
+  if (name == "add") return std::make_unique&lt;AddOp&gt;();
+  if (name == "sub") return std::make_unique&lt;SubOp&gt;();
+  if (name == "mul") return std::make_unique&lt;MulOp&gt;();
+  if (name == "div") return std::make_unique&lt;DivOp&gt;();
+  return nullptr;
+}
+
+// Batch x{3, 4, 0}; Pipeline{*op}.run(x);
+</code></pre>
+
+  <h2>新增「取模」时改什么</h2>
+  <table>
+    <thead>
+      <tr><th>动</th><th>不动</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>新增 <code>mod_op.hpp</code> / <code>mod_op.cpp</code>；改 <code>main</code> 组装 / CLI</td>
+        <td><code>op.hpp</code>（<code>IOp</code>）；既有加减乘除公式；只编排的 <code>Pipeline</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>安置口诀（来自问答）</h2>
+  <ul>
+    <li>公开 <code>.hpp</code> = 对外契约，不是「本 cpp 用到的一切」。</li>
+    <li>仅一文件用的辅助函数 → 该 <code>.cpp</code> 的匿名命名空间。</li>
+    <li>新增策略通常<strong>不必改</strong>稳定接口头；可新建具体类自己的声明头。</li>
+    <li><code>main</code> 里短暂的组装分支可以集中；臭的是把<strong>公式</strong>也塞进同一条 if 链。</li>
+  </ul>
+
+  <h2>启用点的 if</h2>
+  <p>
+    <code>make_op</code> 里的 if 是<strong>选类型</strong>，不是选公式；新增策略改启用点是预期成本。
+    臭的是把 <code>a+b</code> 等算法塞进同一条链。术语见
+    <a href="glossary.html">glossary</a>（启用点 / Sink）。
+  </p>
+
+  <h2>相关</h2>
+  <ul>
+    <li><a href="seams-and-interfaces.html">seams-and-interfaces</a></li>
+    <li><a href="split-and-file-layout.html">split-and-file-layout</a></li>
+    <li><a href="bad-smells.html">bad-smells</a>（对照「条件选策略」坏版本）</li>
+    <li><a href="../lessons/0002-when-to-split-and-where-files-go.html">Lesson 0002</a> ·
+        <a href="../lessons/0003-bad-smells-before-refactor.html">Lesson 0003</a></li>
+  </ul>
+
+  <footer class="lesson-footer">
+    From 0002 Q&amp;A · <a href="../learning-records/0003-headers-helpers-strategies-batch.md">LR-0003</a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 10 课 · 阶段检索</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0010 · Checkpoint</p>
+      <h1>阶段检索：第 1–9 课混练</h1>
+      <p class="lede">本课<strong>不讲新内容</strong>。10 道题穿插各主题，测的是「命令会动哪一层、历史怎么接、脚本里 rev-parse 在干嘛」——错哪块，就回哪课。</p>
+    </header>
+
+    <h2>怎么练</h2>
+    <ul>
+      <li>先凭记忆选，再读反馈；不要边翻前面课边点。</li>
+      <li>题目顺序故意打乱（interleaving），模拟真实场景切换。</li>
+      <li>全做完后看下方得分区；把<strong>错题编号</strong>贴给我，我按你的 ZPD 开新课或精讲。</li>
+    </ul>
+
+    <p id="review-summary" class="callout">共 10 题。逐题作答后这里会更新得分。</p>
+
+    <h2>检索练习</h2>
+
+    <!-- Q1 · 三区 -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：编辑后、add 前，只有工作区变了。"
+         data-bad="回想第 1 课：add 之前改动在哪一层？">
+      <h3>Q1 · 三区</h3>
+      <p class="prompt">刚改完文件、尚未 <code>git add</code>，变的是哪一层？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">只有工作区里的文件内容变了</button>
+        <button type="button" class="option" data-i="1">只有暂存区里的快照副本变了</button>
+        <button type="button" class="option" data-i="2">只有提交历史里的永久记录变了</button>
+        <button type="button" class="option" data-i="3">三区同时被 commit 写进历史了</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0001-three-areas.html">↩ 第 1 课</a></p>
+    </div>
+
+    <!-- Q2 · restore -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：--staged 只把路径从暂存区撤出，工作区改动通常还在。"
+         data-bad="unstage 动的是哪一层？裸 restore 呢？">
+      <h3>Q2 · restore</h3>
+      <p class="prompt">已 <code>add</code> 的 <code>app.js</code> 想 unstage，但工作区改动要保留？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git restore --staged app.js</button>
+        <button type="button" class="option" data-i="1">git restore app.js（不带任何参数）</button>
+        <button type="button" class="option" data-i="2">git reset --hard HEAD（强制回退）</button>
+        <button type="button" class="option" data-i="3">git commit --amend --no-edit（改提交）</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0002-restore-vs-unstage.html">↩ 第 2 课</a></p>
+    </div>
+
+    <!-- Q3 · diff -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：--cached 对照暂存区与 HEAD，即「即将提交什么」。"
+         data-bad="三区 diff：staged 内容用哪个命令看？">
+      <h3>Q3 · diff</h3>
+      <p class="prompt">想看「已经 staged、下次 commit 会带上什么」？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git diff --cached（或 --staged）</button>
+        <button type="button" class="option" data-i="1">git diff（默认，工作区对暂存区）</button>
+        <button type="button" class="option" data-i="2">git diff HEAD（工作区对最新提交）</button>
+        <button type="button" class="option" data-i="3">git log --oneline --graph（看历史图）</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0003-diff-three-areas.html">↩ 第 3 课</a></p>
+    </div>
+
+    <!-- Q4 · branch -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：commit 时当前分支指针（HEAD 所指）向前挪。"
+         data-bad="分支是指针；commit 动的是哪根指针？">
+      <h3>Q4 · 分支</h3>
+      <p class="prompt">站在 <code>feature</code> 上执行 <code>git commit</code>，通常谁往前走？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">feature 分支指针挪到新提交上</button>
+        <button type="button" class="option" data-i="1">HEAD 永远固定不动不会变位置</button>
+        <button type="button" class="option" data-i="2">工作区被复制成新分支的完整副本</button>
+        <button type="button" class="option" data-i="3">远程 origin 自动创建同名跟踪分支</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0004-branch-and-head.html">↩ 第 4 课</a></p>
+    </div>
+
+    <!-- Q5 · merge -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：无分叉时 merge = 把当前分支指针滑到对方尖端。"
+         data-bad="Fast-forward 时有没有新的 merge commit？">
+      <h3>Q5 · merge</h3>
+      <p class="prompt">合并输出出现 <code>Fast-forward</code>，通常表示？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">当前分支指针滑到对方分支尖端</button>
+        <button type="button" class="option" data-i="1">必定创建带两个父提交的新节点</button>
+        <button type="button" class="option" data-i="2">工作区出现冲突标记必须手改完</button>
+        <button type="button" class="option" data-i="3">远程仓库被强制覆盖全部历史了</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0005-merge-ff-vs-three-way.html">↩ 第 5 课</a></p>
+    </div>
+
+    <!-- Q6 · rebase -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：公开且可能有人基于其上的提交，不要 rebase。"
+         data-bad="金科玉律：什么时候 rebase 会坑队友？">
+      <h3>Q6 · rebase</h3>
+      <p class="prompt">下列哪种情况<strong>最不该</strong>用 rebase？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">他人可能已基于其上继续开发时</button>
+        <button type="button" class="option" data-i="1">整理尚未 push 的本地草稿提交时</button>
+        <button type="button" class="option" data-i="2">把私人分支接到最新 main 上时</button>
+        <button type="button" class="option" data-i="3">仅自己使用的实验分支上重排时</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0006-rebase-vs-merge.html">↩ 第 6 课</a></p>
+    </div>
+
+    <!-- Q7 · ff-only -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：--ff-only = 不能快进就失败，当作「是否已接到 tip」的验收。"
+         data-bad="ff-only 在无法快进时会怎样？">
+      <h3>Q7 · ff-only</h3>
+      <p class="prompt"><code>git merge --ff-only feature</code> 在<strong>无法</strong>快进时会？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">直接拒绝合并，不造 merge commit</button>
+        <button type="button" class="option" data-i="1">自动改成三方合并并创建新提交</button>
+        <button type="button" class="option" data-i="2">强制删除 feature 上全部本地提交</button>
+        <button type="button" class="option" data-i="3">把 main 重置成远程默认分支状态</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0007-squash-ff-only.html">↩ 第 7 课</a></p>
+    </div>
+
+    <!-- Q8 · soft reset -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：soft 换父指针不重放；分叉时树语义可能错，须先 rebase。"
+         data-bad="soft 到已分叉的 tip，有没有帮你重放补丁？">
+      <h3>Q8 · soft reset</h3>
+      <p class="prompt">feature 与 dev_01 已分叉。在 feature 上 <code>reset --soft dev_01</code> 再 commit，<strong>没</strong>先 rebase，主要风险？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">未重放：旧 tip 树硬挂到新父，语义可能错</button>
+        <button type="button" class="option" data-i="1">Git 会拒绝执行，因为分叉无法 soft</button>
+        <button type="button" class="option" data-i="2">等同于把功能提交正确重放到了最新 tip</button>
+        <button type="button" class="option" data-i="3">只会快进 dev_01，不会改动任何提交内容</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0008-soft-reset-squash.html">↩ 第 8 课</a></p>
+    </div>
+
+    <!-- Q9 · 综合场景（你的 line-detect 故事） -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：先 fetch；squash 对准祖先；rebase 接到最新；再 ff-only。"
+         data-bad="回想 dev_01/line-detect：soft 只压，rebase 才接。">
+      <h3>Q9 · 综合</h3>
+      <p class="prompt">无编辑器、feature 从旧点分出、dev_01 已有新提交。最干净的做法？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">fetch → soft 到祖先 → commit → rebase dev_01</button>
+        <button type="button" class="option" data-i="1">soft 直接到最新 tip → stash → fetch → pop</button>
+        <button type="button" class="option" data-i="2">reset --hard dev_01 然后手工复制文件内容</button>
+        <button type="button" class="option" data-i="3">只 merge --no-ff，从不 fetch 也不 rebase</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0007-squash-ff-only.html">↩ 第 7–8 课</a></p>
+    </div>
+
+    <!-- Q10 · rev-parse -->
+    <div class="quiz" data-answer="0"
+         data-ok="对：rev-parse 默认只解析输出，不改三区也不改历史。"
+         data-bad="AI 脚本里的 rev-parse 通常是在改仓库吗？">
+      <h3>Q10 · rev-parse</h3>
+      <p class="prompt">AI 脚本开头写 <code>SHA=$(git rev-parse HEAD)</code>，通常是在？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">解析并打印当前 tip 的提交哈希值</button>
+        <button type="button" class="option" data-i="1">改写当前提交并生成全新哈希值</button>
+        <button type="button" class="option" data-i="2">清空暂存区并回退工作区到上一提交</button>
+        <button type="button" class="option" data-i="3">强制快进合并远程跟踪的默认分支</button>
+      </div>
+      <p class="feedback" hidden></p>
+      <p class="cite"><a href="./0009-rev-parse.html">↩ 第 9 课</a></p>
+    </div>
+
+    <h2>得分之后</h2>
+    <ul>
+      <li><strong>9–10 对</strong>：日常三区 + 分支整合心智模型已成型；可以进入 push/pull、stash 或 reset 深一点的主题。</li>
+      <li><strong>6–8 对</strong>：主干有了，按错题回课补 1–2 节即可。</li>
+      <li><strong>≤5 对</strong>：别硬撑新命令；从 <a href="./0001-three-areas.html">第 1 课</a> 重走一遍，每天 2 课 + 本检索。</li>
+    </ul>
+
+    <p class="cite">检索练习的设计依据：间隔重复与 desirable difficulty（见 teach 技能说明）。</p>
+
+    <div class="ask-teacher">
+      <strong>把结果告诉我。</strong>格式示例：<code>10 题对 7，错 Q3 Q8 Q9</code>。我会根据错题开精讲或下一课选题。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0009-rev-parse.html">git rev-parse</a></div>
+      <div>速查：<a href="../reference/0010-checkpoint-map.html">阶段地图</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+  <script src="../assets/review-score.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：阶段地图 1–9</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>Checkpoint · 第 1–9 课地图</h1>
+      <p class="lede">错哪块，点哪课。第 10 课检索用。</p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>#</th><th>技能</th><th>课</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>三区：命令动哪一层</td><td><a href="../lessons/0001-three-areas.html">0001</a> · <a href="./0001-three-areas.html">速查</a></td></tr>
+        <tr><td>2</td><td>restore / unstage</td><td><a href="../lessons/0002-restore-vs-unstage.html">0002</a> · <a href="./0002-restore-vs-unstage.html">速查</a></td></tr>
+        <tr><td>3</td><td>diff 对照三层</td><td><a href="../lessons/0003-diff-three-areas.html">0003</a> · <a href="./0003-diff-three-areas.html">速查</a></td></tr>
+        <tr><td>4</td><td>分支与 HEAD</td><td><a href="../lessons/0004-branch-and-head.html">0004</a> · <a href="./0004-branch-and-head.html">速查</a></td></tr>
+        <tr><td>5</td><td>merge：FF vs 三方</td><td><a href="../lessons/0005-merge-ff-vs-three-way.html">0005</a> · <a href="./0005-merge-ff-vs-three-way.html">速查</a></td></tr>
+        <tr><td>6</td><td>rebase vs merge</td><td><a href="../lessons/0006-rebase-vs-merge.html">0006</a> · <a href="./0006-rebase-vs-merge.html">速查</a></td></tr>
+        <tr><td>7</td><td>squash + ff-only</td><td><a href="../lessons/0007-squash-ff-only.html">0007</a> · <a href="./0007-squash-ff-only.html">速查</a></td></tr>
+        <tr><td>8</td><td>soft reset 压提交</td><td><a href="../lessons/0008-soft-reset-squash.html">0008</a> · <a href="./0008-soft-reset-squash.html">速查</a></td></tr>
+        <tr><td>9</td><td>rev-parse</td><td><a href="../lessons/0009-rev-parse.html">0009</a> · <a href="./0009-rev-parse.html">速查</a></td></tr>
+        <tr><td>10</td><td>阶段检索（混练）</td><td><a href="../lessons/0010-review-checkpoint.html">0010</a></td></tr>
+      </tbody>
+    </table>
+
+    <h2>一条工作流串起来</h2>
+    <pre><code>fetch → 在 feature 上 rebase 最新 main
+     → soft squash（无编辑器）→ merge --ff-only
+     → rev-parse 只负责脚本取值，不改历史</code></pre>
+
+    <div class="links">
+      <a href="../lessons/0010-review-checkpoint.html">← 返回检索课</a>
+    </div>
+  </div>
+</body>
+</html>

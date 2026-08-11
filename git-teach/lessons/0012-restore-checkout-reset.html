@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 12 课 · restore、checkout、switch、reset 专项小测</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0012 · Command drill</p>
+      <h1><code>restore</code>、<code>checkout</code>、<code>switch</code>、<code>reset</code> 专项巩固</h1>
+      <p class="lede">不讲概念，不做选择题。每题都是一个真实场景：先自己说出命令，再在全部题目完成后统一核对答案。</p>
+    </header>
+
+    <h2>练法</h2>
+    <ul>
+      <li>从 Q1 一路做到 Q14；先口述或写下命令，别边做边看答案。</li>
+      <li>每题只要求写出题目所需的那一条命令；路径、分支名和选项要完整。</li>
+      <li>题目故意重复同一命令的不同场景，让它变成条件反射。</li>
+    </ul>
+
+    <p class="callout">默认你已经在题目指定的仓库和分支中；涉及文件的场景均为 Git 已跟踪文件。题目明确说「确认不要」时，才允许使用会丢修改的命令。</p>
+
+    <h2>第一轮 · 直接叫出命令</h2>
+
+    <div class="quiz">
+      <h3>Q1</h3>
+      <p class="prompt"><code>src/app.js</code> 已被 <code>git add</code>，但这次还不想提交它；磁盘上的编辑必须保留。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q2</h3>
+      <p class="prompt">你确认不要 <code>docs/notes.md</code> 的未暂存编辑，想让这个文件回到暂存区里的版本。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q3</h3>
+      <p class="prompt">你更习惯旧写法。已有分支 <code>release/1.2</code>，现在要切换过去。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q4</h3>
+      <p class="prompt">已有分支 <code>feature/search</code>，这次刻意练习现代命令，切换过去。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q5</h3>
+      <p class="prompt">从当前提交创建 <code>fix/header</code>，并立刻切换过去；这题使用你熟悉的 checkout 写法。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q6</h3>
+      <p class="prompt">从当前提交创建 <code>fix/footer</code>，并立刻切换过去；这题刻意练习 switch 写法。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q7</h3>
+      <p class="prompt">最近一次提交只是草稿。你要撤销这一次提交，但把它的最终改动完整保留为 staged，马上会重新提交。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <h2>第二轮 · 交错场景</h2>
+
+    <div class="quiz">
+      <h3>Q8</h3>
+      <p class="prompt">最近一次提交不该提交，但文件内容还要留在工作区，并且你希望这些改动回到未暂存状态。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q9</h3>
+      <p class="prompt">你确认最近一次本地提交及其文件改动全部不要。当前分支、暂存区和工作区都应强制回到 <code>HEAD~1</code>。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q10</h3>
+      <p class="prompt">刚才误把 <code>package-lock.json</code> 也 add 了；只想让它退出暂存区，工作区文件不动。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q11</h3>
+      <p class="prompt">你正在 <code>feature/search</code>，要回到已经存在的 <code>main</code>。这题只练 checkout。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q12</h3>
+      <p class="prompt">当前分支最近 3 个本地提交是草稿，尚未分享。你打算压成一条提交；第一步要让 HEAD 回到 3 个提交前，同时把最终改动留作 staged。</p>
+      <p><strong>第一步会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q13</h3>
+      <p class="prompt">你刚 commit 了一个修改，但想把它拆成更小的提交。现在要撤销这一次提交，保留文件内容，但不保留 staged 状态。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q14</h3>
+      <p class="prompt">你实验了两次提交，确认提交和对应文件修改都不要了。要让当前分支及三区全部回到两次提交之前。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <h2>参考答案</h2>
+    <p class="callout warn">完成 Q1–Q14 后再核对。答案只写本题需要的命令；不要在真实仓库中照抄带「确认不要」前提的 reset / restore。</p>
+
+    <ol>
+      <li><code>git restore --staged src/app.js</code></li>
+      <li><code>git restore docs/notes.md</code></li>
+      <li><code>git checkout release/1.2</code></li>
+      <li><code>git switch feature/search</code></li>
+      <li><code>git checkout -b fix/header</code></li>
+      <li><code>git switch -c fix/footer</code></li>
+      <li><code>git reset --soft HEAD~1</code></li>
+      <li><code>git reset HEAD~1</code></li>
+      <li><code>git reset --hard HEAD~1</code></li>
+      <li><code>git restore --staged package-lock.json</code></li>
+      <li><code>git checkout main</code></li>
+      <li><code>git reset --soft HEAD~3</code></li>
+      <li><code>git reset HEAD~1</code></li>
+      <li><code>git reset --hard HEAD~2</code></li>
+    </ol>
+
+    <h2>复练规则</h2>
+    <ul>
+      <li>错了 <strong>restore</strong>：只重做 Q1、Q2、Q10。</li>
+      <li>错了 <strong>checkout / switch</strong>：只重做 Q3–Q6、Q11，直到能不犹豫地完整说出分支名。</li>
+      <li>错了 <strong>reset</strong>：只重做 Q7–Q9、Q12–Q14，并先把「要留下什么」说出口，再说命令。</li>
+    </ul>
+
+    <div class="ask-teacher">
+      <strong>把你写出的答案发给我。</strong>例如：<code>Q2 restore，Q8 reset --soft，Q14 不会</code>。我会只针对错的命令再出一轮更短的练习。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0011-command-scenarios.html">命令情景小测</a></div>
+      <div>复习来源：<a href="./0002-restore-vs-unstage.html">restore 与 unstage</a> · <a href="./0004-branch-and-head.html">分支与 HEAD</a> · <a href="./0008-soft-reset-squash.html">soft reset 压提交</a></div>
+    </div>
+  </div>
+</body>
+</html>

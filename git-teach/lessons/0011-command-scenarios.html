@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 11 课 · 命令情景小测</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0011 · Command recall checkpoint</p>
+      <h1>看到场景，叫出命令</h1>
+      <p class="lede">本课仍然<strong>不讲新内容</strong>。这次不给选项：我描述一个工作场景，你凭记忆说出应该输入的 Git 命令。</p>
+    </header>
+
+    <h2>怎么练</h2>
+    <ul>
+      <li>每读完一个场景，先在纸上写出命令，或直接口述；参数和路径也要说完整。</li>
+      <li>题目下方没有答题框，也不会即时提示对错。</li>
+      <li>做完全部 10 题，再向下查看统一列出的参考答案。</li>
+    </ul>
+
+    <p class="callout">默认你已位于题目指定的仓库和分支；题目中提到的文件均已被 Git 跟踪，除非场景另有说明。</p>
+
+    <h2>场景小测</h2>
+
+    <div class="quiz">
+      <h3>Q1 · 提交前复核</h3>
+      <p class="prompt">你已经暂存了几处改动。提交之前，你只想查看「暂存区相对 <code>HEAD</code> 有哪些变化」，确认下一次提交会包含什么。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q2 · 创建并切换分支</h3>
+      <p class="prompt">你当前在 <code>main</code>，准备开始修复缓存键问题。要一次完成「创建 <code>fix/cache-key</code> 分支并切换过去」。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q3 · 撤出暂存区</h3>
+      <p class="prompt">你误把 <code>src/cache.js</code> 加进了暂存区。现在只想 unstage，工作区里的代码改动必须保留。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q4 · 接到最新基底</h3>
+      <p class="prompt">你正位于尚未分享的 <code>feature/search</code> 分支；本地 <code>main</code> 已更新。你想把 feature 上独有的提交重放到最新 <code>main</code> 之后。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q5 · 精确暂存一个文件</h3>
+      <p class="prompt">工作区里改了三个文件，但这次只准备暂存 <code>src/app.js</code>，另外两个文件暂时不动。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q6 · 只接受快进</h3>
+      <p class="prompt">你位于 <code>dev_01</code>，准备整合 <code>line-detect</code>。要求历史必须能直接快进；如果已经分叉，就让命令失败，不允许自动创建 merge commit。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q7 · 丢弃未暂存改动</h3>
+      <p class="prompt">你确认不要 <code>docs/notes.md</code> 里尚未暂存的修改，想让工作区中的这个文件恢复成暂存区里的版本。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q8 · 为无编辑器 squash 做准备</h3>
+      <p class="prompt">当前分支最近 4 个本地提交尚未分享。你要把它们压成一条，第一步先把 <code>HEAD</code> 往回移动 4 个提交，同时让这 4 个提交的最终改动保持在暂存区。</p>
+      <p><strong>第一步会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q9 · 找到仓库根目录</h3>
+      <p class="prompt">脚本可能从仓库中的任意子目录启动。你要让 Git 输出当前工作树根目录的绝对路径，供脚本后续拼接路径。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q10 · 固定当前提交身份</h3>
+      <p class="prompt">脚本需要取得当前 <code>HEAD</code> 所指提交的完整哈希，并保存或传给后续命令；此步只查询，不修改仓库。</p>
+      <p><strong>你会输入什么命令？</strong></p>
+    </div>
+
+    <h2>参考答案</h2>
+    <p class="callout warn">先确认 10 题都已作答，再往下逐题核对。等价写法也可以算对，但要确认它的作用层次与题目要求一致。</p>
+
+    <ol>
+      <li>
+        <p><code>git diff --staged</code></p>
+        <p class="cite">也可写 <code>git diff --cached</code>；比较暂存区与 <code>HEAD</code>。<a href="./0003-diff-three-areas.html">回看第 3 课</a></p>
+      </li>
+      <li>
+        <p><code>git switch -c fix/cache-key</code></p>
+        <p class="cite"><code>-c</code> 同时创建并切换分支。<a href="./0004-branch-and-head.html">回看第 4 课</a></p>
+      </li>
+      <li>
+        <p><code>git restore --staged src/cache.js</code></p>
+        <p class="cite">只把文件撤出暂存区，工作区改动仍保留。<a href="./0002-restore-vs-unstage.html">回看第 2 课</a></p>
+      </li>
+      <li>
+        <p><code>git rebase main</code></p>
+        <p class="cite">题目已说明当前位于 feature 分支；rebase 会重写它的独有提交。<a href="./0006-rebase-vs-merge.html">回看第 6 课</a></p>
+      </li>
+      <li>
+        <p><code>git add src/app.js</code></p>
+        <p class="cite">只把指定路径的当前内容复制到暂存区。<a href="./0001-three-areas.html">回看第 1 课</a></p>
+      </li>
+      <li>
+        <p><code>git merge --ff-only line-detect</code></p>
+        <p class="cite">不能快进时直接失败，不创建 merge commit。<a href="./0007-squash-ff-only.html">回看第 7 课</a></p>
+      </li>
+      <li>
+        <p><code>git restore docs/notes.md</code></p>
+        <p class="cite">这会丢弃该文件未暂存的工作区改动；只有确认不要时才执行。<a href="./0002-restore-vs-unstage.html">回看第 2 课</a></p>
+      </li>
+      <li>
+        <p><code>git reset --soft HEAD~4</code></p>
+        <p class="cite">随后可用 <code>git commit -m "…"</code> 无编辑器地生成一条新提交。<a href="./0008-soft-reset-squash.html">回看第 8 课</a></p>
+      </li>
+      <li>
+        <p><code>git rev-parse --show-toplevel</code></p>
+        <p class="cite">输出当前工作树根目录的绝对路径。<a href="./0009-rev-parse.html">回看第 9 课</a></p>
+      </li>
+      <li>
+        <p><code>git rev-parse HEAD</code></p>
+        <p class="cite">把 <code>HEAD</code> 解析为完整提交哈希，不改变三区或历史。<a href="./0009-rev-parse.html">回看第 9 课</a></p>
+      </li>
+    </ol>
+
+    <h2>核对结果</h2>
+    <ul>
+      <li><strong>9–10 题准确</strong>：命令已开始形成场景反射，可以继续扩大日常命令覆盖面。</li>
+      <li><strong>6–8 题准确</strong>：按答案后的回课链接，重做最犹豫的 1–2 个主题。</li>
+      <li><strong>≤5 题准确</strong>：先回到三区模型；每次都问「这条命令读哪一层、写哪一层」。</li>
+    </ul>
+
+    <div class="ask-teacher">
+      <strong>把结果告诉我。</strong>格式示例：<code>10 题对 7，Q3 把 --staged 忘了，Q8 不会</code>。我会根据你实际写出的命令判断是记忆问题，还是心智模型混淆。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0010-review-checkpoint.html">阶段检索</a></div>
+      <div>下一课：<a href="./0012-restore-checkout-reset.html">restore、checkout、reset</a></div>
+    </div>
+  </div>
+</body>
+</html>

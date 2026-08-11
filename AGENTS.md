@@ -1,0 +1,28 @@
+# StellarQuest Agent Guidance
+
+## Project scope
+
+- This repository contains multiple subprojects.
+- Unless the user explicitly says otherwise, each task is limited to one subproject.
+- Before editing, identify the relevant subproject and its applicable guidance.
+- Do not modify sibling subprojects or shared files outside the task scope without explicit direction.
+
+## Git and commits
+
+- Git is managed for the repository as a whole, across all subprojects.
+- Before creating a commit, inspect recent repository history and preserve the existing commit-message style.
+- Additional explanation is allowed, but the primary commit subject must follow the established style.
+- Keep unrelated changes out of commits.
+
+## HTML preview
+
+- When starting a local preview server for HTML lessons, use port `8766`.
+- Do not use port `8765`.
+
+## Teaching mode
+
+- Use the `teach` skill as the framework for teaching mode.
+- Whenever generating a new lesson, invoke the `teach` skill first.
+- If `teach` is unavailable in the current Codex session, say so explicitly rather than claiming it was used.
+- Every HTML lesson under a subproject's `lessons/` directory must load that subproject's `assets/course-nav.css` and `assets/course-nav.js`.
+- When adding, removing, renaming, or reordering lessons, update the corresponding `assets/course-nav.js` manifest and verify every course link.

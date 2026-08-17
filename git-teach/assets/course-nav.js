@@ -17,7 +17,8 @@
       { file: "0009-rev-parse.html", title: "Lesson 0009 · Rev-parse" },
       { file: "0010-review-checkpoint.html", title: "Lesson 0010 · Review checkpoint" },
       { file: "0011-command-scenarios.html", title: "Lesson 0011 · Command scenarios" },
-      { file: "0012-restore-checkout-reset.html", title: "Lesson 0012 · Restore, checkout, reset" }
+      { file: "0012-restore-checkout-reset.html", title: "Lesson 0012 · Restore, checkout, reset" },
+      { file: "0013-branch-commit-granularity.html", title: "Lesson 0013 · Branch and commit granularity" }
     ]
   };
 

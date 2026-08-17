@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 13 课 · branch 和 commit 的粒度</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0013 · Engineering judgment</p>
+      <h1>Branch 和 commit：工程上到底该多大？</h1>
+      <p class="lede">没有「多少行就是合适粒度」这条公式。工程上更有用的判断是：<strong>commit 是一个可审查、可回滚的意图；branch 是一个可独立整合的交付结果。</strong></p>
+    </header>
+
+    <h2>先给结论</h2>
+    <div class="callout">
+      <ul>
+        <li><strong>一个 commit，一个主要理由。</strong>它应该能用一句话说明「为什么存在」。</li>
+        <li><strong>一个 branch，一个交付方向。</strong>它应该能用一句话说明「合进去会得到什么」。</li>
+        <li>粒度不是文件数，也不是行数：一个 commit 可以改很多文件；一个 branch 也可以包含多次有顺序的 commit。</li>
+      </ul>
+    </div>
+    <p>本课从实际工程判断出发，不继续安排 <code>reset</code> 或 <code>checkout</code> 的命令巩固；这两个命令隔几课再用真实场景复习。</p>
+
+    <h2>两个尺度，解决两个问题</h2>
+    <table>
+      <thead>
+        <tr><th>对象</th><th>它回答的问题</th><th>工程价值</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>commit</code></td>
+          <td>这一次具体改变了什么？</td>
+          <td>审查、回滚、bisect、cherry-pick</td>
+        </tr>
+        <tr>
+          <td><code>branch</code></td>
+          <td>这一组工作准备作为哪个结果合入？</td>
+          <td>隔离风险、并行开发、组织 review / merge</td>
+        </tr>
+        <tr>
+          <td>分支上的 commit 序列</td>
+          <td>这个结果是按什么顺序形成的？</td>
+          <td>让 reviewer 能看到设计和实现的演进</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="一个分支包含多个有意图的提交">
+        <text x="35" y="28" font-family="IBM Plex Sans,sans-serif" font-size="14" font-weight="700" fill="#57534e">main</text>
+        <circle cx="90" cy="85" r="22" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="90" y="90" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">C1</text>
+        <path d="M112 85 H160" stroke="#57534e" stroke-width="2"/>
+        <circle cx="182" cy="85" r="22" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="182" y="90" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">C2</text>
+        <path d="M204 85 H252" stroke="#57534e" stroke-width="2"/>
+
+        <text x="300" y="28" font-family="IBM Plex Sans,sans-serif" font-size="14" font-weight="700" fill="#4338ca">feature/search</text>
+        <circle cx="274" cy="85" r="22" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="274" y="90" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">C3</text>
+        <path d="M296 85 H344" stroke="#4338ca" stroke-width="2"/>
+        <circle cx="366" cy="85" r="22" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="366" y="90" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">C4</text>
+        <path d="M388 85 H436" stroke="#4338ca" stroke-width="2"/>
+        <circle cx="458" cy="85" r="22" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="458" y="90" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">C5</text>
+
+        <path d="M252 85 Q230 145 270 165" fill="none" stroke="#4338ca" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="278" y="145" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">一个 branch</text>
+        <text x="278" y="164" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#57534e">包含多个 commit</text>
+
+        <rect x="520" y="58" width="180" height="62" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="610" y="83" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="700" fill="#92400e">准备合入一个结果</text>
+        <text x="610" y="104" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#1c1917">search filter</text>
+      </svg>
+      <p class="figcap">图 1 · branch 是交付边界；commit 是其中可解释的步骤，不是「一个分支只能有一个提交」。</p>
+    </div>
+
+    <h2>Commit 的粒度：按意图切，不按文件切</h2>
+
+    <h3>一个 commit 应该有一个主要意图</h3>
+    <p>下面这些动作即使同时发生在同一批文件里，也可能是不同的 commit：</p>
+    <ul>
+      <li>纯机械重命名或格式化；</li>
+      <li>修复一个具体的行为 bug；</li>
+      <li>为这个 bug 补回归测试；</li>
+      <li>更新独立的文档或示例。</li>
+    </ul>
+    <p>把它们混成「修改若干文件」会让 reviewer 不知道该看哪一层，也让未来的回滚变成整包拆弹。</p>
+
+    <h3>好 commit 不等于小 commit</h3>
+    <p>一个 API 变更可能同时需要类型定义、实现、测试、文档和一个配置文件。只要它们共同完成一个不可再拆的契约，这仍然可以是一个很好的 commit。反过来，一个只改一行的 commit，如果它和旁边的重构没有同一个理由，也不一定应该合并进去。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="混杂提交与按意图拆分的提交">
+        <rect x="35" y="28" width="300" height="125" rx="4" fill="#fee2e2" stroke="#b91c1c" stroke-width="2"/>
+        <text x="185" y="54" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14" font-weight="700" fill="#991b1b">一个混杂 commit</text>
+        <text x="60" y="82" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#1c1917">格式化 80 个文件</text>
+        <text x="60" y="104" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#1c1917">修复缓存键 bug</text>
+        <text x="60" y="126" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#1c1917">顺手改 README</text>
+
+        <path d="M355 90 H398" stroke="#0f766e" stroke-width="2.5" marker-end="url(#gran)"/>
+        <text x="376" y="75" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#0f766e">拆意图</text>
+
+        <rect x="420" y="18" width="285" height="42" rx="4" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="562" y="44" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#3730a3">C1 纯格式化 / 重命名</text>
+        <rect x="420" y="73" width="285" height="42" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="562" y="99" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#134e4a">C2 修 bug + 回归测试</text>
+        <rect x="420" y="128" width="285" height="42" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="562" y="154" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#92400e">C3 独立文档更新</text>
+        <defs>
+          <marker id="gran" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0f766e"/></marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 2 · 同一个 feature branch 可以承载多个清晰 commit；review 时每一层都能单独解释。</p>
+    </div>
+
+    <h3>什么时候不能硬拆？</h3>
+    <p>如果两个部分必须同时落地，拆开反而制造不可运行的中间状态，就应该保持一个原子 commit，或者先设计兼容过渡：</p>
+    <ul>
+      <li>数据库字段和应用代码必须同步上线，旧代码无法读新结构；</li>
+      <li>生成文件与生成它的源码必须一起更新；</li>
+      <li>测试只在实现同时存在时才有意义；</li>
+      <li>拆开后中间 commit 会让构建或部署必然失败。</li>
+    </ul>
+    <p>「每个 commit 都能单独运行」是很好的目标，但不是机械规则。更准确的说法是：<strong>每个共享给团队的 commit 都应处在团队能理解和处理的状态。</strong></p>
+
+    <h2>Branch 的粒度：按交付结果切，不按提交切</h2>
+    <p>Branch 不是 commit 的容器标签，而是一个隔离中的工程决定：这条线上哪些工作要一起评审、一起测试、一起合入？常见的合理边界是：</p>
+    <ul>
+      <li><code>feature/search-filter</code>：一个可描述的用户/系统结果；</li>
+      <li><code>fix/cache-key</code>：一个可以独立发布或回滚的修复；</li>
+      <li><code>experiment/new-index</code>：一个可能被丢弃的探索，不污染主线。</li>
+    </ul>
+
+    <h3>应该拆成不同 branch 的信号</h3>
+    <table>
+      <thead>
+        <tr><th>信号</th><th>工程动作</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>两个改动可以分别发布、回滚或 cherry-pick</td>
+          <td>通常分成两个 branch</td>
+        </tr>
+        <tr>
+          <td>负责人、reviewer 或风险等级不同</td>
+          <td>通常分支隔离，减少互相阻塞</td>
+        </tr>
+        <tr>
+          <td>一个是实验，一个是确定要上线的修复</td>
+          <td>实验单独 branch，必要时直接丢弃</td>
+        </tr>
+        <tr>
+          <td>分支已经长期堆积，无法说清合入后得到什么</td>
+          <td>按交付结果拆开，或先做兼容的垂直切片</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>不必拆 branch 的情况</h3>
+    <p>同一个功能的 API、实现、测试、文档，通常应该留在同一条 feature branch 上；它们可以拆成多个 commit，但不必为了「每个 commit 一个 branch」而制造分支管理成本。</p>
+    <p>反过来，同一个文件里的两个独立 bug，也可以属于两个 branch。文件位置不是边界，<strong>交付和回滚是否独立</strong>才是。</p>
+
+    <h2>一条实际工程工作流</h2>
+    <pre><code># 从目标整合分支开一条「一个交付结果」的线
+git switch -c feature/search-filter
+
+# 每完成一个可解释的意图，就形成一个 commit
+git add src/search.ts tests/search.test.ts
+git commit -m "支持按标签筛选搜索结果"
+
+# 提交前从 branch 视角看整体，从 commit 视角看顺序
+git diff main...HEAD
+git log --oneline --decorate main..HEAD</code></pre>
+    <p>这里不要求一个 feature 只有一个 commit。可以先有「建立筛选契约」、再有「接入查询」、最后有「补边界测试」；关键是每个 commit 的理由清楚，整个 branch 的交付目标也清楚。</p>
+    <div class="callout">
+      <strong>团队约定优先：</strong>有的团队保留 feature branch 上的多个 commit，有的团队在合并时 squash 成一个。无论采用哪种策略，开发过程中都应先保持意图清楚；squash 是发布呈现方式，不是混乱提交的许可证。
+    </div>
+
+    <h2>工程判断练习</h2>
+    <p>下面不要求写命令。先判断 branch / commit 应如何组织，再看最后的参考思路。</p>
+
+    <div class="quiz">
+      <h3>Q1 · 格式化和 bug 修复撞在一起</h3>
+      <p class="prompt">你修改了 40 个文件：其中 38 个只是格式化，另外 2 个修复同一个线上 bug。它们会在同一个版本发布。</p>
+      <p><strong>branch 和 commit 该怎么组织？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q2 · 一个功能跨三层</h3>
+      <p class="prompt">搜索筛选同时涉及 API、前端组件、测试和文档；这些内容都必须作为同一个功能上线。</p>
+      <p><strong>应该拆成几个 branch？commit 可以怎样拆？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q3 · 同一文件里的两个独立修复</h3>
+      <p class="prompt">你在同一个 <code>parser.ts</code> 里发现两个互不依赖的 bug：一个影响空输入，一个影响 Unicode。它们可以分别发布。</p>
+      <p><strong>应该放在同一个 branch 里吗？commit 呢？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q4 · 数据库迁移和应用代码</h3>
+      <p class="prompt">新字段上线后，旧版本应用无法读取；数据库迁移和应用代码必须同时部署才安全。</p>
+      <p><strong>这两部分应该强行拆成两个 commit 吗？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q5 · 实验和确定性修复并行</h3>
+      <p class="prompt">你一边修复缓存键 bug，一边实验新的索引方案；索引实验可能最终完全不要。</p>
+      <p><strong>branch 应该怎样划分？</strong></p>
+    </div>
+
+    <div class="quiz">
+      <h3>Q6 · 分支堆了 25 个 WIP commit</h3>
+      <p class="prompt">一个 feature branch 开发了两周，历史里有很多「try」「fix」「再改一下」。功能仍属于一个交付结果，准备进入 review。</p>
+      <p><strong>应该按 commit 数量拆 branch 吗？接下来优先处理什么？</strong></p>
+    </div>
+
+    <h2>参考思路</h2>
+    <ol>
+      <li><strong>Q1：</strong>通常保持一个 bug-fix branch，但至少拆成「纯格式化」和「bug 修复 + 测试」两个 commit。这样 review 和回滚都清楚；如果格式化噪声太大，也可以先单独合入格式化。</li>
+      <li><strong>Q2：</strong>通常一个 feature branch；commit 按可解释的垂直意图拆，例如契约/实现/测试，或按能安全落地的步骤拆。不要机械地做成 API branch、前端 branch、测试 branch。</li>
+      <li><strong>Q3：</strong>因为可以分别发布，优先两个 branch、两个 commit。即使团队为了效率暂时放在同一 branch，也至少保持两个独立 commit。</li>
+      <li><strong>Q4：</strong>不应为了追求小而强拆。若中间状态必然不安全，就做一个原子 commit；或者先设计向后兼容的迁移，再拆成安全的阶段。</li>
+      <li><strong>Q5：</strong>两个 branch：确定性 bug-fix branch 和实验 branch。实验失败时可以整条丢弃，不影响修复的 review、发布和回滚。</li>
+      <li><strong>Q6：</strong>不要按 25 这个数字拆 branch；先按交付目标保持一个 branch，再在私有历史中整理 commit：删掉无意义的 WIP、合并同一意图、把格式化噪声分离，让 reviewer 能读懂。</li>
+    </ol>
+
+    <h2>最短判断法</h2>
+    <div class="callout">
+      <p><strong>问 commit：</strong>如果只回滚这一件事，我希望其他改动留下吗？</p>
+      <p><strong>问 branch：</strong>这几件事是否要作为同一个结果一起评审、一起发布、一起回滚？</p>
+      <p>前一个答案决定 commit 边界，后一个答案决定 branch 边界。</p>
+    </div>
+
+    <div class="ask-teacher">
+      <strong>把你的真实工程场景带来。</strong>例如「一个 PR 里有重构、bug 修复和测试，我该怎么拆？」我会按 review、发布和回滚三个角度一起判断。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0012-restore-checkout-reset.html">restore、checkout、reset 专项小测</a></div>
+      <div>相关：<a href="./0004-branch-and-head.html">分支与 HEAD</a> · <a href="./0005-merge-ff-vs-three-way.html">合并：快进与三方</a> · <a href="./0006-rebase-vs-merge.html">Rebase：重放提交</a></div>
+    </div>
+  </div>
+</body>
+</html>

@@ -12,6 +12,10 @@
   重放提交、线性历史、公开提交的危险。Use for: rebase vs merge 选型与金科玉律。
 - [Pro Git §7.6 Rewriting History](https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History)
   交互 rebase、squash/fixup、改写前勿分享。Use for: 本地整理提交再合入 main。
+- [git-commit `--fixup`](https://git-scm.com/docs/git-commit)
+  造一条稍后由 autosquash 折进指定提交的补丁。Use for: 无编辑器时修补未推送的中间提交。
+- [git-rebase `--onto` / `--autosquash`](https://git-scm.com/docs/git-rebase)
+  跳过一段提交；把 fixup! 提交折回目标。Use for: 未推送历史上「丢掉中间」或「补进中间」。
 - [git-merge `--ff-only`](https://git-scm.com/docs/git-merge)
   仅允许快进合并。Use for: 验收「分支 tip 已在最新 main 之上」。
 - [git-reset `--soft`](https://git-scm.com/docs/git-reset)

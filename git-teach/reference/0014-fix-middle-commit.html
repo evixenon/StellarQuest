@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：改中间提交</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>未推送：修 / 丢中间提交</h1>
+      <p class="lede">A→B→C，HEAD=C。amend 动不到 B。</p>
+    </header>
+
+    <h2>补充 B（仍保留三提交）</h2>
+    <pre><code>MID=$(git rev-parse HEAD~1)
+git add path/file
+git commit --fixup=$MID
+git -c sequence.editor=true rebase -i --autosquash "$MID~1"</code></pre>
+
+    <h2>丢掉 B（A 与 C′）</h2>
+    <pre><code>git rebase --onto HEAD~2 HEAD~1
+# 冲突：add 后 rebase --continue；放弃：rebase --abort</code></pre>
+
+    <h2>已推送 / 可能被依赖</h2>
+    <pre><code>git revert HEAD~1</code></pre>
+
+    <ul>
+      <li>C 总会被重写成 C′（父变了）</li>
+      <li>不要用 amend；不要无故 squash 掉全部意图</li>
+    </ul>
+
+    <p class="cite">
+      <a href="https://git-scm.com/docs/git-commit">--fixup</a>
+      ·
+      <a href="https://git-scm.com/docs/git-rebase">--onto / --autosquash</a>
+      ·
+      <a href="https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History">Pro Git §7.6</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0014-fix-middle-commit.html">← 返回课程</a>
+    </div>
+  </div>
+</body>
+</html>

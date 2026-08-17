@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 14 课 · 改中间那次提交</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0014 · 未推送历史</p>
+      <h1>三个提交里，中间那次写错了怎么办？</h1>
+      <p class="lede"><code>commit --amend</code> 只改 HEAD。中间那次要嘛<strong>补进那一次</strong>，要嘛<strong>丢掉那一次</strong>——未推送时，这两件事都可以改写历史完成。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>面对「未同步的分支上已有 A→B→C，B 有误」，能先分清是「补充修改」还是「整段撤销」，再用<strong>不依赖编辑器</strong>的命令做完，并预判 C 会不会被重写成 C′。</p>
+
+    <h2>场景</h2>
+    <pre><code>P ── A ── B ── C   ← HEAD（当前分支 tip）
+           ↑
+         这次有误，还没 push</code></pre>
+    <p>三个提交仍是三个意图时（见 <a href="./0013-branch-commit-granularity.html">第 13 课</a>），不要图省事把 A/B/C 全部 squash 成一条。目标通常是：<strong>修好 B，保留三条历史</strong>。</p>
+
+    <div class="callout">
+      未推送 = 可以改写。金科玉律仍在：别人可能已基于这些提交时，不要 rebase（<a href="./0006-rebase-vs-merge.html">第 6 课</a>）。那种情况用 <code>git revert</code> 追加一次「反做」，而不是改 B。
+    </div>
+
+    <h2>先排除：amend 帮不上</h2>
+    <p><a href="https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History">Pro Git §7.6</a>：<code>git commit --amend</code> 改的是<strong>最近一次</strong>提交。现在 HEAD 是 C，amend 只会造出新的 C，B 纹丝不动。</p>
+
+    <h2>两条路，先选意图</h2>
+    <table>
+      <thead>
+        <tr><th>你想要的</th><th>结果形状</th><th>无编辑器做法</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>补充修改</strong> B（内容错了，意图还在）</td>
+          <td>A → B′ → C′</td>
+          <td><code>commit --fixup</code> + <code>rebase --autosquash</code></td>
+        </tr>
+        <tr>
+          <td><strong>撤销</strong> B（这次根本不该存在）</td>
+          <td>A → C′</td>
+          <td><code>rebase --onto</code> 跳过 B</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>两种都会<strong>重写 C</strong>（新哈希 C′）：因为 C 的父提交变了。这是正常的，不是丢了 C 的补丁。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="补进中间提交 vs 丢掉中间提交">
+        <text x="40" y="28" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#57534e">现在</text>
+        <circle cx="70" cy="80" r="18" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="70" y="85" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">A</text>
+        <path d="M88 80 H118" stroke="#57534e" stroke-width="2"/>
+        <circle cx="136" cy="80" r="18" fill="#fee2e2" stroke="#b91c1c" stroke-width="2"/>
+        <text x="136" y="85" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">B</text>
+        <path d="M154 80 H184" stroke="#57534e" stroke-width="2"/>
+        <circle cx="202" cy="80" r="18" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="202" y="85" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">C</text>
+
+        <text x="280" y="28" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#0f766e">补充 → B′</text>
+        <circle cx="310" cy="80" r="18" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="310" y="85" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">A</text>
+        <path d="M328 80 H358" stroke="#57534e" stroke-width="2"/>
+        <circle cx="376" cy="80" r="18" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="376" y="85" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">B′</text>
+        <path d="M394 80 H424" stroke="#57534e" stroke-width="2"/>
+        <circle cx="442" cy="80" r="18" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="442" y="85" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">C′</text>
+
+        <text x="520" y="28" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#b45309">撤销 → 跳过 B</text>
+        <circle cx="560" cy="80" r="18" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="560" y="85" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">A</text>
+        <path d="M578 80 H618" stroke="#57534e" stroke-width="2"/>
+        <circle cx="636" cy="80" r="18" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="636" y="85" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11">C′</text>
+
+        <text x="40" y="150" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">HEAD~2 = A　·　HEAD~1 = B　·　HEAD = C</text>
+        <text x="40" y="178" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">C 的补丁还在，但父提交变了，所以哈希变成 C′</text>
+        <text x="40" y="206" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#57534e">C 若依赖 B 里被改掉/删掉的内容，重放时可能冲突</text>
+      </svg>
+      <p class="figcap">图 1 · 中间提交动了，后面的提交必须重放。</p>
+    </div>
+
+    <h2>路 1 · 补充修改：fixup 进 B</h2>
+    <p><a href="https://git-scm.com/docs/git-commit">git-commit --fixup</a> 先在 tip 上多一次「专门补 B」的提交；<a href="https://git-scm.com/docs/git-rebase">rebase --autosquash</a> 再把它折进 B，说明文字保持 B 原来的。</p>
+    <pre><code>git log --oneline -3          # 确认顺序：C、B、A
+MID=$(git rev-parse HEAD~1)   # 先记下 B；补提交后 HEAD~1 就不是 B 了
+
+# 改文件，只动「本该属于 B」的那些
+git add path/file
+git commit --fixup=$MID
+
+# 不打开 todo 编辑器：让 Git 按已经排好的 fixup 列表执行
+git -c sequence.editor=true rebase -i --autosquash "$MID~1"</code></pre>
+    <p>PowerShell：</p>
+    <pre><code>$mid = git rev-parse HEAD~1
+git add path/file
+git commit --fixup=$mid
+git -c sequence.editor=true rebase -i --autosquash "${mid}~1"</code></pre>
+    <p><code>sequence.editor=true</code>：todo 文件已由 autosquash 改好，<code>true</code> 原样接受、立刻退出（Git for Windows / Git Bash 自带 <code>true</code>）。这不是在改三区，只是跳过交互编辑器。</p>
+    <p>有编辑器时，等价经典做法是 <code>git rebase -i HEAD~3</code>，把 B 那行改成 <code>edit</code>，停下后改文件、<code>commit --amend --no-edit</code>、<code>rebase --continue</code>（Pro Git §7.6）。无编辑器机器用上面的 fixup 路径。</p>
+
+    <h2>路 2 · 撤销：--onto 跳过 B</h2>
+    <p>官方手册把这叫做「用 rebase 去掉一段提交」：把 B <em>之后</em>的提交，接到 B 的父提交上。</p>
+    <pre><code># 把 C 重放到 A 上，B 不再出现在这条线上
+git rebase --onto HEAD~2 HEAD~1</code></pre>
+    <p>读法：<code>--onto A</code>（新基底）<code>B</code>（不要的那次及其祖先当「已包含」）→ 只重放 C。</p>
+    <p>冲突时：改文件 → <code>git add</code> → <code>git rebase --continue</code>；放弃整次：<code>git rebase --abort</code>。</p>
+    <p class="cite">来源：<a href="https://git-scm.com/docs/git-rebase">git-rebase --onto</a>（Removing commits with rebase）。</p>
+
+    <h2>不要用的捷径</h2>
+    <ul>
+      <li><strong>在 C 上再 commit 一次「修 B」但不 fold</strong>：能跑，但审查时中间仍是错的 B，bisect/回滚会踩到。未推送时更值得 fold 进 B。</li>
+      <li><strong>soft reset 掉全部再重做三条</strong>：能用，但你要亲手复原 A 和 C 的边界，容易把三个意图揉回去（第 8 课是「全压成一条」，不是这个场景）。</li>
+      <li><strong>revert B</strong>：追加第四次「反做 B」。适合已经推送、或不能改写时；未推送时多一次噪声。</li>
+    </ul>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：amend 只改 HEAD。现在 HEAD 是 C，动不到 B。"
+         data-bad="amend 改的是哪一次提交？">
+      <h3>Q1</h3>
+      <p class="prompt">A→B→C，HEAD 在 C。要把<strong>中间的 B</strong> 改掉，为什么不能 <code>git commit --amend</code>？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">amend 会自动删除后面两次提交</button>
+        <button type="button" class="option" data-i="1">amend 只会改写当前最新那次提交</button>
+        <button type="button" class="option" data-i="2">amend 只能在已经推送之后使用</button>
+        <button type="button" class="option" data-i="3">amend 必须配合 rebase onto 才行</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：fixup 进 B，三条历史还在，只是 B 变成 B′。"
+         data-bad="意图还在、只是内容要补，该 fold 进哪一次？">
+      <h3>Q2</h3>
+      <p class="prompt">未 push。B 的意图对，只是漏改了一个文件。你希望仍是三个提交。应选？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">commit --fixup 指向 B，再 autosquash</button>
+        <button type="button" class="option" data-i="1">rebase --onto 跳过 B，只重放提交 C</button>
+        <button type="button" class="option" data-i="2">reset --hard 到 A，然后重新 clone 仓库</button>
+        <button type="button" class="option" data-i="3">merge --no-ff 当前分支，造一个双亲</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：--onto A B 的效果就是跳过 B，把后面的提交接到 A。"
+         data-bad="官方 Removing commits 示例用的是哪条？">
+      <h3>Q3</h3>
+      <p class="prompt">未 push。B 整段都不该存在，A 和 C 还要。无编辑器时首选？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git commit --amend --no-edit 改掉 B</button>
+        <button type="button" class="option" data-i="1">git reset --soft HEAD 再立刻 push</button>
+        <button type="button" class="option" data-i="2">git rebase --onto HEAD~2 HEAD~1</button>
+        <button type="button" class="option" data-i="3">git switch -c 新分支并删除全部提交</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：已公开且可能被依赖时改写 B，改用 revert 追加反做。"
+         data-bad="金科玉律：别人可能已基于其上时怎么办？">
+      <h3>Q4</h3>
+      <p class="prompt">同样是中间提交有误，但这三个提交<strong>已经 push</strong>，同事可能基于 C 继续开发。应选？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git revert HEAD~1，留下一次反做提交</button>
+        <button type="button" class="option" data-i="1">force-push 前先 autosquash 进中间提交</button>
+        <button type="button" class="option" data-i="2">rebase --onto 跳过 B，再强推远程分支</button>
+        <button type="button" class="option" data-i="3">reset --hard 到 A，让同事自行重建 C</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History" target="_blank" rel="noopener">Pro Git §7.6 Rewriting History</a>
+      （Changing the Last Commit vs 更早的提交）
+      ·
+      <a href="https://git-scm.com/docs/git-commit" target="_blank" rel="noopener">git-commit --fixup</a>
+      ·
+      <a href="https://git-scm.com/docs/git-rebase" target="_blank" rel="noopener">git-rebase --onto / --autosquash</a>
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>可以贴 <code>git log --oneline -5</code>：指出哪次是「错的中间提交」，以及你要补还是要丢，我帮你写成可直接粘贴的命令。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0013-branch-commit-granularity.html">branch 和 commit 的粒度</a></div>
+      <div>相关：<a href="./0008-soft-reset-squash.html">soft reset 压提交</a> · <a href="./0006-rebase-vs-merge.html">rebase 金科玉律</a></div>
+      <div>速查：<a href="../reference/0014-fix-middle-commit.html">改中间提交速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

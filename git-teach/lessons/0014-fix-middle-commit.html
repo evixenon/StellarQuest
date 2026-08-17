@@ -18,7 +18,7 @@
     </header>
 
     <h2>技能目标</h2>
-    <p>面对「未同步的分支上已有 A→B→C，B 有误」，能先分清是「补充修改」还是「整段撤销」，再用<strong>不依赖编辑器</strong>的命令做完，并预判 C 会不会被重写成 C′。</p>
+    <p>面对「未同步的分支上已有 A→B→C，B 有误」，能先分清是「补充修改」还是「整段撤销」，并会用<strong>有编辑器</strong>（<code>rebase -i</code>）和<strong>无编辑器</strong>两套命令做完；同时预判 C 会变成 C′。</p>
 
     <h2>场景</h2>
     <pre><code>P ── A ── B ── C   ← HEAD（当前分支 tip）
@@ -36,17 +36,19 @@
     <h2>两条路，先选意图</h2>
     <table>
       <thead>
-        <tr><th>你想要的</th><th>结果形状</th><th>无编辑器做法</th></tr>
+        <tr><th>你想要的</th><th>结果</th><th>有编辑器</th><th>无编辑器</th></tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>补充修改</strong> B（内容错了，意图还在）</td>
+          <td><strong>补充</strong> B</td>
           <td>A → B′ → C′</td>
-          <td><code>commit --fixup</code> + <code>rebase --autosquash</code></td>
+          <td><code>rebase -i</code>，B 改成 <code>edit</code></td>
+          <td><code>--fixup</code> + <code>--autosquash</code></td>
         </tr>
         <tr>
-          <td><strong>撤销</strong> B（这次根本不该存在）</td>
+          <td><strong>丢掉</strong> B</td>
           <td>A → C′</td>
+          <td><code>rebase -i</code>，B 改成 <code>drop</code></td>
           <td><code>rebase --onto</code> 跳过 B</td>
         </tr>
       </tbody>
@@ -89,32 +91,57 @@
       <p class="figcap">图 1 · 中间提交动了，后面的提交必须重放。</p>
     </div>
 
-    <h2>路 1 · 补充修改：fixup 进 B</h2>
-    <p><a href="https://git-scm.com/docs/git-commit">git-commit --fixup</a> 先在 tip 上多一次「专门补 B」的提交；<a href="https://git-scm.com/docs/git-rebase">rebase --autosquash</a> 再把它折进 B，说明文字保持 B 原来的。</p>
+    <h2>路 1 · 补充修改 B</h2>
+    <p>意图还在，只是内容要补。两条路径终点相同：A → B′ → C′。</p>
+
+    <h3>有编辑器：<code>rebase -i</code> + <code>edit</code></h3>
+    <p><a href="https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History">Pro Git §7.6</a>：对「埋在中间」的提交，用交互 rebase 停在那一次，当场 amend。</p>
+    <pre><code>git rebase -i HEAD~3</code></pre>
+    <p>编辑器里列表是<strong>从上往下重放、最旧的在最上面</strong>（和 <code>git log</code> 相反）：</p>
+    <pre><code>pick  aaa1111  A 的说明
+edit  bbb2222  B 的说明    # 把 B 的 pick 改成 edit
+pick  ccc3333  C 的说明</code></pre>
+    <p>保存退出后 Git 停在 B：</p>
+    <pre><code># 改文件，只动「本该属于 B」的那些
+git add path/file
+git commit --amend --no-edit   # 内容并进 B，说明不动
+git rebase --continue          # 重放 C → C′</code></pre>
+    <p>中途想放弃：<code>git rebase --abort</code>。</p>
+
+    <h3>无编辑器：<code>--fixup</code> + <code>--autosquash</code></h3>
+    <p>先在 tip 上多一次「专门补 B」的提交，再让 rebase 自动把它折进 B（<a href="https://git-scm.com/docs/git-commit">git-commit --fixup</a>）。说明文字仍用 B 原来的。</p>
     <pre><code>git log --oneline -3          # 确认顺序：C、B、A
 MID=$(git rev-parse HEAD~1)   # 先记下 B；补提交后 HEAD~1 就不是 B 了
 
-# 改文件，只动「本该属于 B」的那些
 git add path/file
 git commit --fixup=$MID
 
-# 不打开 todo 编辑器：让 Git 按已经排好的 fixup 列表执行
+# todo 已由 autosquash 排好；true = 不打开编辑器
 git -c sequence.editor=true rebase -i --autosquash "$MID~1"</code></pre>
     <p>PowerShell：</p>
     <pre><code>$mid = git rev-parse HEAD~1
 git add path/file
 git commit --fixup=$mid
 git -c sequence.editor=true rebase -i --autosquash "${mid}~1"</code></pre>
-    <p><code>sequence.editor=true</code>：todo 文件已由 autosquash 改好，<code>true</code> 原样接受、立刻退出（Git for Windows / Git Bash 自带 <code>true</code>）。这不是在改三区，只是跳过交互编辑器。</p>
-    <p>有编辑器时，等价经典做法是 <code>git rebase -i HEAD~3</code>，把 B 那行改成 <code>edit</code>，停下后改文件、<code>commit --amend --no-edit</code>、<code>rebase --continue</code>（Pro Git §7.6）。无编辑器机器用上面的 fixup 路径。</p>
+    <p><code>sequence.editor=true</code>：autosquash 已经改好 todo，<code>true</code> 原样接受、立刻退出（Git for Windows / Git Bash 自带）。这不是在改三区，只是跳过交互编辑器。</p>
 
-    <h2>路 2 · 撤销：--onto 跳过 B</h2>
+    <h2>路 2 · 撤销 B</h2>
+    <p>这次根本不该存在。终点：A → C′。</p>
+
+    <h3>有编辑器：<code>rebase -i</code> + <code>drop</code></h3>
+    <pre><code>git rebase -i HEAD~3</code></pre>
+    <pre><code>pick  aaa1111  A 的说明
+drop  bbb2222  B 的说明    # 或直接删掉这一行
+pick  ccc3333  C 的说明</code></pre>
+    <p>保存后 Git 跳过 B，把 C 重放到 A 上。C 若依赖 B 里被删的内容，这里会冲突。</p>
+
+    <h3>无编辑器：<code>rebase --onto</code></h3>
     <p>官方手册把这叫做「用 rebase 去掉一段提交」：把 B <em>之后</em>的提交，接到 B 的父提交上。</p>
-    <pre><code># 把 C 重放到 A 上，B 不再出现在这条线上
-git rebase --onto HEAD~2 HEAD~1</code></pre>
-    <p>读法：<code>--onto A</code>（新基底）<code>B</code>（不要的那次及其祖先当「已包含」）→ 只重放 C。</p>
-    <p>冲突时：改文件 → <code>git add</code> → <code>git rebase --continue</code>；放弃整次：<code>git rebase --abort</code>。</p>
+    <pre><code>git rebase --onto HEAD~2 HEAD~1</code></pre>
+    <p>读法：<code>--onto A</code>（新基底）<code>B</code>（不要的那次当「已包含」）→ 只重放 C。</p>
     <p class="cite">来源：<a href="https://git-scm.com/docs/git-rebase">git-rebase --onto</a>（Removing commits with rebase）。</p>
+
+    <p>无论哪条路，冲突时：改文件 → <code>git add</code> → <code>git rebase --continue</code>；放弃：<code>git rebase --abort</code>。</p>
 
     <h2>不要用的捷径</h2>
     <ul>
@@ -140,28 +167,28 @@ git rebase --onto HEAD~2 HEAD~1</code></pre>
     </div>
 
     <div class="quiz" data-answer="0"
-         data-ok="对：fixup 进 B，三条历史还在，只是 B 变成 B′。"
-         data-bad="意图还在、只是内容要补，该 fold 进哪一次？">
+         data-ok="对：有编辑器用 rebase -i 把 B 标成 edit；无编辑器用 fixup + autosquash。"
+         data-bad="意图还在、只是内容要补：改 B，不要丢掉 B。">
       <h3>Q2</h3>
       <p class="prompt">未 push。B 的意图对，只是漏改了一个文件。你希望仍是三个提交。应选？</p>
       <div class="options">
-        <button type="button" class="option" data-i="0">commit --fixup 指向 B，再 autosquash</button>
-        <button type="button" class="option" data-i="1">rebase --onto 跳过 B，只重放提交 C</button>
-        <button type="button" class="option" data-i="2">reset --hard 到 A，然后重新 clone 仓库</button>
-        <button type="button" class="option" data-i="3">merge --no-ff 当前分支，造一个双亲</button>
+        <button type="button" class="option" data-i="0">rebase -i 把 B 标成 edit，或 fixup 再折进 B</button>
+        <button type="button" class="option" data-i="1">rebase --onto 跳过 B，只把提交 C 重放</button>
+        <button type="button" class="option" data-i="2">reset --hard 回到 A，然后重新 clone 仓库</button>
+        <button type="button" class="option" data-i="3">merge --no-ff 当前分支，造一个双亲节点</button>
       </div>
       <p class="feedback" hidden></p>
     </div>
 
     <div class="quiz" data-answer="2"
-         data-ok="对：--onto A B 的效果就是跳过 B，把后面的提交接到 A。"
-         data-bad="官方 Removing commits 示例用的是哪条？">
+         data-ok="对：有编辑器用 drop；无编辑器用 --onto。两条都是跳过 B。"
+         data-bad="要丢掉 B，不是 amend C。">
       <h3>Q3</h3>
-      <p class="prompt">未 push。B 整段都不该存在，A 和 C 还要。无编辑器时首选？</p>
+      <p class="prompt">未 push。B 整段都不该存在，A 和 C 还要。应选？</p>
       <div class="options">
         <button type="button" class="option" data-i="0">git commit --amend --no-edit 改掉 B</button>
         <button type="button" class="option" data-i="1">git reset --soft HEAD 再立刻 push</button>
-        <button type="button" class="option" data-i="2">git rebase --onto HEAD~2 HEAD~1</button>
+        <button type="button" class="option" data-i="2">rebase -i 把 B 标成 drop，或 --onto 跳过</button>
         <button type="button" class="option" data-i="3">git switch -c 新分支并删除全部提交</button>
       </div>
       <p class="feedback" hidden></p>

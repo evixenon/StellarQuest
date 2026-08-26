@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：stash</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Git reference · stash</p>
+      <h1>stash 临时停车</h1>
+      <p class="lede">把未完成的工作临时收起，稍后恢复；它不是长期提交或备份。</p>
+    </header>
+
+    <h2>常用命令</h2>
+    <pre><code>git stash push -m "说明"
+git stash push -u -m "包含未跟踪文件"
+git stash list
+git stash show --stat stash@{0}
+git stash apply stash@{0}
+git stash pop stash@{0}
+git stash drop stash@{0}
+git stash branch feature/recover stash@{0}</code></pre>
+
+    <h2>选项速记</h2>
+    <ul>
+      <li><code>-u</code> / <code>--include-untracked</code>：连未跟踪文件一起保存。</li>
+      <li><code>-a</code> / <code>--all</code>：连 ignored 文件一起保存，谨慎使用。</li>
+      <li><code>--keep-index</code>：保留当前 staged 内容在 index，只收起未暂存部分。</li>
+      <li><code>apply</code> 恢复但保留记录；<code>pop</code> 成功后删除记录。</li>
+    </ul>
+
+    <h2>安全检查</h2>
+    <ol>
+      <li>先用 <code>git status</code> 确认现场。</li>
+      <li>要保存新文件时加 <code>-u</code>。</li>
+      <li>不确定恢复结果时先用 <code>apply</code>，确认后再 <code>drop</code>。</li>
+      <li>冲突时解决文件并检查状态，不要随手 <code>reset --hard</code>。</li>
+    </ol>
+
+    <p class="cite"><a href="https://git-scm.com/docs/git-stash" target="_blank" rel="noopener">git-stash 官方手册</a> · <a href="../lessons/0016-stash.html">返回第 16 课</a></p>
+  </div>
+</body>
+</html>

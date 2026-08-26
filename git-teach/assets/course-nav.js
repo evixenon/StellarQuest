@@ -19,7 +19,9 @@
       { file: "0011-command-scenarios.html", title: "Lesson 0011 · Command scenarios" },
       { file: "0012-restore-checkout-reset.html", title: "Lesson 0012 · Restore, checkout, reset" },
       { file: "0013-branch-commit-granularity.html", title: "Lesson 0013 · Branch and commit granularity" },
-      { file: "0014-fix-middle-commit.html", title: "Lesson 0014 · Fix a middle commit" }
+      { file: "0014-fix-middle-commit.html", title: "Lesson 0014 · Fix a middle commit" },
+      { file: "0015-rebase-onto-upstream.html", title: "Lesson 0015 · Rebase onto upstream" },
+      { file: "0016-stash.html", title: "Lesson 0016 · Stash" }
     ]
   };
 

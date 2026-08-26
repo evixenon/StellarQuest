@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 15 课 · 同一分支上重放本地提交</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0015 · 真实协作</p>
+      <h1>同一分支上，别人先推了：把本地提交接到远端 tip</h1>
+      <p class="lede">你本地有两次未推送的 commit，同事已在同一分支推了两次。这不是「覆盖别人」，是把<strong>你的补丁重放</strong>到 <code>origin/该分支</code> 最新尖端上。</p>
+    </header>
+
+    <h2>技能目标</h2>
+    <p>看到「ahead 2, behind 2 / have diverged」时，能先 <code>fetch</code>，再把<strong>仅存在于本地</strong>的提交 rebase 到远程跟踪分支上，并用<strong>普通 push</strong>（不必 <code>--force</code>）推回去。</p>
+
+    <h2>场景</h2>
+    <pre><code>          L1 ── L2     ← 你的本地分支（还没 push）
+         /
+    共同祖先
+         \
+          R1 ── R2     ← origin/同一分支（别人已推）</code></pre>
+    <p><a href="https://git-scm.com/book/en/v2/Git-Branching-Remote-Branches">Pro Git §3.5</a>：<code>origin/feature</code> 是<strong>远程跟踪分支</strong>——上次通信时远端的书签。你不 <code>fetch</code>，它不会自己往前滑。</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 740 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="分叉后 rebase 到远端">
+        <text x="40" y="24" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#57534e">fetch 之后（尚未 rebase）</text>
+        <circle cx="80" cy="110" r="18" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="80" y="114" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10">基</text>
+        <path d="M96 98 Q140 50 180 50" fill="none" stroke="#57534e" stroke-width="2"/>
+        <path d="M96 122 Q140 170 180 170" fill="none" stroke="#57534e" stroke-width="2"/>
+        <circle cx="200" cy="50" r="16" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="200" y="54" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">R1</text>
+        <path d="M216 50 H246" stroke="#4338ca" stroke-width="2"/>
+        <circle cx="262" cy="50" r="16" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="262" y="54" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">R2</text>
+        <text x="262" y="80" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#3730a3">origin/…</text>
+        <circle cx="200" cy="170" r="16" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="200" y="174" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">L1</text>
+        <path d="M216 170 H246" stroke="#b45309" stroke-width="2"/>
+        <circle cx="262" cy="170" r="16" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="262" y="174" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">L2</text>
+        <text x="262" y="200" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#92400e">HEAD</text>
+
+        <path d="M330 110 H380" stroke="#0f766e" stroke-width="2.5" marker-end="url(#go)"/>
+        <text x="355" y="98" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="#0f766e">rebase</text>
+
+        <text x="410" y="24" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#0f766e">重放之后</text>
+        <circle cx="430" cy="110" r="16" fill="#e7e5e4" stroke="#44403c" stroke-width="2"/>
+        <text x="430" y="114" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">基</text>
+        <path d="M446 110 H476" stroke="#57534e" stroke-width="2"/>
+        <circle cx="492" cy="110" r="16" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="492" y="114" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">R1</text>
+        <path d="M508 110 H538" stroke="#57534e" stroke-width="2"/>
+        <circle cx="554" cy="110" r="16" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+        <text x="554" y="114" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">R2</text>
+        <path d="M570 110 H600" stroke="#57534e" stroke-width="2"/>
+        <circle cx="616" cy="110" r="16" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="616" y="114" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">L1′</text>
+        <path d="M632 110 H662" stroke="#57534e" stroke-width="2"/>
+        <circle cx="678" cy="110" r="16" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="678" y="114" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9">L2′</text>
+        <text x="620" y="150" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#57534e">别人的提交原样留下</text>
+        <text x="620" y="168" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#57534e">你的变成新哈希 L1′ L2′</text>
+        <defs>
+          <marker id="go" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0f766e"/></marker>
+        </defs>
+      </svg>
+      <p class="figcap">图 1 · 重放的是你本地独有的两次；远端那两次不当成「要改写的对象」。</p>
+    </div>
+
+    <div class="callout">
+      这不违反第 6 课金科玉律：你改写的是<strong>还没离开你仓库</strong>的 L1/L2。R1/R2 已经公开，rebase 把它们当新基底，而不是拿来重写。
+    </div>
+
+    <h2>先看清分叉（先 fetch）</h2>
+    <pre><code>git fetch origin
+git status
+# 典型：Your branch and 'origin/feature' have diverged,
+# and have 2 and 2 different commits each.
+
+git log --oneline --decorate --graph --all -8</code></pre>
+    <p><code>git branch -vv</code> 会显示 <code>ahead 2, behind 2</code>——但数字来自<strong>上次 fetch 的缓存</strong>（Pro Git §3.5）。先 fetch 再看才准。</p>
+
+    <h2>重放：两种等价写法</h2>
+    <p>都<strong>不需要</strong> <code>rebase -i</code> / 编辑器。冲突时才会停下来让你改文件。</p>
+
+    <h3>写法 A · 拆开（心智更清楚）</h3>
+    <pre><code>git fetch origin
+git rebase origin/feature      # 把当前分支独有提交接到远端 tip
+# 冲突：改文件 → git add → git rebase --continue
+# 放弃：git rebase --abort
+
+git push origin feature        # 普通 push：远端可以快进</code></pre>
+
+    <h3>写法 B · 一条 pull --rebase</h3>
+    <p><a href="https://git-scm.com/docs/git-pull">git-pull --rebase</a>：fetch 之后，把当前分支 rebase 到它的 upstream 上，而不是 merge。</p>
+    <pre><code>git pull --rebase
+git push</code></pre>
+    <p>前提：当前分支已跟踪 <code>origin/feature</code>（<code>git branch -vv</code> 能看到方括号里的上游）。没有跟踪时用写法 A，或先 <code>git branch -u origin/feature</code>。</p>
+
+    <h2>不要做的两件事</h2>
+    <ul>
+      <li><strong><code>git pull</code>（默认 merge）</strong>：会在功能分支上造一个双亲 merge commit。历史能通，但审查时多一个「为了追上同事」的合并节点。你要的是重放，不是捏合。</li>
+      <li><strong>立刻 <code>push --force</code></strong>：你的两次从未上过远端时，rebase 后远端可以快进，<strong>普通 push 即可</strong>。Force 会把同事的 R1/R2 从远端尖端踢掉——这才是危险操作。</li>
+    </ul>
+
+    <div class="callout warn">
+      若你那两次<strong>也已经 push 过</strong>，两边都是公开历史：rebase 之后必须 <code>git push --force-with-lease</code>，而且要先跟同事说一声。本课默认是「本地还没推」——和你描述的场景一致。
+    </div>
+
+    <h2>冲突时</h2>
+    <p>Git 按顺序重放 L1、再 L2。停在哪一次，就解哪一次（和第 6 课相同）：</p>
+    <pre><code>git status
+# 编辑，去掉冲突标记
+git add &lt;files&gt;
+git rebase --continue</code></pre>
+
+    <h2>检索练习</h2>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：fetch 只更新 origin/… 书签，不改你的工作区或本地分支 tip。"
+         data-bad="Pro Git：fetch 不修改工作区。">
+      <h3>Q1</h3>
+      <p class="prompt">同事已 push，你刚 <code>git fetch</code>。此时本地分支 tip 通常？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">自动滑到远端最新，本地提交被丢掉</button>
+        <button type="button" class="option" data-i="1">仍停在你的 L2，origin/分支书签前移</button>
+        <button type="button" class="option" data-i="2">立刻造一个双亲 merge commit 结束</button>
+        <button type="button" class="option" data-i="3">进入游离 HEAD，等待你再 switch</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：rebase 到 origin/该分支，把本地两次接到远端 tip。"
+         data-bad="你要的是重放，不是 merge，也不是强推覆盖。">
+      <h3>Q2</h3>
+      <p class="prompt">本地 2 次未 push，远端同分支多了 2 次。要把本地接到远端最新，应选？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git rebase origin/&lt;分支&gt;（或 pull --rebase）</button>
+        <button type="button" class="option" data-i="1">git merge --no-ff，强制造一个双亲节点</button>
+        <button type="button" class="option" data-i="2">git push --force，用本地历史覆盖远端</button>
+        <button type="button" class="option" data-i="3">git reset --hard origin/&lt;分支&gt; 丢掉本地</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：从未推送的提交 rebase 后，远端可以快进，普通 push。"
+         data-bad="谁的提交已经在远端上？需要 force 吗？">
+      <h3>Q3</h3>
+      <p class="prompt">rebase 成功后，你的两次从未上过远端。接下来推送应？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">必须 --force，否则 Git 会拒绝所有推送</button>
+        <button type="button" class="option" data-i="1">先删远程分支，再重新 push 全部历史</button>
+        <button type="button" class="option" data-i="2">普通 git push，让远端快进到 L2′</button>
+        <button type="button" class="option" data-i="3">只能 pull 不能 push，改动永远留在本地</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：默认 pull = fetch + merge，会多一个合并提交。"
+         data-bad="默认 pull 接到分叉历史时做什么？">
+      <h3>Q4</h3>
+      <p class="prompt">已经分叉时执行不带选项的 <code>git pull</code>，常见结果是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">fetch 后 merge，可能多一个 merge commit</button>
+        <button type="button" class="option" data-i="1">自动 rebase，本地提交接到远端 tip</button>
+        <button type="button" class="option" data-i="2">静默 force-push，远端历史被你覆盖</button>
+        <button type="button" class="option" data-i="3">只更新标签，不动任何提交或分支</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Remote-Branches" target="_blank" rel="noopener">Pro Git §3.5 Remote Branches</a>
+      （fetch、远程跟踪分支、ahead/behind）
+      ·
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing" target="_blank" rel="noopener">§3.6 Rebasing</a>
+      ·
+      <a href="https://git-scm.com/docs/git-pull" target="_blank" rel="noopener">git-pull --rebase</a>
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>把 <code>git status</code> 和 <code>git log --oneline --graph --decorate --all -12</code> 贴过来，我帮你确认该 rebase 还是已经必须 --force-with-lease。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0014-fix-middle-commit.html">改中间那次提交</a></div>
+      <div>相关：<a href="./0006-rebase-vs-merge.html">Rebase：重放提交</a> · <a href="./0005-merge-ff-vs-three-way.html">合并：快进与三方</a></div>
+      <div>速查：<a href="../reference/0015-rebase-onto-upstream.html">同一分支追上远端速查</a></div>
+      <div>下一课：<a href="./0016-stash.html">临时保存工作：stash</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

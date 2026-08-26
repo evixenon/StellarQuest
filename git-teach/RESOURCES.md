@@ -6,8 +6,10 @@
   官方推荐的权威免费教材。Use for: 任何概念的权威叙述；本课室默认引用源。
 - [Pro Git §2.2 Recording Changes to the Repository](https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository)
   工作区状态、`git add` / `git status` / 暂存语义。Use for: 三区模型与日常快照流程。
-- [Pro Git §3.2 Basic Branching and Merging](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)
-  快进、三方合并、冲突收尾。Use for: merge 决策与冲突最小环。
+- [Pro Git §3.5 Remote Branches](https://git-scm.com/book/en/v2/Git-Branching-Remote-Branches)
+  远程跟踪分支、fetch、ahead/behind。Use for: 同一分支上本地与远端分叉。
+- [git-pull `--rebase`](https://git-scm.com/docs/git-pull)
+  fetch 后 rebase 到 upstream，而不是 merge。Use for: 把未推送提交接到别人已推的 tip。
 - [Pro Git §3.6 Rebasing](https://git-scm.com/book/en/v2/Git-Branching-Rebasing)
   重放提交、线性历史、公开提交的危险。Use for: rebase vs merge 选型与金科玉律。
 - [Pro Git §7.6 Rewriting History](https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History)

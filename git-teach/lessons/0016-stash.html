@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 16 课 · stash 临时保存工作</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0016 · Daily collaboration</p>
+      <h1><code>stash</code>：临时保存现场，再去处理别的事</h1>
+      <p class="lede">当工作区还没准备好提交，却必须切分支、更新主线或处理紧急 bug，<code>stash</code> 把当前改动暂存到一组临时记录里，让工作目录先恢复干净。</p>
+    </header>
+
+    <h2>这课只解决一个工程问题</h2>
+    <p>不要把半成品硬 commit 成「WIP」，也不要为了切分支直接丢掉工作。先问：<strong>我需要把现场安全收起来，稍后在同一条线上继续吗？</strong>如果答案是，是 stash；如果这组改动已经形成一个可解释的工程意图，优先正常 commit。</p>
+
+    <div class="callout">
+      <strong>最短流程：</strong><code>git stash push -m "说明"</code> → 处理别的分支 → 回来后 <code>git stash pop</code>。
+    </div>
+
+    <h2>保存什么，默认不保存什么</h2>
+    <table>
+      <thead>
+        <tr><th>命令</th><th>保存内容</th><th>恢复方式</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>git stash push -m "message"</code></td>
+          <td>已跟踪文件的工作区修改；默认也会保存 staged 修改</td>
+          <td><code>git stash pop</code></td>
+        </tr>
+        <tr>
+          <td><code>git stash push -u -m "message"</code></td>
+          <td>上面内容 + 未跟踪文件（不含 ignored）</td>
+          <td><code>git stash pop</code></td>
+        </tr>
+        <tr>
+          <td><code>git stash push -a -m "message"</code></td>
+          <td>上面内容 + ignored 文件</td>
+          <td>谨慎使用；可能把构建产物也收进去</td>
+        </tr>
+        <tr>
+          <td><code>git stash push --keep-index</code></td>
+          <td>保存未暂存修改，保留当前 staged 内容在 index</td>
+          <td>适合先测试已暂存的那一组</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="cite">来源：<a href="https://git-scm.com/docs/git-stash" target="_blank" rel="noopener">git-stash 手册</a>。没有 <code>-u</code> 时，未跟踪文件通常不会进入 stash；这是最常见的「怎么没一起保存」原因。</p>
+
+    <h2>stash 不是提交，也不是长期仓库</h2>
+    <p>stash 是 Git 在当前仓库里维护的临时引用，通常可以用 <code>git stash list</code> 找到，但它不是团队共享的提交。它适合短暂停车，不适合长期保存一个功能，也不适合当作备份策略。</p>
+    <pre><code>git stash list
+git stash show --stat stash@{0}
+git stash show -p stash@{0}</code></pre>
+    <p>给 stash 写清楚说明，比默认的 <code>WIP on feature/…</code> 更容易在几小时后找回。</p>
+
+    <h2><code>apply</code> 和 <code>pop</code>：要不要自动删除？</h2>
+    <ul>
+      <li><code>git stash apply stash@{0}</code>：尝试恢复，<strong>保留</strong> stash 记录；适合先确认恢复结果。</li>
+      <li><code>git stash pop stash@{0}</code>：尝试恢复，成功后<strong>删除</strong>该 stash；有冲突时通常会保留记录，方便重试。</li>
+      <li><code>git stash drop stash@{0}</code>：明确删除一条记录；确认不再需要后再做。</li>
+    </ul>
+    <p>恢复可能冲突，尤其是你在另一个分支上已经修改了同一片代码。此时按普通冲突流程处理：改文件 → <code>git add</code> → 用 <code>git status</code> 确认；不要因为 stash 冲突就随手 <code>reset --hard</code>。</p>
+
+    <h2>更稳的恢复方式：从 stash 建分支</h2>
+    <p>如果 stash 里的改动已经长得像一个独立功能，却不确定应该恢复到哪条分支，可以让 Git 直接从创建 stash 时的基底开一条新分支：</p>
+    <pre><code>git stash branch feature/recover stash@{0}</code></pre>
+    <p>这会创建并切换到新分支，应用 stash；应用成功后通常会删除该 stash。它适合「我只记得这包改动属于一个新方向」的救援场景。</p>
+
+    <h2>场景练习</h2>
+    <p class="callout">先凭记忆作答，再看反馈。题目不练 checkout；重点是 stash 的保存范围、恢复选择和安全边界。</p>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：push 保存已跟踪改动；-m 让稍后检索更清楚。"
+         data-bad="先保存已跟踪改动，并给这包临时现场写说明。">
+      <h3>Q1 · 紧急切换前停车</h3>
+      <p class="prompt">你有一组未完成但已跟踪的编辑，必须暂时离开处理线上 bug。想保存现场并写一句说明。</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git commit -am "WIP"</button>
+        <button type="button" class="option" data-i="1">git stash push -m "搜索筛选半成品"</button>
+        <button type="button" class="option" data-i="2">git clean -fd</button>
+        <button type="button" class="option" data-i="3">git reset --hard HEAD</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：-u（--include-untracked）才会把未跟踪文件也收进来。"
+         data-bad="默认 stash 不收未跟踪文件；需要哪个选项？">
+      <h3>Q2 · 连新文件一起保存</h3>
+      <p class="prompt">除了已跟踪文件，你还新建了一个未跟踪的 <code>draft.md</code>，也希望一起临时保存。</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git stash push --keep-index</button>
+        <button type="button" class="option" data-i="1">git stash push --only-tracked</button>
+        <button type="button" class="option" data-i="2">git stash push -u -m "包含草稿"</button>
+        <button type="button" class="option" data-i="3">git stash drop -u</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：list 先看有哪些临时记录及其编号/说明。"
+         data-bad="恢复前先列出 stash，确认要拿哪一条。">
+      <h3>Q3 · 找回哪一包现场？</h3>
+      <p class="prompt">你有三条 stash，不记得哪条是今天的搜索筛选工作。第一步应运行？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git stash list</button>
+        <button type="button" class="option" data-i="1">git stash clear</button>
+        <button type="button" class="option" data-i="2">git stash drop stash@{0}</button>
+        <button type="button" class="option" data-i="3">git stash branch main</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="3"
+         data-ok="对：apply 恢复但保留记录；确认无误后再 drop。"
+         data-bad="想先试恢复、不想冒险删除原记录，应选 apply。">
+      <h3>Q4 · 先试恢复，不删除原记录</h3>
+      <p class="prompt">你不确定 stash 是否适合当前分支，想先恢复看看，成功后再决定是否清理记录。</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git stash pop</button>
+        <button type="button" class="option" data-i="1">git stash clear</button>
+        <button type="button" class="option" data-i="2">git stash drop stash@{0}</button>
+        <button type="button" class="option" data-i="3">git stash apply stash@{0}</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：branch 会从 stash 的基底开新分支并尝试恢复。"
+         data-bad="这包改动想成为新方向，哪个命令同时建分支并恢复？">
+      <h3>Q5 · 把临时现场变成新功能</h3>
+      <p class="prompt">你发现某条 stash 其实是一个新功能的起点，不想把它恢复到当前分支；希望从原基底开 <code>feature/recover</code> 并恢复。</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git stash pop feature/recover</button>
+        <button type="button" class="option" data-i="1">git stash branch feature/recover stash@{0}</button>
+        <button type="button" class="option" data-i="2">git branch feature/recover stash@{0}</button>
+        <button type="button" class="option" data-i="3">git switch feature/recover && git stash clear</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：stash 是临时停车，不应替代可解释、可审查的 commit。"
+         data-bad="如果改动已经形成清晰意图，长期保存应使用什么？">
+      <h3>Q6 · 何时不该 stash？</h3>
+      <p class="prompt">这组改动已经完成一个清晰功能，测试通过，准备交给 reviewer。此时更合适？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">正常 git add / git commit</button>
+        <button type="button" class="option" data-i="1">git stash push -u，永远不提交</button>
+        <button type="button" class="option" data-i="2">git stash clear，删除现场</button>
+        <button type="button" class="option" data-i="3">git clean -fd，清理仓库</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/docs/git-stash" target="_blank" rel="noopener">git-stash 官方手册</a>
+      ·
+      <a href="https://git-scm.com/book/en/v2/Git-Tools-Stashing-and-Cleaning" target="_blank" rel="noopener">Pro Git §7.3 Stashing and Cleaning</a>
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>下次遇到「工作做到一半必须切走」的真实状态，可以贴 <code>git status</code> 和 <code>git stash list</code>，一起判断该 stash、commit 还是另开分支。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0015-rebase-onto-upstream.html">同一分支上重放本地提交</a></div>
+      <div>速查：<a href="../reference/0016-stash.html">stash 速查</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

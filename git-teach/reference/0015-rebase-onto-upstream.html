@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：同一分支追上远端</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Reference</p>
+      <h1>本地未推送 × 远端已前进</h1>
+      <p class="lede">ahead N, behind M → rebase 你的提交，不要 force 覆盖别人。</p>
+    </header>
+
+    <pre><code>git fetch origin
+git status
+git rebase origin/&lt;branch&gt;
+# 或：git pull --rebase
+
+# 冲突
+git add &lt;files&gt;
+git rebase --continue
+# 放弃
+git rebase --abort
+
+# 你的提交从未 push 过：
+git push origin &lt;branch&gt;</code></pre>
+
+    <ul>
+      <li>改写的是<strong>本地未分享</strong>的提交；远端提交当新基底</li>
+      <li>默认 <code>pull</code> = fetch + merge，会多 merge commit</li>
+      <li>两边都已 push 过才考虑 <code>--force-with-lease</code></li>
+    </ul>
+
+    <p class="cite">
+      <a href="https://git-scm.com/book/en/v2/Git-Branching-Remote-Branches">Pro Git §3.5</a>
+      ·
+      <a href="https://git-scm.com/docs/git-pull">git-pull --rebase</a>
+    </p>
+
+    <div class="links">
+      <a href="../lessons/0015-rebase-onto-upstream.html">← 返回课程</a>
+    </div>
+  </div>
+</body>
+</html>

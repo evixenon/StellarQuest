@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 17 课 · reflog 找回误操作前的位置</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0017 · Recovery</p>
+      <h1><code>reflog</code>：找回误操作前的位置</h1>
+      <p class="lede">分支移动了、reset 过头了、刚才的提交看不见了，先别急着重做。<code>reflog</code> 记录本地引用曾经指向哪里，能帮你重新找到那次操作之前的 commit。</p>
+    </header>
+
+    <h2>这课只解决一个工程问题</h2>
+    <p>我刚刚执行了 reset、rebase、切换分支或删除分支，原来能看到的提交不见了。<strong>怎样先定位旧 commit，再用可回退的方式恢复？</strong></p>
+
+    <div class="callout">
+      <strong>最稳的第一步：</strong><code>git reflog</code> 找到旧位置，再执行 <code>git switch -c recover-work HEAD@{N}</code>。先建恢复分支，确认内容正确后再决定主分支怎么处理。
+    </div>
+
+    <h2><code>reflog</code> 记录的是什么？</h2>
+    <p>Git 的引用，例如 <code>HEAD</code>、<code>main</code> 和其他本地分支，移动时会留下本地操作日志。<code>git reflog</code> 默认查看 <code>HEAD</code> 的移动记录：</p>
+    <pre><code>git reflog
+
+# 也可以只看某条分支的记录
+git reflog show main</code></pre>
+    <p>输出中的 <code>HEAD@{0}</code> 是当前位置，<code>HEAD@{1}</code> 是前一次 HEAD 所在的位置。右侧的 <code>reset</code>、<code>rebase</code>、<code>checkout</code> 描述的是造成这次移动的操作。</p>
+
+    <pre><code>8a2f10c HEAD@{0}: reset: moving to HEAD~2
+bc91e44 HEAD@{1}: commit: add retry handling
+1d5a981 HEAD@{2}: commit: add request validation</code></pre>
+    <p>在这段记录里，<code>bc91e44</code> 仍然可以被直接引用；它没有因为当前分支不再指向它就立刻消失。</p>
+
+    <h2>先建恢复分支，再决定是否回退</h2>
+    <p>看到疑似正确的记录后，优先把它固定到一个新分支：</p>
+    <pre><code>git switch -c recover-work HEAD@{1}
+git log --oneline --decorate -n 10</code></pre>
+    <p>这一步不移动原分支。它只是新建一个名为 <code>recover-work</code> 的分支，指向 <code>HEAD@{1}</code> 对应的 commit。检查代码、测试和提交历史后，再决定要 cherry-pick、merge，还是让原分支回到这里。</p>
+
+    <h2>场景一：<code>reset --hard</code> 过头了</h2>
+    <p>假设你本想回退一个提交，却执行了：</p>
+    <pre><code>git reset --hard HEAD~2</code></pre>
+    <p>工作区和当前分支都会回到更早的位置，但 reflog 通常还保留着 reset 前的 HEAD。安全恢复流程是：</p>
+    <pre><code>git reflog
+git switch -c recover-before-reset HEAD@{1}
+# 检查 recover-before-reset 后，再决定如何处理原分支</code></pre>
+    <p>如果已经确认原分支就应该回到该 commit，才执行更直接的操作：</p>
+    <pre><code>git switch feature/login
+git reset --hard recover-before-reset</code></pre>
+    <p class="callout"><strong>注意：</strong><code>reset --hard</code> 会覆盖当前工作区和暂存区。恢复时先建分支，能把再次误操作的风险降到最低。</p>
+
+    <h2>场景二：误删了本地分支</h2>
+    <p>删除分支只是删除一个引用；分支末端的 commit 往往仍能从 reflog 找到。先搜索与那段工作相关的记录，再从 hash 或 reflog 位置建回分支：</p>
+    <pre><code>git reflog
+git switch -c feature/recovered bc91e44
+
+# 或者，若该记录就在 HEAD reflog 中
+git switch -c feature/recovered HEAD@{3}</code></pre>
+    <p>不要先用 <code>git gc</code> 或清理 reflog。reflog 是本地临时救援线索，日志会按 Git 的保留策略过期，也可能在仓库清理后不再可用。</p>
+
+    <h2>reflog 的边界</h2>
+    <table>
+      <thead>
+        <tr><th>问题</th><th>reflog 能否直接解决？</th><th>原因</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>刚刚把本地分支 reset 错了</td>
+          <td>通常可以</td>
+          <td>本地引用移动通常有记录</td>
+        </tr>
+        <tr>
+          <td>本地误删一条分支</td>
+          <td>通常可以</td>
+          <td>旧 commit 短时间内仍可从日志定位</td>
+        </tr>
+        <tr>
+          <td>寻找别人的远程误操作记录</td>
+          <td>不保证</td>
+          <td>reflog 是本地日志，不是团队共享历史</td>
+        </tr>
+        <tr>
+          <td>很久以前、已过期并被清理的无引用 commit</td>
+          <td>不保证</td>
+          <td>日志和不可达对象可能已经被过期或清理</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>因此，reflog 是误操作后的救援工具，不替代正常 commit、远程备份或团队协作中的受保护分支策略。</p>
+
+    <h2>场景练习</h2>
+    <p class="callout">每题先选风险最低的第一步。恢复时的优先级是：定位旧 commit → 固定到新分支 → 验证 → 再调整原分支。</p>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：reflog 显示 HEAD 曾经指向的位置和移动原因。"
+         data-bad="先找回旧位置，需要查看哪份本地引用操作日志？">
+      <h3>Q1 · reset 后提交不见了</h3>
+      <p class="prompt">你刚执行 <code>git reset --hard HEAD~2</code>，发现两个提交不见了。最合适的第一步是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git clean -fd</button>
+        <button type="button" class="option" data-i="1">git reflog</button>
+        <button type="button" class="option" data-i="2">git stash clear</button>
+        <button type="button" class="option" data-i="3">git commit --amend</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="2"
+         data-ok="对：先建立独立恢复分支，不移动当前分支。"
+         data-bad="先把旧 commit 固定住，哪条命令风险最低？">
+      <h3>Q2 · 安全固定旧 commit</h3>
+      <p class="prompt">你确认 <code>HEAD@{1}</code> 很可能是 reset 前的位置，但还没有检查内容。应执行？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git reset --hard HEAD@{1}</button>
+        <button type="button" class="option" data-i="1">git branch -D main</button>
+        <button type="button" class="option" data-i="2">git switch -c recover-work HEAD@{1}</button>
+        <button type="button" class="option" data-i="3">git reflog expire --expire=now --all</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="0"
+         data-ok="对：误删本地分支后，应先用 reflog 定位该分支末端的 commit。"
+         data-bad="分支名删除了，但提交可能仍在本地；先如何定位它？">
+      <h3>Q3 · 本地分支误删</h3>
+      <p class="prompt">你误删了一个未推送的本地分支。先做什么最有机会恢复？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">git reflog</button>
+        <button type="button" class="option" data-i="1">git push --force origin main</button>
+        <button type="button" class="option" data-i="2">git stash pop</button>
+        <button type="button" class="option" data-i="3">git reset --hard origin/main</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="3"
+         data-ok="对：reflog 默认是本地日志，不能把它当作远程团队历史。"
+         data-bad="reflog 的记录范围是什么？">
+      <h3>Q4 · 本地还是共享？</h3>
+      <p class="prompt">同事在自己的电脑上误操作了分支。你的 <code>git reflog</code> 能保证看到他的操作吗？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">能，因为所有 reflog 都同步到 origin</button>
+        <button type="button" class="option" data-i="1">能，只要执行 git fetch</button>
+        <button type="button" class="option" data-i="2">能，只要你们在同一仓库目录</button>
+        <button type="button" class="option" data-i="3">不能保证；reflog 是本地引用日志</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <div class="quiz" data-answer="1"
+         data-ok="对：先恢复分支并验证，最后才考虑让原分支移动。"
+         data-bad="恢复流程应先保护证据，再做可能覆盖工作区的操作。">
+      <h3>Q5 · 恢复顺序</h3>
+      <p class="prompt">下面哪种顺序最稳妥？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">reset --hard → gc → 查看 reflog</button>
+        <button type="button" class="option" data-i="1">reflog → switch -c 恢复分支 → 验证 → 必要时调整原分支</button>
+        <button type="button" class="option" data-i="2">stash clear → reset --hard → reflog</button>
+        <button type="button" class="option" data-i="3">删除所有分支 → 从 origin 重新克隆</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </div>
+
+    <h2>推荐精读（主源）</h2>
+    <p class="cite">
+      <a href="https://git-scm.com/docs/git-reflog" target="_blank" rel="noopener">git-reflog 官方手册</a>
+      ·
+      <a href="https://git-scm.com/docs/git-reset" target="_blank" rel="noopener">git-reset 官方手册</a>
+    </p>
+
+    <div class="ask-teacher">
+      <strong>有疑问就问我。</strong>遇到真实的误操作时，贴出已脱敏的 <code>git status</code>、<code>git log --oneline --decorate -n 10</code> 和 <code>git reflog -n 10</code>，可以一起判断该从哪一条记录恢复。
+    </div>
+
+    <div class="links">
+      <div>上一课：<a href="./0016-stash.html">临时保存工作：stash</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

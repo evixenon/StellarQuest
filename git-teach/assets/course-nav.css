@@ -98,6 +98,20 @@
   font-weight: 600;
 }
 
+.course-footer {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+
+.course-footer .course-nav { margin-bottom: 0; }
+
+.course-footer__next {
+  margin: 0 0 0.85rem;
+  font-family: var(--sans);
+  font-weight: 600;
+}
+
 @media print {
   .course-nav {
     break-inside: avoid;

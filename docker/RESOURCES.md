@@ -12,6 +12,8 @@
   官方在运行中容器内执行命令的说明。Use for: 进入 shell 或运行一次性排查命令。
 - [Docker Get Started](https://docs.docker.com/get-started/)
   Docker 官方入门路径。Use for: 后续补足镜像、网络、卷和 Compose 的系统知识。
+- [What is a container? | Docker Docs](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/)
+  Docker 对容器、镜像、隔离与可移植性的官方基础说明。Use for: 解释容器为什么存在，以及容器与镜像、虚拟机的边界。
 
 ## Wisdom (Communities)
 

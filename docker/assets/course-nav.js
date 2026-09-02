@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const course = { storageKey: "stellarquest:docker:course-nav", label: "课程列表", lessons: [{ file: "0001-find-your-container.html", title: "第 1 课 · 找到你的容器" }, { file: "0002-read-container-evidence.html", title: "第 2 课 · 读懂容器线索" }, { file: "0003-exec-with-confidence.html", title: "第 3 课 · 执行命令" }, { file: "0004-control-container-lifecycle.html", title: "第 4 课 · 认识容器生命周期" }] };
+  const course = { storageKey: "stellarquest:docker:course-nav", label: "课程列表", lessons: [{ file: "0001-find-your-container.html", title: "第 1 课 · 找到你的容器" }, { file: "0002-read-container-evidence.html", title: "第 2 课 · 读懂容器线索" }, { file: "0003-exec-with-confidence.html", title: "第 3 课 · 执行命令" }, { file: "0004-control-container-lifecycle.html", title: "第 4 课 · 认识容器生命周期" }, { file: "0005-why-containers.html", title: "第 5 课 · 为什么使用容器" }] };
   const host = document.querySelector(".wrap, article") || document.body;
   const current = decodeURIComponent(location.pathname).split(/[\\/]/).pop();
   const currentIndex = course.lessons.findIndex((lesson) => lesson.file === current);

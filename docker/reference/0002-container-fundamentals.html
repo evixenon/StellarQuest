@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>容器基础速查卡</title><link rel="stylesheet" href="../assets/lesson.css"></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Docker · Reference 0002</p><h1>镜像、容器与进程</h1><p class="lede">先分清对象，再使用命令。</p></header>
+<table><thead><tr><th>概念</th><th>最短定义</th><th>用什么观察</th></tr></thead><tbody><tr><td>镜像</td><td>用于创建容器的只读模板，包含运行所需的文件与默认配置。</td><td><code>docker image ls</code></td></tr><tr><td>容器</td><td>从镜像创建的可启动实例，有自己的状态、名称和可写层。</td><td><code>docker ps -a</code></td></tr><tr><td>运行中的容器</td><td>主机上受隔离约束的一组进程，不是一台完整虚拟机。</td><td><code>docker inspect NAME</code></td></tr><tr><td>虚拟机</td><td>通常含完整客体操作系统与自己的内核；它不是容器的同义词。</td><td>查看虚拟化平台</td></tr></tbody></table>
+<h2>关系</h2><pre><code>镜像  -- 创建 -->  容器  -- 启动 -->  运行中的进程
+模板                 实例                 当前状态</code></pre>
+<p>Docker Desktop 在非 Linux 主机上可能借助 Linux 虚拟机运行容器；这不改变容器本身是隔离进程环境、而非完整客体操作系统这一操作心智模型。</p>
+<p class="cite">主源：<a href="https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/" target="_blank" rel="noopener">What is a container? | Docker Docs</a>。</p><div class="links"><a href="../lessons/0005-why-containers.html">第 5 课：为什么使用容器</a> · <a href="0001-container-first-aid.html">容器操作速查卡</a></div></main></body></html>

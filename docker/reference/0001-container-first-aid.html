@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>容器观察速查卡</title><link rel="stylesheet" href="../assets/lesson.css"></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Docker · Reference 0001</p><h1>已有容器：先观察，再操作</h1><p class="lede">低风险的定位、状态与日志命令。</p></header>
+<table><thead><tr><th>目的</th><th>命令</th></tr></thead><tbody><tr><td>列出运行中容器</td><td><code>docker ps</code></td></tr><tr><td>也包含已停止容器</td><td><code>docker ps -a</code></td></tr><tr><td>看近期日志</td><td><code>docker logs --tail 100 NAME</code></td></tr><tr><td>持续观察日志</td><td><code>docker logs -f NAME</code></td></tr><tr><td>看精确配置/状态</td><td><code>docker inspect NAME</code></td></tr><tr><td>在运行中容器执行命令</td><td><code>docker exec -it NAME sh</code></td></tr></tbody></table>
+<p class="cite">优先用容器 <em>NAME</em>，避免误把短 ID 粘错。详情见 <a href="https://docs.docker.com/reference/cli/docker/container/">Docker 官方容器命令参考</a>。</p><div class="links"><a href="../lessons/0001-find-your-container.html">返回第 1 课</a></div></main></body></html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 16 课 · 函数格式</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0016 · Formatting</p><h1>函数签名先同行，超长再按参数换行</h1><p class="lede">今天只练函数声明与定义的基本布局。</p></header>
+<div class="rule-card"><strong>Style 16</strong><p>返回类型与函数名放在同一行；参数能放下时也保持同行。放不下时，在参数边界换行，并使用规则化的续行缩进。</p></div>
+<h2>为什么</h2><p>返回类型和函数名共同构成签名入口。固定布局让搜索结果、声明列表和 diff 都更容易扫描。</p>
+<p class="bad-label">违规案例</p><pre><code>Result
+Processor::Run(const Request&amp; request,
+  const Configuration&amp; configuration)
+{
+  return Process(request, configuration);
+}</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>把返回类型和函数名合并到签名首行，并按 Google 的长参数形式对齐第二个参数。</p><textarea spellcheck="false">Result
+Processor::Run(const Request&amp; request,
+  const Configuration&amp; configuration)
+{
+  return Process(request, configuration);
+}</textarea><ul class="checklist"><li>返回类型、函数名和放得下的第一个参数在同一行。</li><li>第二个参数与第一个参数的起始位置对齐。</li><li>左花括号紧跟右括号。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>Result Processor::Run(const Request&amp; request,
+                      const Configuration&amp; configuration) {
+  return Process(request, configuration);
+}</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Function_Declarations_and_Definitions">Google C++ Style Guide — Function Declarations and Definitions</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>长返回类型或 requires clause 会改变最佳布局；贴出签名，我可以按官方分支规则解释。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0015-two-space-indent.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

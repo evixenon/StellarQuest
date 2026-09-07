@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 13 课 · TODO 注释</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0013 · Comments</p><h1>让 TODO 可以追踪</h1><p class="lede">今天只练 TODO 的责任标识。</p></header>
+<div class="rule-card"><strong>Style 13</strong><p><code>TODO</code> 必须大写，并附上 bug ID、姓名、邮箱或其他能定位到最了解此问题的人或 issue 的标识。</p></div>
+<h2>为什么</h2><p>没有上下文归属的 TODO 很快变成永久噪音；可追踪标识让后来者知道去哪里了解约束和进度。</p>
+<p class="bad-label">违规案例</p><pre><code>// todo: make this faster.
+RebuildIndex();</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>假设跟踪 issue 是 <code>b/123456</code>。修正 TODO 的形式并保留简短动作。</p><textarea spellcheck="false">// todo: make this faster.
+RebuildIndex();</textarea><ul class="checklist"><li><code>TODO</code> 使用全大写。</li><li>包含可追踪的 <code>b/123456</code>。</li><li>说明未来要做什么，不写无归属愿望。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>// TODO(b/123456): Rebuild the index incrementally.
+RebuildIndex();</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#TODO_Comments">Google C++ Style Guide — TODO Comments</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>如果你的团队不用 Google bug ID，我可以帮你把 GitHub issue 或内部工单映射到同一规则。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0012-comment-the-why.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

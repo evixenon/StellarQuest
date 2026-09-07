@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 15 课 · 两空格缩进</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0015 · Formatting</p><h1>只用空格，每级缩进 2 格</h1><p class="lede">今天只练纵向结构：不用 tab，不用四空格层级。</p></header>
+<div class="rule-card"><strong>Style 15</strong><p>缩进只使用空格，每增加一个代码层级缩进 2 个空格；把编辑器的 Tab 键配置为插入空格。</p></div>
+<h2>为什么</h2><p>tab 宽度依赖环境，混用时同一文件会在不同编辑器中呈现不同结构。固定两空格让嵌套既紧凑又稳定。</p>
+<p class="bad-label">违规案例 · 每级 4 空格</p><pre><code>void Send() {
+    if (ready) {
+        Flush();
+    }
+}</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>把每一级改成 2 个空格。编辑器中不要插入 tab。</p><textarea spellcheck="false">void Send() {
+    if (ready) {
+        Flush();
+    }
+}</textarea><ul class="checklist"><li><code>if</code> 相对函数体缩进 2 格。</li><li><code>Flush()</code> 相对函数体缩进 4 格。</li><li>所有缩进字符都是空格。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>void Send() {
+  if (ready) {
+    Flush();
+  }
+}</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Spaces_vs._Tabs">Google C++ Style Guide — Spaces vs. Tabs</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>告诉我你的编辑器，我可以给出对应的“Tab 转空格”设置位置。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0014-line-length.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

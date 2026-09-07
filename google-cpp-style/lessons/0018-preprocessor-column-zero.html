@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 18 课 · 预处理从列首开始</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0018 · Formatting</p><h1>预处理指令的 # 从行首开始</h1><p class="lede">今天只练预处理指令的位置，即使它位于缩进代码内部。</p></header>
+<div class="rule-card"><strong>Style 18</strong><p>启动预处理指令的 <code>#</code> 永远放在一行的第一列；不要跟随周围 C++ 代码缩进。</p></div>
+<h2>为什么</h2><p>预处理发生在 C++ 语法分析之前。列首对齐能清楚地区分条件编译结构与运行时控制流。</p>
+<p class="bad-label">违规案例</p><pre><code>if (enabled) {
+  #if LOGGING_ENABLED
+  WriteLog();
+  #endif
+}</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>只移动两条预处理指令；运行时语句仍保持它自己的 C++ 缩进。</p><textarea spellcheck="false">if (enabled) {
+  #if LOGGING_ENABLED
+  WriteLog();
+  #endif
+}</textarea><ul class="checklist"><li><code>#if</code> 和 <code>#endif</code> 的井号都在第一列。</li><li><code>WriteLog()</code> 仍处在 if 代码块的两空格缩进。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>if (enabled) {
+#if LOGGING_ENABLED
+  WriteLog();
+#endif
+}</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Preprocessor_Directives">Google C++ Style Guide — Preprocessor Directives</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>多层 <code>#if</code> 可以在井号之后增加空格；需要时我可以画出两种层级。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0017-branch-braces.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

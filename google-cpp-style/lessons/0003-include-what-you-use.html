@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 3 课 · Include What You Use</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0003 · Header Files</p><h1>使用谁，就直接 include 谁</h1><p class="lede">今天只练 IWYU：不要依赖传递包含。</p></header>
+<div class="rule-card"><strong>Style 03</strong><p>文件引用外部定义的符号时，应直接包含正式提供该符号的头文件；不能因为另一个头暂时传递包含它就省略。</p></div>
+<h2>为什么</h2><p>传递依赖是隐形耦合。中间头一旦清理不再需要的 include，你的文件就会无关地失去编译能力。</p>
+<p class="bad-label">违规案例 · user.cc</p><pre><code>#include "project/profile.h"  // 当前碰巧包含 &lt;vector&gt;。
+
+std::vector&lt;Profile&gt; LoadUsers();</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>让 <code>user.cc</code> 明确声明自己对 <code>std::vector</code> 的依赖。</p><textarea spellcheck="false">#include "project/profile.h"
+
+std::vector&lt;Profile&gt; LoadUsers();</textarea><ul class="checklist"><li>保留提供 <code>Profile</code> 的项目头。</li><li>直接加入提供 <code>std::vector</code> 的标准头。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>#include &lt;vector&gt;
+
+#include "project/profile.h"
+
+std::vector&lt;Profile&gt; LoadUsers();</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Include_What_You_Use">Google C++ Style Guide — Include What You Use</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>如果你分不清某个符号来自哪个头，把符号和现有 include 列表发给我。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0002-include-guards.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

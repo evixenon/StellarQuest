@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 10 课 · 函数命名</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0010 · Naming</p><h1>普通函数使用 PascalCase</h1><p class="lede">今天只练函数名；accessor 和 mutator 可采用变量式 snake_case。</p></header>
+<div class="rule-card"><strong>Style 10</strong><p>普通函数以大写字母开头，每个单词首字母大写，例如 <code>OpenFileOrDie()</code>。简单访问器可以写成 <code>count()</code> 和 <code>set_count()</code>。</p></div>
+<h2>为什么</h2><p>函数与变量使用不同外形，调用表达式更容易扫读；访问器的例外则让属性式接口保持自然。</p>
+<p class="bad-label">违规案例</p><pre><code>void delete_url();
+void openFileOrDie();
+int Count() const;</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>前两个是普通操作，第三个是简单 accessor。只改函数名。</p><textarea spellcheck="false">void delete_url();
+void openFileOrDie();
+int Count() const;</textarea><ul class="checklist"><li>普通函数使用 PascalCase。</li><li>accessor 使用对应属性的 snake_case。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>void DeleteUrl();
+void OpenFileOrDie();
+int count() const;</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Function_Names">Google C++ Style Guide — Function Names</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>如果某个函数既像动作又像属性，把签名发给我，我们一起判断命名意图。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0009-constant-names.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 4 课 · Include 顺序</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0004 · Header Files</p><h1>按类别排列 include</h1><p class="lede">今天只练五组顺序：related header、C、C++、third-party、project。</p></header>
+<div class="rule-card"><strong>Style 04</strong><p>在 <code>client.cc</code> 中先放对应的 <code>client.h</code>，再依次放 C system、C++ standard library、其他库和本项目头；组间空一行。</p></div>
+<h2>为什么</h2><p>对应头置顶能更快暴露“不自包含”；稳定分组也让依赖扫描和重复 include 检查更容易。</p>
+<p class="bad-label">违规案例</p><pre><code>#include "acme/logging.h"
+#include &lt;vector&gt;
+#include "net/client.h"
+#include &lt;openssl/ssl.h&gt;
+#include &lt;stdint.h&gt;</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>这是 <code>net/client.cc</code> 的开头。只调整顺序和空行。</p><textarea spellcheck="false">#include "acme/logging.h"
+#include &lt;vector&gt;
+#include "net/client.h"
+#include &lt;openssl/ssl.h&gt;
+#include &lt;stdint.h&gt;</textarea><ul class="checklist"><li>related header 必须第一。</li><li>C 与 C++ 标准头分组。</li><li>third-party 在 project 头之前。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>#include "net/client.h"
+
+#include &lt;stdint.h&gt;
+
+#include &lt;vector&gt;
+
+#include &lt;openssl/ssl.h&gt;
+
+#include "acme/logging.h"</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Names_and_Order_of_Includes">Google C++ Style Guide — Names and Order of Includes</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴一组真实 include，我可以帮你判定每个头属于哪一组。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0003-include-what-you-use.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

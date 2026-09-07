@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 11 课 · 命名空间命名</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0011 · Naming</p><h1>命名空间使用 snake_case</h1><p class="lede">今天只练 namespace 的名字外形。</p></header>
+<div class="rule-card"><strong>Style 11</strong><p>命名空间名全部小写，单词之间使用下划线，例如 <code>web_search</code>。</p></div>
+<h2>为什么</h2><p>统一的小写外形能把命名空间与类型名区分开；限定名中的每一段角色会更清楚。</p>
+<p class="bad-label">违规案例</p><pre><code>namespace SearchAPI {
+class Client {};
+}  // namespace SearchAPI</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>只修改 namespace 名，并同步更新结束注释。</p><textarea spellcheck="false">namespace SearchAPI {
+class Client {};
+}  // namespace SearchAPI</textarea><ul class="checklist"><li>名字全部小写。</li><li>单词间用下划线。</li><li>结束注释与声明完全一致。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>namespace search_api {
+class Client {};
+}  // namespace search_api</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Namespace_Names">Google C++ Style Guide — Namespace Names</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>把项目名和模块路径告诉我，我可以帮你比较几个 namespace 候选名。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0010-function-names.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

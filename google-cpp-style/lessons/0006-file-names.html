@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 6 课 · 文件命名</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0006 · Naming</p><h1>文件名使用小写和标准扩展名</h1><p class="lede">今天只练文件命名：小写、清晰、源文件 <code>.cc</code>、头文件 <code>.h</code>。</p></header>
+<div class="rule-card"><strong>Style 06</strong><p>文件名全部小写，可用下划线或短横线；项目没有既定习惯时优先下划线。C++ source 用 <code>.cc</code>，header 用 <code>.h</code>。</p></div>
+<h2>为什么</h2><p>统一扩展名与大小写能避免跨平台文件系统差异，也让工具和读者从名字快速判断角色。</p>
+<p class="bad-label">违规案例</p><pre><code>HttpServerLogs.CPP
+HttpServerLogs.hpp</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>把这对文件改成 Google 风格；在编辑区写出两个新文件名。</p><textarea spellcheck="false">HttpServerLogs.CPP
+HttpServerLogs.hpp</textarea><ul class="checklist"><li>所有字母小写，单词间用下划线。</li><li>实现文件扩展名为 <code>.cc</code>。</li><li>头文件扩展名为 <code>.h</code>。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>http_server_logs.cc
+http_server_logs.h</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#File_Names">Google C++ Style Guide — File Names</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>你也可以给我一组现有文件名，我会指出哪些属于项目惯例、哪些是 Google 明确规则。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0005-no-using-directives.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

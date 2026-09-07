@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 9 课 · 常量命名</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0009 · Naming</p><h1>固定常量使用 kPascalCase</h1><p class="lede">今天只练程序生命周期内值不变的常量命名。</p></header>
+<div class="rule-card"><strong>Style 09</strong><p>值在程序运行期间固定的 <code>const</code> 或 <code>constexpr</code> 变量，用前缀 <code>k</code> 加 PascalCase，例如 <code>kDaysInAWeek</code>。</p></div>
+<h2>为什么</h2><p>前缀让固定常量在调用点可立即识别，也避免和普通变量、宏的命名混在一起。</p>
+<p class="bad-label">违规案例</p><pre><code>constexpr int MAX_RETRIES = 3;
+const int days_in_a_week = 7;</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>这两个值在整个程序运行期间固定。只修改标识符。</p><textarea spellcheck="false">constexpr int MAX_RETRIES = 3;
+const int days_in_a_week = 7;</textarea><ul class="checklist"><li>名字以小写 <code>k</code> 开头。</li><li>其余单词用 PascalCase 连接。</li><li>不要使用宏式全大写。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>constexpr int kMaxRetries = 3;
+const int kDaysInAWeek = 7;</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Constant_Names">Google C++ Style Guide — Constant Names</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>自动变量上的 const 有一个命名例外；给我一个例子，我会帮你判断是否必须用 k 前缀。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0008-variable-names.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 20 课 · 命名空间不缩进</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0020 · Formatting</p><h1>namespace 内容不增加缩进</h1><p class="lede">最后一课只练 namespace 的纵向布局。</p></header>
+<div class="rule-card"><strong>Style 20</strong><p>namespace 本身不引入额外缩进层级；其中的顶层声明仍从左边界开始，并在多行 namespace 结尾写命名注释。</p></div>
+<h2>为什么</h2><p>namespace 往往包住整个文件。若它增加缩进，所有实质代码都会永久向右移动，却没有增加局部控制流信息。</p>
+<p class="bad-label">违规案例</p><pre><code>namespace acme {
+
+  class Client {
+   public:
+    void Connect();
+  };
+
+}  // namespace acme</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>移除 namespace 带来的额外两格；保留 class 内部自己的缩进。</p><textarea spellcheck="false">namespace acme {
+
+  class Client {
+   public:
+    void Connect();
+  };
+
+}  // namespace acme</textarea><ul class="checklist"><li><code>class Client</code> 从第一列开始。</li><li>class 内的访问标签和成员保持相对缩进。</li><li>结束注释保留 namespace 名。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>namespace acme {
+
+class Client {
+ public:
+  void Connect();
+};
+
+}  // namespace acme</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Namespace_Formatting">Google C++ Style Guide — Namespace Formatting</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>完成后，把你最不确定的一课改写贴给我；我会据此选择复习或进入语言特性阶段。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0019-class-section-order.html">上一课</a> · <a href="../MISSION.md">学习任务</a></div></main><script src="../assets/exercise.js"></script></body></html>

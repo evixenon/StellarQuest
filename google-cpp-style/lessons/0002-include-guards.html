@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 2 课 · Include Guard</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0002 · Header Files</p><h1>用完整路径生成唯一的 include guard</h1><p class="lede">今天只练 guard 的命名：<code>&lt;PROJECT&gt;_&lt;PATH&gt;_&lt;FILE&gt;_H_</code>。</p></header>
+<div class="rule-card"><strong>Style 02</strong><p>所有头文件使用 <code>#define</code> guard；宏名基于项目中的完整路径，并以末尾下划线结束。</p></div>
+<h2>为什么</h2><p>只有文件名的 guard 很容易和另一目录下的同名头冲突。路径让标识符在大型代码库中保持唯一。</p>
+<p class="bad-label">违规案例 · acme/src/net/client.h</p><pre><code>#ifndef CLIENT_H
+#define CLIENT_H
+
+class Client {};
+
+#endif</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>根据路径 <code>acme/src/net/client.h</code> 修正 guard，并在结尾注释中重复同一宏名。</p><textarea spellcheck="false">#ifndef CLIENT_H
+#define CLIENT_H
+
+class Client {};
+
+#endif</textarea><ul class="checklist"><li>宏名包含项目、目录和文件名。</li><li>点和路径分隔符都转成下划线。</li><li><code>#endif</code> 注释与宏名完全一致。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>#ifndef ACME_SRC_NET_CLIENT_H_
+#define ACME_SRC_NET_CLIENT_H_
+
+class Client {};
+
+#endif  // ACME_SRC_NET_CLIENT_H_</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#The__define_Guard">Google C++ Style Guide — The #define Guard</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>给我一个真实头文件路径，我可以检查你生成的 guard 是否唯一。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0001-self-contained-headers.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

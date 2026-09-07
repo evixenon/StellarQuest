@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 12 课 · 注释解释 why</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0012 · Comments</p><h1>注释解释意图，不复述代码</h1><p class="lede">今天只练一条：为读者补充代码本身没有表达的 why。</p></header>
+<div class="rule-card"><strong>Style 12</strong><p>复杂、非显然或重要的实现应注释其原因；不要把一个懂 C++ 的读者一眼可见的动作再说一遍。</p></div>
+<h2>为什么</h2><p>复述动作的注释会制造维护负担，却没有增加信息。真正耐久的信息通常是业务约束、兼容原因或不变量。</p>
+<p class="bad-label">违规案例</p><pre><code>// Increment retry_count.
+++retry_count;</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>已知第三方服务会忽略第一次握手失败。改写注释，解释为什么增加计数；不要改变代码。</p><textarea spellcheck="false">// Increment retry_count.
+++retry_count;</textarea><ul class="checklist"><li>删除对语句字面动作的复述。</li><li>写出“第一次失败不应立刻终止”的外部约束。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>// The provider treats the first failed handshake as transient.
+++retry_count;</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Implementation_Comments">Google C++ Style Guide — Implementation Comments</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴出一条你拿不准是否“显然”的注释，我会从新贡献者视角帮你判断。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0011-namespace-names.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

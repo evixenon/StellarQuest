@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 7 课 · 类型命名</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0007 · Naming</p><h1>所有类型使用 PascalCase</h1><p class="lede">今天只练类型名：每个单词首字母大写，不使用下划线。</p></header>
+<div class="rule-card"><strong>Style 07</strong><p>class、struct、type alias、enum 和类型模板参数都采用同一种类型命名规则，例如 <code>UrlTable</code>、<code>UrlTableError</code>。</p></div>
+<h2>为什么</h2><p>一致的外形让读者无需跳到声明处，就能猜出某个标识符代表类型而不是变量或函数。</p>
+<p class="bad-label">违规案例</p><pre><code>class url_table {};
+using properties_map = std::map&lt;int, int&gt;;
+enum class url_error { kMissing };</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>只改三个类型名，使它们符合统一的类型命名方式。</p><textarea spellcheck="false">class url_table {};
+using properties_map = std::map&lt;int, int&gt;;
+enum class url_error { kMissing };</textarea><ul class="checklist"><li>每个类型名都以大写字母开头。</li><li>单词边界用大小写表达，不用下划线。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>class UrlTable {};
+using PropertiesMap = std::map&lt;int, int&gt;;
+enum class UrlError { kMissing };</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Type_Names">Google C++ Style Guide — Type Names</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>把一个模板声明贴过来，我可以帮你同时找出其中的类型名。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../lessons/0006-file-names.html">上一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

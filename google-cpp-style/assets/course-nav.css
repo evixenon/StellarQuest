@@ -1,0 +1,13 @@
+.course-nav { margin: 0 0 1.5rem; border: 1px solid var(--rule); background: var(--card); font: .9rem var(--sans); }
+.course-nav > summary { padding: .7rem .85rem; cursor: pointer; list-style: none; font-weight: 600; }
+.course-nav > summary::-webkit-details-marker { display: none; }
+.course-nav > summary::before { content: "+"; margin-right: .65rem; color: var(--accent); font-size: 1.15rem; }
+.course-nav[open] > summary::before { content: "−"; }
+.course-nav nav { padding: .45rem; border-top: 1px solid var(--rule); }
+.course-nav ol { max-height: 18rem; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.course-nav a { display: block; padding: .4rem .55rem; color: var(--muted); text-decoration: none; }
+.course-nav a:hover, .course-nav a[aria-current="page"] { color: var(--accent); background: var(--soft); }
+.course-nav__count { float: right; color: var(--muted); font-weight: 400; }
+.course-footer { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+.course-footer .course-nav { margin-bottom: 0; }
+.course-footer__next { margin: 0 0 .85rem; font-family: var(--sans); font-weight: 600; }

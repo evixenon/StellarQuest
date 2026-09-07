@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 1 课 · 自包含头文件</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0001 · Header Files</p><h1>让头文件可以独立成立</h1><p class="lede">今天只练一条：头文件必须直接包含它自身所需的依赖。</p></header>
+<div class="rule-card"><strong>Style 01</strong><p>每个头文件都应 self-contained：单独被包含时就能编译，不要求调用方预先包含别的头文件。</p></div>
+<h2>为什么</h2><p>如果 <code>widget.h</code> 使用 <code>std::string</code> 却没有包含声明它的头，能否编译会取决于调用方的 include 顺序。重构任意调用方都可能让它突然失败。</p>
+<p class="bad-label">违规案例</p><pre><code>#ifndef ACME_WIDGET_H_
+#define ACME_WIDGET_H_
+
+class Widget {
+ public:
+  std::string Name() const;
+};
+
+#endif  // ACME_WIDGET_H_</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>编辑下面的 <code>widget.h</code>，让它不依赖调用方“碰巧”先包含某个标准库头。</p><textarea spellcheck="false">#ifndef ACME_WIDGET_H_
+#define ACME_WIDGET_H_
+
+class Widget {
+ public:
+  std::string Name() const;
+};
+
+#endif  // ACME_WIDGET_H_</textarea><ul class="checklist"><li>找出本文件直接使用、却未声明的标准库类型。</li><li>把它的正式声明头直接加入本文件。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>#ifndef ACME_WIDGET_H_
+#define ACME_WIDGET_H_
+
+#include &lt;string&gt;
+
+class Widget {
+ public:
+  std::string Name() const;
+};
+
+#endif  // ACME_WIDGET_H_</code></pre></div></section>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Self_contained_Headers">Google C++ Style Guide — Self-contained Headers</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>把你的改写贴给我，我会只针对“是否自包含”给反馈；也可以问为什么 forward declaration 有时不够。</div><div class="links"><a href="../reference/0001-core-style-checklist.html">核心检查表</a> · <a href="../MISSION.md">学习任务</a> · <a href="../RESOURCES.md">资源台账</a></div></main><script src="../assets/exercise.js"></script></body></html>

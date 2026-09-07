@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 14 课 · 80 列上限</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0014 · Formatting</p><h1>把普通代码控制在 80 列内</h1><p class="lede">今天只练行宽：80 characters 是上限，不是填满目标。</p></header>
-<div class="rule-card"><strong>Style 14</strong><p>代码文本每行至多 80 个字符。不可合理拆分的 URL、命令或具语义换行的字符串等有明确例外。</p></div>
+<div class="rule-card"><strong>Style 14</strong><p>代码文本每行至多 80 个字符。不可合理拆分的 Uniform Resource Locator（URL，统一资源定位符）、命令或具语义换行的字符串等有明确例外。</p></div>
 <h2>为什么</h2><p>稳定行宽支持并排阅读、review diff 和多窗口工作；合理换行还能显出表达式结构。</p>
 <p class="bad-label">违规案例</p><pre><code>const Result result = ProcessCustomerTransaction(customer, transaction, configuration);</code></pre>
 <section class="exercise"><h2>轮到你改写</h2><p>不改语义，把这次函数调用换成容易扫描、且每行不超过 80 列的形式。</p><textarea spellcheck="false">const Result result = ProcessCustomerTransaction(customer, transaction, configuration);</textarea><ul class="checklist"><li>在语法边界而不是单词中间换行。</li><li>后续参数形成清晰的视觉分组。</li><li>没有为了凑行宽而缩短有意义的名字。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>const Result result =

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 4 课 · shared_ptr 不一定是 owner</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script><script src="../assets/theme-toggle.js"></script></head>
+<body><div class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0004 · Ownership aliases</p><h1><code>shared_ptr</code> 不一定拥有对象</h1><p class="lede">判断所有权要看控制块与 deleter；只看类型名，会把借用误认成共享所有权。</p></header>
+<h2>技能目标</h2><p>能区分真正拥有资源的 <code>shared_ptr</code>、浅拷贝描述符和用空 deleter 包装的 borrower。</p>
+<h2>真正的 owner</h2>
+<pre><code>auto owner = std::shared_ptr&lt;Tensor&gt;(
+  new Tensor{},
+  [](Tensor* tensor) {
+    free_mem(&tensor-&gt;sysMem[0]);
+    delete tensor;
+  });
+
+Tensor descriptor_copy = *owner;
+</code></pre>
+<p><code>owner</code> 的控制块最终执行自定义 deleter，因此它拥有 <code>Tensor</code> 和底层资源。<code>descriptor_copy</code> 只是复制了句柄，没有加入该控制块。</p>
+<pre><code>owner ──控制块/deleter──→ Tensor ─→ buffer
+                                  ↑
+descriptor_copy ──浅拷贝句柄───────┘
+</code></pre>
+<p>如果通过 <code>descriptor_copy</code> 先释放 buffer，之后继续通过 <code>owner</code> 访问会 use-after-free；<code>owner</code> 销毁时 deleter 再释放一次，会 double-free。</p>
+<h2>空 deleter 只是借用包装</h2>
+<pre><code>std::vector&lt;Tensor&gt; descriptors(1);
+
+auto view = std::shared_ptr&lt;Tensor&gt;(
+  &descriptors[0],
+  [](const Tensor*) {});
+</code></pre>
+<p>这会创建一个新的控制块，但 deleter 什么都不做。它只保证控制块活着，不保证 <code>descriptors[0]</code> 活着。</p>
+<pre><code>descriptors.clear();
+
+view != nullptr;        // 可能仍为 true
+view-&gt;sysMem[0];        // use-after-free
+</code></pre>
+<p><strong>非空指针不等于有效对象。</strong>同理，vector 扩容可能搬迁元素；<code>view.get()</code> 仍保存旧地址。</p>
+<h2>可泛化的三个判断</h2><ol><li><strong>控制块从哪里来？</strong> 从已有 owner 复制，还是从裸指针新建？</li><li><strong>deleter 做什么？</strong> 真正销毁对象/资源，还是空操作？</li><li><strong>地址是否稳定？</strong> 指向 vector 元素、栈对象或可移动容器时，谁保证其生命周期？</li></ol>
+<aside class="callout"><strong>关键区别：</strong>复制一个已有 <code>shared_ptr</code> 才共享同一控制块；用同一个裸指针重新构造另一个 <code>shared_ptr</code>，会得到无关的控制块。</aside>
+<h2>练习：预测两种错误</h2><div class="exercise"><pre><code>auto owner = allocate_tensor();
+Tensor borrowed = *owner;
+free_mem(&borrowed.sysMem[0]);
+owner.reset();
+</code></pre><p>指出第一处释放后继续访问 <code>owner</code> 的错误类型，以及 <code>reset()</code> 触发 deleter 后的错误类型。</p><pre><code>auto view = std::shared_ptr&lt;Tensor&gt;(
+  &descriptors[0], [](const Tensor*) {});
+descriptors.resize(1000);
+</code></pre><p>解释为什么 <code>view.use_count() == 1</code> 也不能证明 <code>view.get()</code> 有效。</p></div>
+<h2>更清晰的表达</h2><p>如果接口允许，borrower 优先用引用、裸指针、<code>std::span</code> 或明确命名的 view 类型表达。不要只为适配接口而让借用穿上 <code>shared_ptr</code> 的所有权外衣。</p>
+<p>主阅读：<a href="https://en.cppreference.com/w/cpp/memory/shared_ptr">cppreference: std::shared_ptr</a>。对控制块是否共享有疑问时，向教师提交“构造语句”而不只是变量类型。</p>
+<aside class="callout">速查：<a href="../reference/resource-lifetime-audit.html">资源生命周期审计表</a></aside></div></body></html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 3 课 · 调用链资源账本</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script><script src="../assets/theme-toggle.js"></script></head>
+<body><div class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0003 · Resource ledger</p><h1>沿调用链建立资源账本</h1><p class="lede">不要在单个函数里猜生命周期；把每种资源从 acquire 一直追到最后使用和 release。</p></header>
+<h2>技能目标</h2><p>面对跨多层函数的代码，能把名字相似但生命周期不同的对象拆成独立账目。</p>
+<h2>先画调用链，再列资源</h2>
+<pre><code>Run()
+→ AllocateJobSlot()
+→ PrepareBuffers()
+→ SubmitAsync()
+→ WaitDone()
+→ ReadResult()
+→ ReleaseBuffers()
+→ ReleaseJobSlot()
+</code></pre>
+<p>调用链只是地图。真正的账本按<strong>资源种类</strong>记录：</p>
+<table><thead><tr><th>资源</th><th>创建</th><th>owner</th><th>最后使用</th><th>释放</th></tr></thead><tbody><tr><td>C++ 任务对象</td><td><code>make_shared</code></td><td><code>shared_ptr</code></td><td>整条流程结束</td><td>最后 owner 销毁</td></tr><tr><td>任务槽位 ID</td><td>任务池分配</td><td>任务池</td><td>调度结束</td><td>归还槽位</td></tr><tr><td>SDK task handle</td><td>异步提交</td><td>任务对象</td><td>等待完成</td><td>SDK release</td></tr><tr><td>input/output buffer</td><td>内存 API</td><td>任务对象</td><td>读取结果结束</td><td>内存 API</td></tr></tbody></table>
+<h2>名字相近，不是同一资源</h2>
+<pre><code>release_sdk_task(task_handle); // 释放 SDK 任务句柄
+release_buffers();             // 释放输入输出内存
+release_job_slot(task_id);     // 把本地任务槽位还给池
+</code></pre>
+<p>三者不能互相替代。遗漏最后一项时，buffer 可以完全没有泄漏，但任务池仍会逐渐耗尽；遗漏第一项时，本地槽位归还也不会替 SDK 清理句柄。</p>
+<h2>owner 与 borrower 要写到具体对象</h2>
+<pre><code>auto* output_ptr = output_descriptors.data();
+submit_async(&task_handle, output_ptr, input_descriptors.data());
+</code></pre>
+<ul><li><code>output_descriptors</code> 拥有 vector 元素。</li><li><code>output_ptr</code> 是临时 borrower。</li><li>SDK task 在执行期间借用描述符及其底层 buffer。</li><li>任务结束前，vector 不能被清理或扩容，buffer 不能释放。</li></ul>
+<p><strong>通用结论：</strong>释放点由“最后一个使用者何时结束”决定，不由“哪个函数看起来快结束了”决定。</p>
+<h2>账本模板</h2>
+<pre><code>资源：
+acquire：
+初始句柄存放处：
+长期 owner：
+borrower：
+最后一次使用：
+正常 release：
+失败路径 release：
+释放后如何使旧句柄失效：</code></pre>
+<h2>练习：分清三种任务</h2><div class="exercise"><p>分别说明下面三项释放什么，并判断遗漏哪一项会导致“任务槽位不归还”：</p><pre><code>release_sdk_task(task_handle);
+job.release_buffers();
+release_job_slot(task_id);
+</code></pre><p>再为 <code>output_ptr</code> 填一行：它是否拥有 vector、描述符或底层 buffer？</p></div>
+<h2>审计顺序</h2><ol><li>枚举资源，不按变量名合并。</li><li>为每项资源定位 acquire。</li><li>找所有 borrower 与最后使用点。</li><li>检查正常路径和每个提前返回路径。</li><li>确认每项资源恰好 release 一次。</li></ol>
+<p>主阅读：<a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Rr-summary">C++ Core Guidelines Resource management summary</a>。若某条调用链仍有不确定项，把账本中空白的那一格交给教师，而不是凭变量名猜。</p>
+<aside class="callout">速查：<a href="../reference/resource-lifetime-audit.html">资源生命周期审计表</a></aside></div></body></html>

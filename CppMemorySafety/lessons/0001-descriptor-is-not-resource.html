@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 1 课 · 描述符不是资源</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script><script src="../assets/theme-toggle.js"></script></head>
+<body><div class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0001 · Resource layers</p><h1>描述符不是资源</h1><p class="lede">先把“保存地址的对象”和“地址指向的资源”分开，才不会用错释放方式。</p></header>
+<h2>技能目标</h2><p>看到一个 C 风格句柄结构体时，能立即列出：对象本身、描述符存储、底层资源，各自由谁创建和销毁。</p>
+<h2>同一段代码里有三层东西</h2>
+<pre><code>struct Tensor { SysMem sysMem[1]; };
+
+Tensor input{};                     // 栈上的描述符对象
+allocate_mem(&input.sysMem[0], n);  // SDK 分配的底层资源
+</code></pre>
+<table><thead><tr><th>层次</th><th>例子</th><th>结束方式</th></tr></thead><tbody><tr><td>C++ 对象</td><td><code>input</code></td><td>离开作用域</td></tr><tr><td>描述符数组</td><td><code>new Tensor[count]</code></td><td><code>delete[]</code></td></tr><tr><td>底层资源</td><td><code>sysMem[0]</code> 指向的内存</td><td>配对的 <code>free_mem()</code></td></tr></tbody></table>
+<p><strong>通用结论：</strong>销毁一个记录资源地址的对象，不会自动释放地址所指向的资源；除非该类型明确实现了 RAII。</p>
+<h2>数组案例</h2>
+<pre><code>Tensor* output = new Tensor[2]{};
+allocate_mem(&output[0].sysMem[0], 1024);
+allocate_mem(&output[1].sysMem[0], 1024);
+
+delete[] output; // 只销毁两个 Tensor 描述符
+</code></pre>
+<p><code>delete[]</code> 后，描述符地址已经失效；两块 SDK 内存却仍未归还。此时再通过 <code>output[0]</code> 调用释放函数是 use-after-free：释放资源所需的唯一记录也丢了。</p>
+<aside class="callout"><strong>审计口诀：</strong>先问“这是什么资源”，再问“哪个 API 创建它”，最后找严格配对的销毁动作。不要只看变量名里有没有 <code>ptr</code>。</aside>
+<h2>练习：画两层图</h2><div class="exercise"><p>为下面代码画出“描述符 → 底层资源”的关系，并回答 <code>clear()</code> 后哪一层消失：</p><pre><code>std::vector&lt;Tensor&gt; tensors(2);
+allocate_mem(&tensors[0].sysMem[0], 1024);
+tensors.clear();
+</code></pre><p>再写出正确清理顺序。答案应先释放每个底层资源，再清理描述符容器。</p></div>
+<h2>迁移到其他 API</h2><p>文件描述符、数据库句柄、GPU buffer、socket、线程句柄都适用同一模型：整数或结构体通常只是描述符；资源是否自动释放，取决于包裹它的类型是否真的拥有并执行释放动作。</p>
+<p>主阅读：<a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Rr-raii">C++ Core Guidelines R.1 — RAII</a>。对本课任一“对象是否会顺带释放资源”的疑问，直接向教师追问该类型的析构语义。</p>
+<aside class="callout">速查：<a href="../reference/resource-lifetime-audit.html">资源生命周期审计表</a></aside></div></body></html>

@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>资源生命周期审计表</title><link rel="stylesheet" href="../assets/lesson.css"></head>
+<body><div class="wrap"><header class="lesson-head"><p class="eyebrow">Reference · Printable</p><h1>资源生命周期审计表</h1><p class="lede">用一页表格审计 C++ 与 C 风格 API 的所有权、别名和释放顺序。</p></header>
+<h2>一、先分层</h2><table><thead><tr><th>层次</th><th>常见形态</th><th>常见销毁</th></tr></thead><tbody><tr><td>C++ 对象</td><td>栈对象、vector 元素</td><td>作用域、<code>clear()</code></td></tr><tr><td>描述符存储</td><td><code>new T[n]</code></td><td><code>delete[]</code></td></tr><tr><td>底层资源</td><td>内存、handle、fd、socket</td><td>配对 C API</td></tr><tr><td>异步任务</td><td>task handle</td><td>wait/cancel 后 release</td></tr></tbody></table>
+<h2>二、每项资源填一行</h2><table><thead><tr><th>资源</th><th>acquire</th><th>owner</th><th>borrower</th><th>最后使用</th><th>release</th></tr></thead><tbody><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
+<h2>三、浅拷贝检查</h2><ul><li>复制的是资源，还是资源地址？</li><li>复制后哪一份是唯一清理入口？</li><li>其他副本何时失效？</li><li>清零一个副本，是否会同步清零其他副本？通常不会。</li></ul>
+<h2>四、shared_ptr 检查</h2><ul><li>是否从已有 <code>shared_ptr</code> 复制同一控制块？</li><li>还是从裸指针创建了新控制块？</li><li>deleter 是否真正释放对象与底层资源？</li><li>指向 vector 元素时，扩容和 <code>clear()</code> 是否会使地址失效？</li></ul>
+<h2>五、完成条件</h2><p>每个成功 acquire 在所有控制流上恰好对应一次 release；release 晚于最后一次使用；释放之后没有仍被当作有效对象的别名。</p>
+<p><a href="../lessons/0001-descriptor-is-not-resource.html">返回第 1 课</a></p></div></body></html>

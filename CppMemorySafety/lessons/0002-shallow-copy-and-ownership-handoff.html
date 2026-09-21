@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 2 课 · 浅拷贝与清理责任交接</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script><script src="../assets/theme-toggle.js"></script></head>
+<body><div class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0002 · Shallow copies</p><h1>浅拷贝不会自动转移所有权</h1><p class="lede">复制句柄只增加了一个地址记录；清理责任是否交接，是代码约定，不是语言保证。</p></header>
+<h2>技能目标</h2><p>能区分“描述符复制”“资源复制”“语言层面的 move”和“人工约定的清理责任交接”。</p>
+<h2>两个描述符，一块资源</h2>
+<pre><code>Tensor local{};
+allocate_mem(&local.sysMem[0], 4096);
+
+std::vector&lt;Tensor&gt; stored(1);
+stored[0] = local; // 普通成员复制
+</code></pre>
+<pre><code>local.sysMem[0] ───┐
+                    ├──→ 同一块底层内存
+stored[0].sysMem[0] ┘
+</code></pre>
+<p>这里没有复制底层内存，也没有发生 <code>std::move</code> 意义上的所有权转移。只是两个描述符包含相同句柄。</p>
+<h2>“可以删除临时数组吗？”</h2>
+<pre><code>for (int i = 0; i &lt; count; ++i) {
+  stored[i] = output[i];
+}
+delete[] output;
+output = nullptr;
+</code></pre>
+<p><strong>可以，前提是描述符析构不会自动释放底层资源。</strong>删除临时数组只销毁旧的地址记录；<code>stored</code> 里仍有有效副本。以后必须只通过约定的新 owner 释放一次：</p>
+<pre><code>for (auto&amp; tensor : stored) {
+  free_mem(&tensor.sysMem[0]);
+  tensor.sysMem[0] = {};
+}
+</code></pre>
+<h2>真正需要审查的四件事</h2><ol><li>复制后，哪一份描述符被指定为唯一清理入口？</li><li>旧描述符何时失效，之后是否还有代码读取它？</li><li>两个路径是否都可能调用底层 release，造成 double-free？</li><li>描述符类型是否有析构行为；若有，浅拷贝本身是否安全？</li></ol>
+<aside class="callout"><strong>泛化原则：</strong>地址可复制，所有权不随地址自动复制。清理责任必须能在代码中指向唯一入口。</aside>
+<h2>练习：判断交接是否完整</h2><div class="exercise"><pre><code>Tensor* temp = new Tensor[1]{};
+allocate_mem(&temp[0].sysMem[0], 1024);
+stored[0] = temp[0];
+delete[] temp;
+</code></pre><p>写出删除后的三项状态：<code>temp</code>、<code>stored[0]</code>、底层资源。再说明哪个对象负责最终调用 <code>free_mem()</code>。</p></div>
+<h2>何时不能这样做</h2><p>如果 <code>Tensor</code> 是 RAII 类型，析构会释放 <code>sysMem</code>，那么普通浅拷贝和删除临时数组都可能导致悬空或重复释放。先查类型定义，不能从“看起来像 C struct”猜。</p>
+<p>主阅读：<a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines.html#Rr-ptr">C++ Core Guidelines R.3 — raw pointer is non-owning</a>。不确定某次复制是资源复制还是句柄复制时，向教师提交类型定义与复制点。</p>
+<aside class="callout">速查：<a href="../reference/resource-lifetime-audit.html">资源生命周期审计表</a></aside></div></body></html>

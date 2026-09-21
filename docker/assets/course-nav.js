@@ -1,3 +1,22 @@
+(function loadSharedTheme() {
+  var source = document.currentScript;
+  if (!source) return;
+  var shared = new URL("../../assets/", source.src);
+  if (!document.querySelector("link[data-stellarquest-theme]")) {
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = new URL("theme-toggle.css", shared).href;
+    link.setAttribute("data-stellarquest-theme", "");
+    document.head.appendChild(link);
+  }
+  if (!document.getElementById("stellarquest-theme-script")) {
+    var script = document.createElement("script");
+    script.id = "stellarquest-theme-script";
+    script.src = new URL("theme.js", shared).href;
+    document.head.appendChild(script);
+  }
+})();
+
 (() => {
   "use strict";
   const course = { storageKey: "stellarquest:docker:course-nav", label: "课程列表", lessons: [{ file: "0001-find-your-container.html", title: "第 1 课 · 找到你的容器" }, { file: "0002-read-container-evidence.html", title: "第 2 课 · 读懂容器线索" }, { file: "0003-exec-with-confidence.html", title: "第 3 课 · 执行命令" }, { file: "0004-control-container-lifecycle.html", title: "第 4 课 · 认识容器生命周期" }, { file: "0005-why-containers.html", title: "第 5 课 · 为什么使用容器" }] };

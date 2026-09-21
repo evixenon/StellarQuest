@@ -11,10 +11,32 @@
   --pre-ink: #f7f9fc;
   --ok: #137333;
   --bad: #b3261e;
+  --ok-soft: #dcfce7;
+  --bad-soft: #fee2e2;
+  --input: #fbfcfe;
   --sans: system-ui, "Microsoft YaHei", sans-serif;
   --serif: Georgia, "Noto Serif SC", serif;
   --mono: "Cascadia Code", Consolas, monospace;
 }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121218;
+  --card: #1a1a22;
+  --ink: #e8e6e3;
+  --muted: #a8a29e;
+  --rule: #3f3f46;
+  --accent: #60a5fa;
+  --soft: #1e3a5f;
+  --code: #292524;
+  --pre: #0c0a09;
+  --pre-ink: #f7f9fc;
+  --ok: #4ade80;
+  --bad: #f87171;
+  --ok-soft: #14532d;
+  --bad-soft: #7f1d1d;
+  --input: #22222c;
+}
+html[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--bg); font: 18px/1.65 var(--serif); }
 .wrap { max-width: 50rem; margin: auto; padding: 2.5rem 1.25rem 4rem; }
@@ -36,7 +58,7 @@ pre code { padding: 0; background: transparent; }
 .bad-label { color: var(--bad); }
 .good-label { color: var(--ok); }
 .exercise h2 { margin-top: 0; }
-.exercise textarea { width: 100%; min-height: 11rem; resize: vertical; padding: .9rem; border: 1px solid var(--rule); border-radius: 4px; color: var(--ink); background: #fbfcfe; line-height: 1.5; tab-size: 2; }
+.exercise textarea { width: 100%; min-height: 11rem; resize: vertical; padding: .9rem; border: 1px solid var(--rule); border-radius: 4px; color: var(--ink); background: var(--input); line-height: 1.5; tab-size: 2; }
 .exercise-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: .8rem 0; }
 button { padding: .6rem .85rem; border: 1px solid var(--accent); border-radius: 3px; color: #fff; background: var(--accent); font: 600 .9rem var(--sans); cursor: pointer; }
 button.secondary { color: var(--accent); background: var(--card); }

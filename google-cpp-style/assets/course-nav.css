@@ -1,3 +1,5 @@
+@import url("../../assets/theme-toggle.css");
+
 .course-nav { margin: 0 0 1.5rem; border: 1px solid var(--rule); background: var(--card); font: .9rem var(--sans); }
 .course-nav > summary { padding: .7rem .85rem; cursor: pointer; list-style: none; font-weight: 600; }
 .course-nav > summary::-webkit-details-marker { display: none; }

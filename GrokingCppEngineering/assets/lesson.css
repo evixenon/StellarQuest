@@ -27,10 +27,6 @@
   --card: #ffffff;
   --ok-bg: #e8f5e9;
   --bad-bg: #fce8e8;
-  --control-bg: #ffffff;
-  --control-ink: #1a1a1a;
-  --control-border: #c8c8c8;
-  --control-hover: #0b3d4a;
   --body-font: "LXGW WenKai Mono GB", "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
   --mono: "LXGW WenKai Mono GB", "Consolas", "Menlo", monospace;
   --serif: var(--body-font);
@@ -48,31 +44,11 @@ html[data-theme="dark"] {
   --card: #27272a;
   --ok-bg: #14532d;
   --bad-bg: #7f1d1d;
-  --control-bg: #27272a;
-  --control-ink: #e8e6e3;
-  --control-border: #52525b;
-  --control-hover: #7eb8c4;
   color-scheme: dark;
 }
 
 html[data-theme="light"] {
   color-scheme: light;
-}
-
-html[data-font="sm"] {
-  font-size: 15px;
-}
-
-html[data-font="md"] {
-  font-size: 18px;
-}
-
-html[data-font="lg"] {
-  font-size: 20px;
-}
-
-html[data-font="xl"] {
-  font-size: 22px;
 }
 
 *,
@@ -321,104 +297,6 @@ footer.lesson-footer {
   color: var(--muted);
 }
 
-/* Floating reader controls */
-.reader-controls {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  font-family: var(--sans);
-}
-
-.reader-controls__group {
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--control-border);
-  background: var(--control-bg);
-  border-radius: 6px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
-  overflow: hidden;
-}
-
-.reader-controls button {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--control-ink);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.85rem;
-  line-height: 1;
-  padding: 0.65rem 0.75rem;
-  min-width: 2.4rem;
-}
-
-.reader-controls button:hover {
-  color: var(--control-hover);
-  background: rgba(11, 61, 74, 0.08);
-}
-
-html[data-theme="dark"] .reader-controls button:hover {
-  background: rgba(126, 184, 196, 0.12);
-}
-
-.reader-controls button:focus-visible {
-  outline: 2px solid var(--control-hover);
-  outline-offset: -2px;
-}
-
-.reader-controls button[aria-pressed="true"] {
-  color: var(--control-hover);
-  font-weight: 700;
-  background: rgba(11, 61, 74, 0.1);
-}
-
-html[data-theme="dark"] .reader-controls button[aria-pressed="true"] {
-  background: rgba(126, 184, 196, 0.16);
-}
-
-.reader-controls__group--font button + button {
-  border-left: 1px solid var(--control-border);
-}
-
-.reader-controls__theme {
-  width: 100%;
-  border: 1px solid var(--control-border);
-  background: var(--control-bg);
-  border-radius: 6px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
-  color: var(--control-ink);
-  cursor: pointer;
-  font-family: var(--sans);
-  font-size: 0.85rem;
-  padding: 0.7rem 0.85rem;
-  text-align: center;
-}
-
-.reader-controls__theme:hover {
-  color: var(--control-hover);
-}
-
-.reader-controls__theme:focus-visible {
-  outline: 2px solid var(--control-hover);
-  outline-offset: 2px;
-}
-
-@media (max-width: 520px) {
-  .reader-controls {
-    right: 0.6rem;
-    bottom: 0.6rem;
-  }
-
-  .reader-controls button {
-    padding: 0.55rem 0.6rem;
-    min-width: 2.1rem;
-  }
-}
-
 @media print {
   html {
     font-size: 11pt;
@@ -437,9 +315,5 @@ html[data-theme="dark"] .reader-controls button[aria-pressed="true"] {
 
   .quiz button.choice {
     break-inside: avoid;
-  }
-
-  .reader-controls {
-    display: none !important;
   }
 }

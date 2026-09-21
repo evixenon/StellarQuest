@@ -284,47 +284,8 @@ pre code {
   font-family: var(--sans);
 }
 
-/* Floating theme toggle */
-.theme-toggle {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 1000;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 999px;
-  border: 1px solid var(--rule);
-  background: var(--toggle-bg);
-  color: var(--toggle-ink);
-  box-shadow: var(--toggle-shadow);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  font-family: var(--sans);
-  transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
-}
-
-.theme-toggle:hover {
-  transform: translateY(-1px);
-}
-
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.theme-toggle .icon {
-  display: none;
-  width: 1.15rem;
-  height: 1.15rem;
-}
-
-html:not([data-theme="dark"]) .theme-toggle .icon-moon { display: block; }
-html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
-
 @media print {
   body { background: #fff; color: #000; }
-  .theme-toggle { display: none !important; }
   .quiz button.option { border: 1px solid #999; }
   a { color: inherit; text-decoration: none; }
 }

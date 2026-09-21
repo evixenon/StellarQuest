@@ -85,54 +85,6 @@ article {
   margin: 0 auto;
 }
 
-/* Theme toggle — top right */
-.theme-toggle {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 100;
-  width: 2.5rem;
-  height: 2.5rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--toggle-bg);
-  color: var(--toggle-icon);
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition: background 0.15s, border-color 0.15s, transform 0.15s;
-}
-
-.theme-toggle:hover {
-  background: var(--surface-hover);
-  transform: scale(1.05);
-}
-
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.theme-toggle svg {
-  width: 1.15rem;
-  height: 1.15rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Dark (default): show sun → switch to light. Light: show moon → switch to dark. */
-.theme-toggle .icon-sun { display: block; }
-.theme-toggle .icon-moon { display: none; }
-
-html[data-theme="light"] .theme-toggle .icon-sun { display: none; }
-html[data-theme="light"] .theme-toggle .icon-moon { display: block; }
-
 /* Reading timer */
 .reading-timer {
   background: var(--surface);

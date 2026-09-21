@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Google C++ 核心风格检查表</title><link rel="stylesheet" href="../assets/lesson.css"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Google C++ 核心风格检查表</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../../assets/theme-toggle.css"><script src="../../assets/theme.js"></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Google C++ Style · Reference 0001</p><h1>20 条核心风格检查表</h1><p class="lede">提交代码前按四个层级快速扫描；遇到例外，回到官方原文。</p></header>
 <h2>头文件与作用域</h2><table><tbody><tr><td>头文件可独立编译并包含自身依赖</td><td>01</td></tr><tr><td>使用基于完整路径的 include guard</td><td>02</td></tr><tr><td>直接 include 所使用符号的声明头</td><td>03</td></tr><tr><td>related、C、C++、third-party、project 顺序</td><td>04</td></tr><tr><td>不用 using namespace</td><td>05</td></tr></tbody></table>
 <h2>命名</h2><table><tbody><tr><td>文件小写，源文件 .cc、头文件 .h</td><td>06</td></tr><tr><td>类型 PascalCase</td><td>07</td></tr><tr><td>变量 snake_case；class 成员末尾下划线</td><td>08</td></tr><tr><td>固定常量 kPascalCase</td><td>09</td></tr><tr><td>普通函数 PascalCase；访问器可 snake_case</td><td>10</td></tr><tr><td>命名空间 snake_case</td><td>11</td></tr></tbody></table>

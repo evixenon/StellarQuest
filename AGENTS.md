@@ -19,6 +19,12 @@
 - When starting a local preview server for HTML lessons, use port `8766`.
 - Do not use port `8765`.
 
+## Lesson theme
+
+- All lesson subprojects use the repository-level `assets/theme.js` and `assets/theme-toggle.css` light/dark toggle.
+- Keep the toggle visually and behaviorally consistent with `NativeEnglishReader`: a fixed circular sun/moon button in the top-right corner, dark by default, with one shared persisted preference.
+- New subprojects must load these shared assets through their required `assets/course-nav.js` and `assets/course-nav.css`; do not create a project-specific theme toggle or font-size control.
+
 ## Teaching mode
 
 - Use the `teach` skill as the framework for teaching mode.

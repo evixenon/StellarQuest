@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>容器基础速查卡</title><link rel="stylesheet" href="../assets/lesson.css"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>容器基础速查卡</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../../assets/theme-toggle.css"><script src="../../assets/theme.js"></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Docker · Reference 0002</p><h1>镜像、容器与进程</h1><p class="lede">先分清对象，再使用命令。</p></header>
 <table><thead><tr><th>概念</th><th>最短定义</th><th>用什么观察</th></tr></thead><tbody><tr><td>镜像</td><td>用于创建容器的只读模板，包含运行所需的文件与默认配置。</td><td><code>docker image ls</code></td></tr><tr><td>容器</td><td>从镜像创建的可启动实例，有自己的状态、名称和可写层。</td><td><code>docker ps -a</code></td></tr><tr><td>运行中的容器</td><td>主机上受隔离约束的一组进程，不是一台完整虚拟机。</td><td><code>docker inspect NAME</code></td></tr><tr><td>虚拟机</td><td>通常含完整客体操作系统与自己的内核；它不是容器的同义词。</td><td>查看虚拟化平台</td></tr></tbody></table>
 <h2>关系</h2><pre><code>镜像  -- 创建 -->  容器  -- 启动 -->  运行中的进程

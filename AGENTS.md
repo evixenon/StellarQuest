@@ -25,6 +25,11 @@
 - Keep the toggle visually and behaviorally consistent with `NativeEnglishReader`: a fixed circular sun/moon button in the top-right corner, dark by default, with one shared persisted preference.
 - New subprojects must load these shared assets through their required `assets/course-nav.js` and `assets/course-nav.css`; do not create a project-specific theme toggle or font-size control.
 
+## Project navigation
+
+- All lesson subprojects use the repository-level `assets/project-nav.js` and `assets/project-nav.css` collapsible project sidebar, loaded by the shared theme entry point.
+- When adding or renaming a subproject, update the project list and first-lesson link in `assets/project-nav.js`.
+
 ## Teaching mode
 
 - Use the `teach` skill as the framework for teaching mode.

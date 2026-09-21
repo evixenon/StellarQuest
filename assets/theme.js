@@ -1,6 +1,25 @@
 (function () {
   "use strict";
 
+  var source = document.currentScript;
+  if (source) {
+    var shared = new URL("./", source.src);
+    if (!document.querySelector("link[data-stellarquest-project-nav]")) {
+      var navStyle = document.createElement("link");
+      navStyle.rel = "stylesheet";
+      navStyle.href = new URL("project-nav.css", shared).href;
+      navStyle.setAttribute("data-stellarquest-project-nav", "");
+      document.head.appendChild(navStyle);
+    }
+    if (!document.getElementById("stellarquest-project-nav-script")) {
+      var navScript = document.createElement("script");
+      navScript.id = "stellarquest-project-nav-script";
+      navScript.src = new URL("project-nav.js", shared).href;
+      navScript.defer = true;
+      document.head.appendChild(navScript);
+    }
+  }
+
   var STORAGE_KEY = "stellarquest-theme";
   var LEGACY_KEYS = ["ner-theme", "git-teach-theme", "lesson-theme"];
 

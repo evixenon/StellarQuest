@@ -1,0 +1,105 @@
+.project-nav {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 999;
+  width: min(17rem, calc(100vw - 2rem));
+  color: var(--ink, var(--text, #e8e6e3));
+  font: 0.9rem/1.4 system-ui, sans-serif;
+}
+
+.project-nav:not([open]) {
+  width: 2.5rem;
+}
+
+.project-nav__toggle {
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border, var(--rule, #2d2d38));
+  border-radius: 1.25rem;
+  background: var(--toggle-bg, var(--card, var(--surface, #1a1a22)));
+  color: inherit;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.project-nav__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.project-nav__toggle::before {
+  content: "☰";
+  width: 1rem;
+  flex: 0 0 1rem;
+  text-align: center;
+}
+
+.project-nav[open] .project-nav__toggle::before {
+  content: "×";
+}
+
+.project-nav:not([open]) .project-nav__toggle {
+  width: 2.5rem;
+  height: 2.5rem;
+  justify-content: center;
+  padding: 0;
+}
+
+.project-nav:not([open]) .project-nav__title {
+  display: none;
+}
+
+.project-nav__toggle:hover,
+.project-nav__link:hover {
+  background: var(--surface-hover, var(--soft, var(--accent-soft, #2a2a36)));
+}
+
+.project-nav__toggle:focus-visible,
+.project-nav__link:focus-visible {
+  outline: 2px solid var(--accent, #60a5fa);
+  outline-offset: 2px;
+}
+
+.project-nav__list {
+  margin: 0.5rem 0 0;
+  padding: 0.45rem;
+  border: 1px solid var(--border, var(--rule, #2d2d38));
+  border-radius: 0.75rem;
+  background: var(--toggle-bg, var(--card, var(--surface, #1a1a22)));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  list-style: none;
+}
+
+.project-nav__link {
+  display: block;
+  padding: 0.6rem 0.7rem;
+  border-radius: 0.45rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.project-nav__link[aria-current="page"] {
+  background: var(--accent-soft, var(--soft, #2a2a36));
+  color: var(--accent, #60a5fa);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .project-nav {
+    top: 0.75rem;
+    left: 0.75rem;
+    width: min(17rem, calc(100vw - 1.5rem));
+  }
+}
+
+@media print {
+  .project-nav {
+    display: none !important;
+  }
+}

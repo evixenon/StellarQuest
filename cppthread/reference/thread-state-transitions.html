@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>std::thread 状态转换速查</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Reference · Thread State</div>
+    <h1><code>std::thread</code> 状态转换速查</h1>
+    <p class="lead">判断顺序：先问线程对象是否有关联，再问执行流是否已经结束。</p>
+  </header>
+
+  <pre><code>默认构造 / 已移动走
+joinable == false
+        │
+        │ 成功创建线程
+        ▼
+joinable == true
+        ├── join() ────► 等待执行流结束 ────► joinable == false
+        │
+        └── detach() ──► 立即解除关联 ──────► joinable == false
+                                           执行流可能仍运行</code></pre>
+
+  <table>
+    <thead><tr><th>操作</th><th>前置条件</th><th>是否等待</th><th>成功后的对象状态</th></tr></thead>
+    <tbody>
+      <tr><td><code>join()</code></td><td><code>joinable() == true</code></td><td>等待线程函数返回</td><td>不可 joinable</td></tr>
+      <tr><td><code>detach()</code></td><td><code>joinable() == true</code></td><td>不等待</td><td>不可 joinable</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>不可互换：</strong><code>join()</code> 给出“执行流已结束”的证明；<code>detach()</code> 只给出“原线程对象已解除关联”的事实。
+  </div>
+
+  <h2>常见非法操作</h2>
+  <ul>
+    <li>成功 <code>join()</code> 后再次 <code>join()</code></li>
+    <li>成功 <code>detach()</code> 后再次 <code>detach()</code></li>
+    <li>成功 <code>detach()</code> 后再调用 <code>join()</code></li>
+    <li>对默认构造、无关联线程的对象调用两者之一</li>
+  </ul>
+  <p>这些操作不满足 joinable 前置条件，会由标准库报告 <code>std::system_error</code>。</p>
+
+  <p class="source">规范来源：<a href="https://eel.is/c++draft/thread.thread.member">C++ Working Draft [thread.thread.member]</a>。</p>
+  <footer>
+    <a href="../lessons/0002-join-vs-detach.html">返回第 2 课</a> ·
+    <a href="thread-lifecycle-glossary.html">术语速查</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 5 课：condition_variable 如何等待状态变化</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Lesson 0005 · 约 18 分钟</div>
+    <h1><code>condition_variable</code> 如何等待状态变化</h1>
+    <p class="lead">上一课学会用 mutex 保护共享状态。本课在这个基础上解决：条件不满足时，线程如何释放锁并睡眠，又如何被唤醒后重新检查条件。</p>
+  </header>
+
+  <div class="callout">
+    <strong>先记结论：</strong><br>
+    mutex 保护条件状态；condition variable 负责等待和唤醒；predicate 决定线程是否真的可以继续。
+  </div>
+
+  <h2 id="problem">1. 只有 mutex，线程怎么等数据？</h2>
+
+  <p>假设一个线程生产数据，另一个线程消费数据：</p>
+
+  <pre><code>std::mutex mutex;
+std::queue&lt;Item&gt; queue;</code></pre>
+
+  <p>消费者不能在空队列上取元素。最直接但低效的写法是反复检查：</p>
+
+  <pre><code>while (true)
+{
+    {
+        std::lock_guard&lt;std::mutex&gt; lock(mutex);
+        if (!queue.empty())
+        {
+            consume(queue.front());
+            queue.pop();
+            break;
+        }
+    }
+
+    std::this_thread::sleep_for(10ms);
+}</code></pre>
+
+  <p>这叫 polling（轮询）：醒来、加锁、检查、睡眠，再重复。它有两个问题：</p>
+
+  <ul>
+    <li>检查太频繁会浪费 CPU 和抢锁。</li>
+    <li>睡得太久又会增加响应延迟。</li>
+  </ul>
+
+  <p>我们真正想表达的是：</p>
+
+  <div class="callout">
+    队列为空时让我睡眠；生产者放入数据后叫醒我。
+  </div>
+
+  <h2 id="roles">2. condition variable 不是数据仓库</h2>
+
+  <p>完整协议需要三个不同对象：</p>
+
+  <table>
+    <thead><tr><th>对象</th><th>负责什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>queue</code>、<code>stop</code> 等状态</td><td>记录“现在是否有工作、是否应停止”</td></tr>
+      <tr><td><code>mutex</code></td><td>保证检查和修改这些状态时不会与其他线程冲突</td></tr>
+      <tr><td><code>condition_variable</code></td><td>让线程等待，并在状态可能变化时被唤醒</td></tr>
+    </tbody>
+  </table>
+
+  <div class="project-note">
+    <strong>通知本身不保存业务状态。</strong>即使发生过 <code>notify_one()</code>，后来才开始等待的线程也不能查询“以前有一条通知”。真正可查询的是 mutex 保护下的 queue、stop、is_getparam_ 等状态。
+  </div>
+
+  <h2 id="wait">3. <code>wait()</code> 最关键的动作：解锁并睡眠</h2>
+
+  <pre><code>std::unique_lock&lt;std::mutex&gt; lock(mutex);
+cv.wait(lock, [&amp;] {
+    return !queue.empty();
+});</code></pre>
+
+  <p><code>wait()</code> 不是“拿着锁睡觉”。它做的是：</p>
+
+  <div class="timeline">
+    <div><strong>进入 wait 前</strong>当前线程持有 mutex</div>
+    <div><strong>开始等待</strong>wait 释放 mutex，并阻塞当前线程</div>
+    <div><strong>其他线程</strong>现在可以取得 mutex，修改 queue 或 stop</div>
+    <div><strong>收到唤醒</strong>等待线程尝试重新锁住 mutex</div>
+    <div><strong>wait 返回前</strong>线程已经重新持有 mutex，并再次检查 predicate</div>
+  </div>
+
+  <p>“释放 mutex”和“进入等待”由 condition variable 协议衔接，避免消费者先解锁、尚未睡下时错过生产者的状态变化。</p>
+  <p class="source">规范来源：<a href="https://eel.is/c++draft/thread.condition">C++ Working Draft [thread.condition]</a>。</p>
+
+  <h2 id="unique-lock">4. 为什么必须使用 <code>unique_lock</code></h2>
+
+  <p>上一课中的 <code>lock_guard</code> 只能在构造时加锁、析构时解锁，不能让 <code>wait()</code> 临时接管解锁和重新加锁。</p>
+
+  <p><code>unique_lock</code> 则记录：</p>
+
+  <ul>
+    <li>它关联哪一把 mutex；</li>
+    <li>它当前是否持有锁；</li>
+    <li>何时主动 <code>unlock()</code> 和重新 <code>lock()</code>。</li>
+  </ul>
+
+  <p>所以 condition variable 的普通等待接口接收：</p>
+
+  <pre><code>std::unique_lock&lt;std::mutex&gt;&amp;</code></pre>
+
+  <p>它需要通过这个对象完成“解锁 → 睡眠 → 重新上锁”。</p>
+
+  <h2 id="predicate">5. predicate 是真正的继续条件</h2>
+
+  <p>predicate（谓词）就是一个返回 bool 的条件检查：</p>
+
+  <pre><code>[&amp;] {
+    return stop || !queue.empty();
+}</code></pre>
+
+  <p>带 predicate 的 wait 可以理解成：</p>
+
+  <pre><code>while (!(stop || !queue.empty()))
+{
+    cv.wait(lock);
+}</code></pre>
+
+  <p>这解释了两个重要现象。</p>
+
+  <h3>现象一：虚假唤醒</h3>
+  <p>等待可能在没有对应业务通知时返回。代码不能把“醒了”等同于“条件满足”。predicate 会重新检查真实状态，不满足就继续等待。</p>
+
+  <h3>现象二：通知与状态不是一回事</h3>
+  <p>生产者通知后，另一个线程可能先取得锁并改变状态。等待者最终拿到锁时，仍必须依据当前状态决定能否继续。</p>
+
+  <div class="callout">
+    正确问题不是“我是不是被通知了？”，而是“我重新拿到锁后，条件现在是否满足？”
+  </div>
+
+  <h2 id="producer">6. 修改状态与通知的完整顺序</h2>
+
+  <p>生产者放入数据：</p>
+
+  <pre><code>{
+    std::lock_guard&lt;std::mutex&gt; lock(mutex);
+    queue.push(item);
+}
+cv.notify_one();</code></pre>
+
+  <p>按职责拆开：</p>
+
+  <ol>
+    <li>取得 mutex，避免与消费者同时修改 queue。</li>
+    <li>修改 queue，让 predicate 变为 true。</li>
+    <li>释放 mutex。</li>
+    <li>调用 <code>notify_one()</code>，让一个等待者有机会醒来。</li>
+  </ol>
+
+  <p>通常先释放锁再 notify，可减少等待线程刚醒来又立即堵在同一把 mutex 上的情况。正确性的核心仍是：状态修改与 predicate 检查由同一把 mutex 保护。</p>
+
+  <h2 id="stop">7. 把停止条件放入同一个 predicate</h2>
+
+  <p>工作线程不能只等待“有数据”，否则停止时没有数据到来，它可能一直睡着。</p>
+
+  <pre><code>std::unique_lock&lt;std::mutex&gt; lock(mutex);
+cv.wait(lock, [&amp;] {
+    return stop || !queue.empty();
+});
+
+if (stop)
+{
+    return;
+}
+
+Item item = std::move(queue.front());
+queue.pop();</code></pre>
+
+  <p>停止线程的一方执行：</p>
+
+  <pre><code>{
+    std::lock_guard&lt;std::mutex&gt; lock(mutex);
+    stop = true;
+}
+cv.notify_all();
+worker.join();</code></pre>
+
+  <p>三个动作不能互相替代：</p>
+
+  <table>
+    <thead><tr><th>动作</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>stop = true</code></td><td>让 predicate 拥有可观察的停止状态</td></tr>
+      <tr><td><code>notify_all()</code></td><td>让等待者有机会醒来检查 stop</td></tr>
+      <tr><td><code>join()</code></td><td>等待线程执行 return 并真正结束</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="notify">8. <code>notify_one</code> 与 <code>notify_all</code></h2>
+
+  <table>
+    <thead><tr><th>操作</th><th>效果</th><th>典型使用</th></tr></thead>
+    <tbody>
+      <tr><td><code>notify_one()</code></td><td>解除一个等待者的阻塞</td><td>新增一项工作，只需一个消费者处理</td></tr>
+      <tr><td><code>notify_all()</code></td><td>解除所有等待者的阻塞</td><td>全局停止，所有工作线程都应检查退出条件</td></tr>
+    </tbody>
+  </table>
+
+  <p>“解除阻塞”不等于 wait 立即返回。被唤醒的线程还要竞争 mutex、重新取得锁、检查 predicate。</p>
+
+  <h2 id="timeout">9. <code>wait_for</code> 的超时是什么意思</h2>
+
+  <pre><code>cv.wait_for(lock, 3s, [&amp;] {
+    return stop || ready;
+});</code></pre>
+
+  <p>它可能因为两类原因结束等待：</p>
+
+  <ul>
+    <li>被唤醒并发现 predicate 为 true；</li>
+    <li>等待时间到达，再检查 predicate。</li>
+  </ul>
+
+  <p>超时不是停止协议。它只是保证线程最多隔一段时间重新检查条件。若停止要求快速响应，应设置停止状态并主动 notify，而不是依赖 3 秒超时碰巧醒来。</p>
+
+  <h2 id="project">10. 逐行读当前项目的 <code>param_cv_</code></h2>
+
+  <pre><code>std::unique_lock&lt;std::mutex&gt; param_lock(param_mutex_);
+param_cv_.wait_for(param_lock, std::chrono::seconds(3), [this]() {
+    return is_getparam_ || !rclcpp::ok();
+});</code></pre>
+
+  <table>
+    <thead><tr><th>代码</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><code>unique_lock(param_mutex_)</code></td><td>读取等待条件前先取得参数状态的锁</td></tr>
+      <tr><td><code>wait_for(...)</code></td><td>等待期间释放锁，醒来后重新取得锁</td></tr>
+      <tr><td><code>is_getparam_</code></td><td>参数是否已经可用的业务状态</td></tr>
+      <tr><td><code>!rclcpp::ok()</code></td><td>ROS 全局运行状态已结束</td></tr>
+      <tr><td><code>3 seconds</code></td><td>即使没有通知，也会周期性重新检查</td></tr>
+    </tbody>
+  </table>
+
+  <p>要让它支持 lifecycle deactivate，还需要明确设计“本轮停止状态”，把它加入 predicate，并在停止路径修改该状态后 notify。具体改法将在后续完整方案课中比较，不在本课直接修改源码。</p>
+
+  <section class="quiz" data-quiz data-correct="unlock-sleep-relock"
+    data-correct-feedback="正确。wait 会在等待时释放 mutex，被唤醒后重新取得 mutex，再检查 predicate。"
+    data-wrong-feedback="如果线程拿着 mutex 睡眠，生产者就无法取得同一把锁并改变条件。">
+    <h2 id="exercise">本课唯一练习</h2>
+
+    <p>为什么 <code>cv.wait(lock, predicate)</code> 等待时必须释放 mutex？</p>
+
+    <div class="quiz-options">
+      <button type="button" data-answer="unlock-sleep-relock" aria-pressed="false">让其他线程取得锁并改变被等待的状态</button>
+      <button type="button" data-answer="hold-while-sleep" aria-pressed="false">让等待线程睡眠时一直独占共享状态</button>
+    </div>
+    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+  </section>
+
+  <h2 id="checkpoint">完成标准</h2>
+  <p>不看上文，能完整描述：</p>
+
+  <pre><code>持锁检查 predicate
+条件不满足：wait 释放锁并睡眠
+其他线程持锁修改状态，然后 notify
+等待线程醒来，重新持锁并再次检查 predicate
+满足条件后继续；停止路径最后仍需 join</code></pre>
+
+  <footer>
+    <a href="0004-mutex-protects-shared-state.html">上一课</a> ·
+    <a href="0006-complete-std-thread-stop-protocol.html">下一课：把 <code>std::thread + stop flag + condition_variable + join</code> 组合成完整最小协议</a>。<br>
+    有不清楚的地方，向教师指出具体小节，不要带着模糊感进入下一课。
+  </footer>
+</main>
+</body>
+</html>
+

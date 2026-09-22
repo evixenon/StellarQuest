@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>线程生命周期术语速查</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Reference · C++ Thread Lifecycle</div>
+    <h1>线程生命周期术语速查</h1>
+    <p class="lead">只保留课程中反复需要区分的概念。</p>
+  </header>
+
+  <table>
+    <thead><tr><th>术语</th><th>课程中的严格含义</th></tr></thead>
+    <tbody>
+      <tr><td>线程对象</td><td>例如 <code>std::thread worker</code>。它是用于表示和管理某条执行流的 C++ 对象，不是执行流本身。</td></tr>
+      <tr><td>执行流</td><td>程序中一条独立的控制流，从线程入口函数开始，直到该函数返回或异常终止。</td></tr>
+      <tr><td>owner</td><td>负责保证线程对象最终被安全处理的一方；通常也负责请求停止与等待退出。</td></tr>
+      <tr><td>joinable</td><td>线程对象仍表示一条尚未被 <code>join()</code> 或 <code>detach()</code> 的执行线程。它不表示线程函数此刻一定仍在运行。</td></tr>
+      <tr><td>join</td><td>调用方等待关联线程完成；成功后线程对象不再 joinable。</td></tr>
+      <tr><td>detach</td><td>解除线程对象与执行流的关联；不会请求停止，也不能再通过原对象等待该执行流。</td></tr>
+      <tr><td>停止请求</td><td>通知工作线程“应该退出”的协作式信号。工作线程必须主动观察并返回。</td></tr>
+      <tr><td><code>jthread</code></td><td>C++20 joining thread。析构 joinable 对象时先请求停止，再 join；它不会强制终止线程函数。</td></tr>
+      <tr><td><code>stop_source</code></td><td>停止状态的请求端；调用 <code>request_stop()</code> 将共享停止状态设为“已请求”。</td></tr>
+      <tr><td><code>stop_token</code></td><td>停止状态的只读观察端；工作函数通过 <code>stop_requested()</code> 决定何时返回。</td></tr>
+      <tr><td>共享数据</td><td>可能被多条执行流访问的数据；在线程退出被确认前不能假定可安全清空或销毁。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>停止不变量</strong><br>
+    请求停止 → 唤醒阻塞线程 → join → 清理共享数据 → 销毁依赖资源。
+  </div>
+
+  <p class="source">规范来源：<a href="https://eel.is/c++draft/basic.exec#intro.multithread">C++ Working Draft: Multi-threaded executions</a>；<a href="https://eel.is/c++draft/thread.thread.class">Class thread</a>。</p>
+  <footer><a href="../lessons/0001-thread-object-vs-execution.html">返回第 1 课</a></footer>
+</main>
+</body>
+</html>
+

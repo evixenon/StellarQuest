@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 3 课：停止请求不是强制杀死</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Lesson 0003 · 约 12 分钟</div>
+    <h1>停止请求不是强制杀死</h1>
+    <p class="lead">上一课说明了：<code>join()</code> 只等待，<code>detach()</code> 只放弃等待。本课补上中间缺失的一环：工作线程为什么会结束。</p>
+  </header>
+
+  <div class="callout">
+    <strong>先记结论：</strong><br>
+    停止请求只是“请你退出”的信号；工作线程必须主动观察它、结束自己的工作并返回；最后 owner 再用 <code>join()</code> 等待确认。
+  </div>
+
+  <h2 id="recall">1. 从已知开始：<code>join()</code> 不能命令线程停止</h2>
+
+  <p>上一课的代码是：</p>
+  <pre><code>std::thread worker(do_work);
+worker.join();</code></pre>
+
+  <p>如果 <code>do_work()</code> 一直不返回，<code>join()</code> 就会一直等待。它没有办法替主线程强行终止 <code>do_work()</code>。</p>
+
+  <div class="timeline">
+    <div><strong>主线程</strong>调用 <code>join()</code> → 等待</div>
+    <div><strong>工作线程</strong>仍在 <code>do_work()</code> → 没有返回</div>
+    <div><strong>结果</strong>主线程无法继续，直到工作线程自己返回</div>
+  </div>
+
+  <p>所以安全生命周期至少需要两个不同动作：</p>
+
+  <pre><code>1. 告诉工作线程：应该结束
+2. 等待工作线程：已经结束</code></pre>
+
+  <p>第 1 步叫<strong>停止请求</strong>，第 2 步由 <code>join()</code> 完成。</p>
+
+  <h2 id="cooperation">2. 什么叫“协作式”停止</h2>
+
+  <p><strong>协作式停止</strong>：请求方只设置一个约定好的信号，实际运行的线程在合适的位置检查信号，并自行返回。</p>
+
+  <p>先不用 <code>jthread</code>，只用一个最简单的原子布尔值：</p>
+
+  <pre><code>std::atomic&lt;bool&gt; stop{false};
+
+std::thread worker([&amp;stop] {
+    while (!stop.load())
+    {
+        do_one_piece_of_work();
+    }
+});
+
+stop.store(true);  // 主线程发出停止请求
+worker.join();     // 主线程等待工作线程观察并返回</code></pre>
+
+  <p>这段代码的逻辑是：</p>
+
+  <table>
+    <thead><tr><th>角色</th><th>动作</th><th>不能做什么</th></tr></thead>
+    <tbody>
+      <tr><td>主线程 / owner</td><td>写入 <code>stop = true</code>，然后 <code>join()</code></td><td>不能假设写入后工作线程瞬间停止</td></tr>
+      <tr><td>工作线程</td><td>周期性读取 <code>stop</code>，看到 true 后跳出循环</td><td>不能忽略信号还继续访问即将清理的数据</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="not-kill">3. 停止请求不是“杀死线程”</h2>
+
+  <p>把下面两句话区分开：</p>
+
+  <table>
+    <thead><tr><th>说法</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td>“请求停止”</td><td>设置协议规定的状态，等待工作线程自己响应</td></tr>
+      <tr><td>“强制杀死”</td><td>不管线程当前在做什么，外部直接破坏其执行</td></tr>
+    </tbody>
+  </table>
+
+  <p>C++ 标准线程生命周期使用前一种思路。原因很直接：线程可能正持有 mutex、正在修改对象、正在执行库调用或维护资源不变量。外部强杀可能把这些操作截断在中间，留下无法安全恢复的状态。</p>
+
+  <div class="callout">
+    <strong>停止请求的责任分配：</strong><br>
+    owner 负责发信号；工作线程负责观察信号并选择安全退出点；owner 负责 <code>join()</code> 证明退出已经完成。
+  </div>
+
+  <h2 id="observe">4. 工作线程必须有观察停止请求的机会</h2>
+
+  <p>如果工作线程只检查一次，停止请求可能永远不会生效：</p>
+
+  <pre><code>std::thread worker([&amp;stop] {
+    do_a_very_long_task();
+
+    if (stop.load())
+    {
+        return;
+    }
+});</code></pre>
+
+  <p>主线程即使立刻执行：</p>
+
+  <pre><code>stop.store(true);
+worker.join();</code></pre>
+
+  <p>也必须等 <code>do_a_very_long_task()</code> 完成。停止请求没有消除这段不可打断的工作。</p>
+
+  <p>因此停止速度取决于工作线程多久能观察一次：</p>
+
+  <table>
+    <thead><tr><th>工作形态</th><th>停止响应机会</th></tr></thead>
+    <tbody>
+      <tr><td>短循环，每轮检查停止信号</td><td>通常较快</td></tr>
+      <tr><td><code>sleep_for(1000ms)</code></td><td>可能要等睡眠结束</td></tr>
+      <tr><td><code>condition_variable</code> 等待</td><td>需要停止路径唤醒等待</td></tr>
+      <tr><td>长时间推理或文件 I/O</td><td>要等操作返回，除非底层支持取消</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="project">5. 映射到当前项目：现在的退出条件是什么</h2>
+
+  <p>当前 <code>PoseSynth::exec_loop_pub()</code> 的核心结构是：</p>
+
+  <pre><code>while (rclcpp::ok())
+{
+    if (!data_process())
+    {
+        break;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+}</code></pre>
+
+  <p>从代码可以确认：</p>
+
+  <ol>
+    <li>工作线程会在循环顶部观察 <code>rclcpp::ok()</code>。</li>
+    <li><code>data_process()</code> 返回 false 时会退出。</li>
+    <li>循环中有最长约 1000 毫秒的 <code>sleep_for()</code>，它本身不会因为普通停止请求自动醒来。</li>
+    <li><code>data_process()</code> 还有最长 3 秒的 <code>param_cv_.wait_for()</code>，当前谓词检查的是 <code>is_getparam_</code> 或 <code>!rclcpp::ok()</code>。</li>
+  </ol>
+
+  <p>这说明当前代码已经有一些“自然退出条件”，但不等于已经拥有一个由 <code>handle_deactivate()</code> 发出的、专门用于本轮停止的协作式协议。</p>
+
+  <div class="project-note">
+    <strong>重要区分：</strong><code>rclcpp::shutdown()</code> 影响的是 ROS 全局运行状态；它不是自动等价于“某一次 lifecycle deactivate 的线程停止请求”。本课只做代码结构判断，不把它断言为现场问题的唯一因果。
+  </div>
+
+  <h2 id="four-steps">6. 把完整过程串起来</h2>
+
+  <pre><code>主线程 / lifecycle 回调
+    │
+    ├─ 1. 设置停止信号
+    │
+    ├─ 2. 唤醒正在等待的工作线程（如果它可能阻塞）
+    │
+    └─ 3. join()
+             │
+             ▼
+       工作线程观察信号
+             │
+             ▼
+       退出循环、返回函数
+             │
+             ▼
+       join() 返回，才可清理共享数据</code></pre>
+
+  <p>注意：第 2 步不能省略。一个线程如果睡在等待操作上，停止信号虽然已经设置，它也可能暂时没有机会读取。</p>
+
+  <h2 id="next">7. 下一步会解决什么</h2>
+
+  <p>本课只建立手写停止协议：</p>
+
+  <pre><code>atomic stop flag + 工作线程主动检查 + join</code></pre>
+
+  <p>下一课再引入 <code>condition_variable</code>：为什么“设置停止标志”还不够，以及 <code>notify_one()</code> / <code>notify_all()</code> 如何让阻塞线程醒来。</p>
+
+  <section class="quiz" data-quiz data-correct="join-after-return"
+    data-correct-feedback="正确：stop.store(true) 只是请求；工作线程需要读到它并返回，join 才能完成等待。"
+    data-wrong-feedback="再区分两个动作：stop.store 是请求，join 是等待；前者不会直接停止执行流。">
+    <h2 id="exercise">本课唯一练习</h2>
+
+    <pre><code>std::atomic&lt;bool&gt; stop{false};
+std::thread worker([&amp;stop] {
+    while (!stop.load())
+    {
+        do_one_piece_of_work();
+    }
+});
+
+stop.store(true);
+worker.join();</code></pre>
+
+    <p>为什么不能只写 <code>stop.store(true)</code> 后就清空工作线程使用的容器？</p>
+
+    <div class="quiz-options">
+      <button type="button" data-answer="join-after-return" aria-pressed="false">因为线程可能尚未读到请求并返回，必须先 join</button>
+      <button type="button" data-answer="flag-kills" aria-pressed="false">因为 stop 标志会自动杀死线程，join 只是可选</button>
+    </div>
+    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+  </section>
+
+  <h2 id="checkpoint">完成标准</h2>
+  <p>不看上文，能说出完整链条：</p>
+  <pre><code>请求停止 ≠ 线程已经停止
+工作线程观察请求并返回
+owner 用 join 确认返回
+确认后才能清理共享数据</code></pre>
+
+  <footer>
+    <a href="0002-join-vs-detach.html">上一课</a> ·
+    <a href="0004-mutex-protects-shared-state.html">下一课：<code>mutex</code> 如何保护共享状态</a>。<br>
+    有不清楚的地方，向教师指出具体小节，不要带着模糊感进入下一课。
+  </footer>
+</main>
+</body>
+</html>
+

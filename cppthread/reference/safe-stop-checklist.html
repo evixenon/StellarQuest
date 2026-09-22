@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>后台线程安全停止检查表</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Reference · Safe Shutdown</div>
+    <h1>后台线程安全停止检查表</h1>
+    <p class="lead">用于 activate、deactivate、cleanup 和析构路径的代码审查。</p>
+  </header>
+
+  <h2>启动前</h2>
+  <ul>
+    <li>上一轮线程是否已经 join？</li>
+    <li>停止状态是否只在确认上一轮结束后复位？</li>
+    <li>是否只创建一个明确 owner 的线程对象？</li>
+  </ul>
+
+  <h2>停止时</h2>
+  <ol>
+    <li>禁止继续提交或启动新工作。</li>
+    <li>设置工作线程能观察到的停止状态。</li>
+    <li>notify 唤醒 condition-variable 等待者。</li>
+    <li>释放工作线程退出所需的业务 mutex。</li>
+    <li>join，确认线程入口函数已经返回。</li>
+  </ol>
+
+  <h2>停止后</h2>
+  <ul>
+    <li>只有 join 返回后才 clear 工作线程访问的容器。</li>
+    <li>只有 join 返回后才销毁 DNN、客户端或节点成员。</li>
+    <li>析构函数是否调用同一条幂等停止路径？</li>
+  </ul>
+
+  <h2>危险信号</h2>
+  <table>
+    <thead><tr><th>代码形态</th><th>需要追问</th></tr></thead>
+    <tbody>
+      <tr><td><code>detach(); clear();</code></td><td>用什么证明工作线程已结束？</td></tr>
+      <tr><td><code>thread.reset();</code></td><td>上一条执行流在哪里被停止和等待？</td></tr>
+      <tr><td>持有业务 mutex 时 <code>join()</code></td><td>工作线程退出是否也需要这把锁？</td></tr>
+      <tr><td>空析构函数</td><td>deactivate 未执行时谁负责最后收尾？</td></tr>
+      <tr><td>只检查 <code>rclcpp::ok()</code></td><td>单次 lifecycle deactivate 如何发出本轮停止请求？</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>不变量：</strong>清理共享数据或销毁对象之前，所有可能访问它们的工作线程都已经返回并被 join。
+  </div>
+
+  <footer>
+    <a href="../lessons/0006-complete-std-thread-stop-protocol.html">返回第 6 课</a> ·
+    <a href="thread-lifecycle-glossary.html">术语速查</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 2 课：join 与 detach 改变了什么</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Lesson 0002 · 约 12 分钟</div>
+    <h1><code>join</code> 与 <code>detach</code> 改变了什么</h1>
+    <p class="lead">上一课建立了“线程对象仍有收尾责任”这个概念。本课只比较处理这份责任的两种操作。</p>
+  </header>
+
+  <div class="callout">
+    <strong>先记结论：</strong><br>
+    <code>join()</code>：保留管理责任，并等待执行流结束。<br>
+    <code>detach()</code>：放弃管理责任，执行流可能继续运行。
+  </div>
+
+  <h2 id="recall">1. 从上一课的已知状态开始</h2>
+
+  <pre><code>std::thread worker(do_work);</code></pre>
+
+  <p>这行代码完成后：</p>
+  <ol>
+    <li><code>worker</code> 是线程对象。</li>
+    <li><code>do_work()</code> 由新的执行流运行。</li>
+    <li><code>worker.joinable()</code> 为 <code>true</code>。</li>
+  </ol>
+
+  <p>第三点意味着：owner 还有一份未结清的线程收尾责任。离开作用域前，必须选择如何处理。</p>
+
+  <h2 id="two-doors">2. 两扇门：等待，或者放弃等待能力</h2>
+
+  <table>
+    <thead><tr><th>操作</th><th>调用方是否等待</th><th>原线程对象之后</th><th>工作线程之后</th></tr></thead>
+    <tbody>
+      <tr><td><code>worker.join()</code></td><td>是，直到工作线程结束</td><td>不再 joinable</td><td>已经结束</td></tr>
+      <tr><td><code>worker.detach()</code></td><td>否</td><td>不再 joinable</td><td>可能仍在运行</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    两个操作都会让线程对象变成“不可 joinable”，但只有 <code>join()</code> 能证明工作线程已经结束。
+  </div>
+
+  <h2 id="join">3. <code>join()</code>：等执行流结束，再解除关联</h2>
+
+  <pre><code>std::thread worker(do_work);
+worker.join();</code></pre>
+
+  <p>按时间顺序发生：</p>
+
+  <div class="timeline">
+    <div><strong>第 1 步</strong>主线程调用 <code>join()</code></div>
+    <div><strong>第 2 步</strong>如果工作线程未结束，主线程停在这里等待</div>
+    <div><strong>第 3 步</strong><code>do_work()</code> 返回，工作线程结束</div>
+    <div><strong>第 4 步</strong><code>join()</code> 返回，<code>worker</code> 不再 joinable</div>
+  </div>
+
+  <p>所以 <code>join()</code> 同时给 owner 两个结果：</p>
+  <ul>
+    <li>执行顺序保证：工作线程结束后，主线程才继续。</li>
+    <li>对象状态变化：线程对象不再关联那条线程。</li>
+  </ul>
+
+  <h3>调用前提</h3>
+  <p>调用 <code>join()</code> 前，线程对象必须是 joinable。</p>
+
+  <pre><code>if (worker.joinable())
+{
+    worker.join();
+}</code></pre>
+
+  <p>成功 <code>join()</code> 一次后，再次调用 <code>join()</code> 不合法；标准库会报告 <code>std::system_error</code>。</p>
+
+  <h2 id="detach">4. <code>detach()</code>：解除关联，但不等待</h2>
+
+  <pre><code>std::thread worker(do_work);
+worker.detach();</code></pre>
+
+  <p>按时间顺序发生：</p>
+
+  <div class="timeline">
+    <div><strong>第 1 步</strong>主线程调用 <code>detach()</code></div>
+    <div><strong>第 2 步</strong><code>worker</code> 与工作线程解除关联</div>
+    <div><strong>第 3 步</strong><code>detach()</code> 立即返回，主线程继续</div>
+    <div><strong>与此同时</strong><code>do_work()</code> 可能仍在另一条执行流中运行</div>
+  </div>
+
+  <p>调用后：</p>
+
+  <pre><code>worker.joinable() == false</code></pre>
+
+  <p>但这个 <code>false</code> 只能证明：</p>
+
+  <div class="callout">
+    原线程对象已经不再关联那条线程。
+  </div>
+
+  <p>它不能证明：</p>
+
+  <pre><code>工作线程已经结束        // 不能证明
+工作线程不再访问 this   // 不能证明
+共享容器现在可以 clear  // 不能证明</code></pre>
+
+  <h3>调用前提</h3>
+  <p>和 <code>join()</code> 一样，调用 <code>detach()</code> 前也必须是 joinable。成功 detach 后，再次 detach 或 join 都不合法。</p>
+
+  <h2 id="state">5. 用状态图代替死记</h2>
+
+  <pre><code>没有关联线程
+    │ 创建 std::thread
+    ▼
+joinable == true
+    ├── join() ────► 等待线程结束 ────► joinable == false
+    │
+    └── detach() ──► 不等待、解除关联 ─► joinable == false
+                                      工作线程可能仍在运行</code></pre>
+
+  <p><a href="../reference/thread-state-transitions.html">打开可打印的线程状态转换速查表</a></p>
+
+  <h2 id="not-stop">6. 为什么 <code>detach()</code> 不是停止操作</h2>
+
+  <p>停止操作必须影响工作线程的执行决定，例如让它观察到“应该退出”。</p>
+  <p><code>detach()</code> 没有向工作线程传递这样的信息。它只改变线程对象与执行流之间的关系。</p>
+
+  <table>
+    <thead><tr><th>问题</th><th><code>join()</code></th><th><code>detach()</code></th></tr></thead>
+    <tbody>
+      <tr><td>会请求工作线程停止吗？</td><td>不会</td><td>不会</td></tr>
+      <tr><td>会等待工作线程结束吗？</td><td>会</td><td>不会</td></tr>
+      <tr><td>返回后能证明工作线程已结束吗？</td><td>能</td><td>不能</td></tr>
+      <tr><td>之后还能通过原对象等待吗？</td><td>不需要，已经等完</td><td>不能</td></tr>
+    </tbody>
+  </table>
+
+  <div class="project-note">
+    “我不想让 <code>join()</code> 阻塞，所以改用 <code>detach()</code>”没有解决停止问题，只是丢掉了等待和证明线程结束的能力。
+  </div>
+
+  <h2 id="project">7. 放回当前项目</h2>
+
+  <p><code>PoseSynth::handle_deactivate()</code> 当前顺序是：</p>
+
+  <pre><code>if (msg_process_thread_)
+{
+    msg_process_thread_-&gt;detach();
+}
+node_reset();</code></pre>
+
+  <h3>已经由代码确认的事实</h3>
+  <ol>
+    <li><code>detach()</code> 没有等待 <code>exec_loop_pub()</code> 返回。</li>
+    <li><code>detach()</code> 返回后立即调用了 <code>node_reset()</code>。</li>
+    <li>原线程对象之后不能再用于等待这条执行流。</li>
+  </ol>
+
+  <h3>代码层面的确定风险</h3>
+  <p>如果 <code>exec_loop_pub()</code> 尚未返回，它仍可能经由 <code>this</code> 访问节点成员；此时 <code>node_reset()</code> 开始清理成员数据，停止顺序就没有得到证明。</p>
+
+  <h3>现在不能直接断言的结论</h3>
+  <p>仅凭这些代码，不能断言 detach 就是现场 OOM 的唯一原因。要建立这个因果关系，还需要真实运行环境中的线程数量、退出时刻、内存变化和调用时间线。</p>
+
+  <p><code>BallptSynth</code> 虽然使用 <code>std::jthread</code>，但随后也调用了 <code>detach()</code>。线程类型不同，不会改变 detach“不等待”的含义。</p>
+
+  <h2 id="decision">8. 当前项目应先形成的判断</h2>
+
+  <p>只要工作线程会访问节点的 <code>this</code> 或成员数据，owner 就需要在清理和析构前证明它已经结束。</p>
+
+  <pre><code>请求工作线程停止       // 下一课解释
+等待它真正返回：join
+然后清理共享数据
+最后允许节点析构</code></pre>
+
+  <p>这里不能直接把 <code>detach()</code> 替换成 <code>join()</code> 就算完成，因为工作线程如果没有退出条件，<code>join()</code> 可能一直等待。下一课将补上缺失的“协作式停止请求”。</p>
+
+  <section class="quiz" data-quiz data-correct="may-run"
+    data-correct-feedback="正确。detach 只解除关联；工作线程可能仍在使用 this 和共享数据。"
+    data-wrong-feedback="再看第 4 节：detach 返回只代表线程对象不再关联，并不代表执行流已经结束。">
+    <h2 id="exercise">本课唯一练习</h2>
+
+    <pre><code>std::thread worker([this] {
+    use(member_data_);
+});
+
+worker.detach();
+member_data_.clear();</code></pre>
+
+    <p><code>detach()</code> 返回后，下面哪句话一定正确？</p>
+
+    <div class="quiz-options">
+      <button type="button" data-answer="may-run" aria-pressed="false">线程仍可能运行</button>
+      <button type="button" data-answer="has-stop" aria-pressed="false">线程已经停止了</button>
+    </div>
+    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+  </section>
+
+  <h2 id="checkpoint">完成标准</h2>
+  <p>不看上文，能说出：</p>
+  <ol>
+    <li><code>join()</code> 和 <code>detach()</code> 都会让线程对象不再 joinable。</li>
+    <li>只有 <code>join()</code> 返回能证明工作线程已经结束。</li>
+    <li><code>detach()</code> 不会请求停止，并且让 owner 失去原线程对象上的等待能力。</li>
+  </ol>
+
+  <footer>
+    <a href="0001-thread-object-vs-execution.html">上一课</a> ·
+    <a href="../reference/thread-state-transitions.html">状态转换速查</a><br>
+    下一课：停止请求为什么只是协作协议，以及工作线程如何观察它。<br>
+    有不清楚的地方，向教师指出具体小节，不要带着模糊感进入下一课。
+  </footer>
+</main>
+</body>
+</html>

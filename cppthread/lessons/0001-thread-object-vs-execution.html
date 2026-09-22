@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 1 课：为什么线程需要 join</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Lesson 0001 · 约 10 分钟</div>
+    <h1>为什么线程需要 <code>join</code></h1>
+    <p class="lead">从你已经熟悉的“程序按顺序执行”，一步一步走到 <code>std::thread</code>、<code>joinable</code> 和 <code>join</code>。</p>
+  </header>
+
+  <div class="callout">
+    <strong>本课只解决两个问题：</strong><br>
+    1. <code>joinable</code> 到底表示什么？<br>
+    2. 为什么创建线程后通常必须 <code>join</code>？
+  </div>
+
+  <h2 id="known">1. 从已知开始：普通程序只有一条执行路线</h2>
+  <p>先看一个没有线程的程序：</p>
+
+  <pre><code>int main()
+{
+    step_a();
+    step_b();
+    step_c();
+}</code></pre>
+
+  <p>它像一个人按清单做事：</p>
+
+  <div class="timeline">
+    <div><strong>同一个执行者</strong><code>step_a()</code> → <code>step_b()</code> → <code>step_c()</code></div>
+  </div>
+
+  <p>这里的“执行者”叫作<strong>执行流</strong>：代码当前执行到哪里、下一步执行哪一行。</p>
+  <p><code>main()</code> 所在的执行流通常称为<strong>主线程</strong>。</p>
+
+  <h2 id="second-flow">2. 创建 <code>std::thread</code>：增加第二个执行者</h2>
+
+  <pre><code>#include &lt;chrono&gt;
+#include &lt;iostream&gt;
+#include &lt;thread&gt;
+
+int main()
+{
+    std::thread worker([] {
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        std::cout &lt;&lt; "工作完成\n";
+    });
+
+    std::cout &lt;&lt; "主线程继续\n";
+    worker.join();
+    std::cout &lt;&lt; "全部完成\n";
+}</code></pre>
+
+  <p>执行到 <code>std::thread worker(...)</code> 时，会发生两件不同的事：</p>
+
+  <table>
+    <thead><tr><th>发生的事</th><th>在哪里</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td>创建名为 <code>worker</code> 的对象</td><td>主线程的 <code>main()</code> 中</td><td>让主线程以后能管理新线程</td></tr>
+      <tr><td>启动新的执行流</td><td>由运行环境调度</td><td>执行 lambda 中的代码</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>关键区别：</strong><code>worker</code> 是一个 C++ 对象；执行 lambda 的工作线程是一条实际执行流。它们有关联，但不是同一个东西。
+  </div>
+
+  <p>创建完成后，两个执行者可以同时向前走：</p>
+
+  <div class="timeline">
+    <div><strong>主线程</strong>打印“主线程继续” → 调用 <code>join()</code> → 等待</div>
+    <div><strong>工作线程</strong>等待 2 秒 → 打印“工作完成” → 线程函数返回</div>
+  </div>
+
+  <p>哪一条先获得 CPU 没有固定保证。因此创建线程不等于“先把工作做完，再回到主线程”。</p>
+
+  <h2 id="problem">3. 新问题：谁负责确认工作线程结束？</h2>
+
+  <p>主线程可以比工作线程更快走到后面的代码。于是必须回答：</p>
+
+  <div class="project-note">
+    工作线程真的结束了吗？如果它还在使用共享数据，主线程现在能清空这些数据吗？
+  </div>
+
+  <p>只看 <code>worker</code> 这个变量是否存在，不能证明工作线程已经结束。</p>
+  <p>C++ 因此要求线程对象的 owner 明确处理它与工作线程之间的关联。这个尚未处理完的责任，就是理解 <code>joinable</code> 的入口。</p>
+
+  <h2 id="joinable">4. <code>joinable</code>：这笔线程责任是否还没结清</h2>
+
+  <p><strong>定义：</strong>如果一个 <code>std::thread</code> 对象仍然关联着一条尚未被 <code>join()</code> 或 <code>detach()</code> 的线程，那么它是 <strong>joinable</strong>。</p>
+
+  <p>把 <code>joinable</code> 暂时理解成：</p>
+
+  <div class="callout">
+    这个线程对象是否还有一笔必须处理的“线程收尾责任”？
+  </div>
+
+  <table>
+    <thead><tr><th>时刻</th><th>工作线程状态</th><th><code>worker.joinable()</code></th><th>原因</th></tr></thead>
+    <tbody>
+      <tr><td>创建之前</td><td>不存在</td><td><code>false</code></td><td>没有关联线程</td></tr>
+      <tr><td>创建之后</td><td>正在运行</td><td><code>true</code></td><td>已关联，尚未收尾</td></tr>
+      <tr><td>线程函数已经返回</td><td>已经结束</td><td><code>true</code></td><td>执行结束不会自动完成 join</td></tr>
+      <tr><td>成功调用 <code>join()</code> 后</td><td>已经结束</td><td><code>false</code></td><td>关联已经由 owner 收尾</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>最容易混淆的地方：</strong><code>joinable()</code> 不是“工作线程是否仍在运行”的检测器。</p>
+
+  <pre><code>工作线程仍在运行       → 可能 joinable
+工作线程已经返回       → 仍可能 joinable
+已经成功调用 join()    → 不再 joinable</code></pre>
+
+  <h2 id="join">5. <code>join()</code> 到底做什么？</h2>
+
+  <p><strong>定义：</strong><code>join()</code> 让调用它的线程等待，直到关联的工作线程已经结束。</p>
+
+  <p>在示例中，是主线程执行：</p>
+
+  <pre><code>worker.join();</code></pre>
+
+  <p>它的行为取决于工作线程当前状态：</p>
+
+  <table>
+    <thead><tr><th>调用 <code>join()</code> 时</th><th>主线程会怎样</th></tr></thead>
+    <tbody>
+      <tr><td>工作线程仍在运行</td><td>主线程停在 <code>join()</code>，等待工作线程返回</td></tr>
+      <tr><td>工作线程已经返回</td><td>不需要继续等，快速完成收尾</td></tr>
+    </tbody>
+  </table>
+
+  <p><code>join()</code> 成功返回时，我们得到两个确定事实：</p>
+
+  <ol>
+    <li>工作线程的入口函数已经返回。</li>
+    <li><code>worker.joinable()</code> 已变为 <code>false</code>。</li>
+  </ol>
+
+  <div class="callout">
+    <strong><code>join()</code> 不会命令线程停止。</strong><br>
+    它只负责等待。工作线程必须先自行执行到函数末尾或 <code>return</code>，<code>join()</code> 才能完成。
+  </div>
+
+  <h2 id="why">6. 为什么必须 <code>join</code>？</h2>
+
+  <h3>原因一：确认可以安全进入下一阶段</h3>
+  <p>如果工作线程正在读取一个容器，主线程就不能仅凭猜测去清空它。主线程需要一个明确边界：</p>
+
+  <pre><code>工作线程返回
+    ↓
+join() 返回
+    ↓
+主线程现在才知道工作线程不会再访问共享数据
+    ↓
+清理共享数据</code></pre>
+
+  <h3>原因二：线程对象析构前必须完成收尾</h3>
+  <p>如果一个 <code>std::thread</code> 对象析构时仍然是 joinable，标准规定程序调用 <code>std::terminate()</code>。</p>
+
+  <p>因此下面的代码不是“主线程离开后让 worker 自己完成”，而是错误：</p>
+
+  <pre><code>void run()
+{
+    std::thread worker(do_work);
+} // worker 仍 joinable：程序会 terminate</code></pre>
+
+  <p>最小正确形式是：</p>
+
+  <pre><code>void run()
+{
+    std::thread worker(do_work);
+    worker.join();
+} // 已经不再 joinable，可以析构</code></pre>
+
+  <p class="source">规范来源：<a href="https://eel.is/c++draft/thread.thread.class">C++ Working Draft [thread.thread.class]</a> 与 <a href="https://eel.is/c++draft/thread.thread.destr">[thread.thread.destr]</a>。</p>
+
+  <h2 id="project">7. 映射到当前项目</h2>
+
+  <table>
+    <thead><tr><th>项目代码</th><th>它代表什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>msg_process_thread_</code></td><td>线程对象的保存位置，也是生命周期 owner 的入口</td></tr>
+      <tr><td><code>PoseSynth::exec_loop_pub()</code></td><td>工作线程实际执行的入口函数</td></tr>
+      <tr><td><code>node_reset()</code></td><td>清理工作线程可能访问的数据</td></tr>
+    </tbody>
+  </table>
+
+  <p>因此安全顺序不能只是“处理线程对象，然后立即清数据”。必须最终能够证明：</p>
+
+  <pre><code>exec_loop_pub() 已经返回
+    ↓
+等待它的 join() 已经返回
+    ↓
+node_reset() 才开始清理共享数据</code></pre>
+
+  <p>项目现在使用的 <code>detach()</code> 为什么不能提供这个证明，留到下一课。现在只需掌握：<strong><code>join()</code> 是 owner 确认执行流已经结束的等待边界。</strong></p>
+
+  <section class="quiz" data-quiz data-correct="ttf"
+    data-correct-feedback="正确：创建后为 true；函数返回但未 join 时仍为 true；join 后为 false。"
+    data-wrong-feedback="再看第 4 节：线程函数返回，不会自动完成线程对象的收尾责任。">
+    <h2 id="exercise">本课唯一练习</h2>
+    <p>依次观察 A、B、C 三个时刻，<code>worker.joinable()</code> 的结果是什么？</p>
+
+    <pre><code>std::thread worker([] {});       // A：刚创建
+std::this_thread::sleep_for(1s); // B：线程函数已经返回
+worker.join();                   // C：join 已返回</code></pre>
+
+    <div class="quiz-options">
+      <button type="button" data-answer="ttf" aria-pressed="false">真、真、假</button>
+      <button type="button" data-answer="tff" aria-pressed="false">真、假、假</button>
+    </div>
+    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+  </section>
+
+  <h2 id="checkpoint">完成标准</h2>
+  <p>完成本课后，你应能不看页面说出：</p>
+  <ol>
+    <li><code>joinable()</code> 判断的是关联责任，而不是线程此刻是否仍在运行。</li>
+    <li><code>join()</code> 会等待工作线程返回，但不会主动命令它停止。</li>
+    <li><code>join()</code> 返回后，才有了进入共享数据清理阶段的明确边界。</li>
+  </ol>
+
+  <footer>
+    <a href="../reference/thread-lifecycle-glossary.html">打开术语速查</a> ·
+    <a href="0002-join-vs-detach.html">下一课：<code>join()</code>、<code>detach()</code> 和线程对象状态转换</a>。<br>
+    如果某一步仍然跳跃，向教师指出具体小节，不要带着模糊感进入下一课。
+  </footer>
+</main>
+</body>
+</html>
+

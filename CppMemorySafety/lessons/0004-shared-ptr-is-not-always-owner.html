@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>第 4 课 · shared_ptr 不一定是 owner</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script><script src="../assets/theme-toggle.js"></script></head>
+<title>第 4 课 · shared_ptr 不一定是 owner</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
 <body><div class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0004 · Ownership aliases</p><h1><code>shared_ptr</code> 不一定拥有对象</h1><p class="lede">判断所有权要看控制块与 deleter；只看类型名，会把借用误认成共享所有权。</p></header>
 <h2>技能目标</h2><p>能区分真正拥有资源的 <code>shared_ptr</code>、浅拷贝描述符和用空 deleter 包装的 borrower。</p>
 <h2>真正的 owner</h2>

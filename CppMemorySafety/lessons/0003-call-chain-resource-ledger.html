@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>第 3 课 · 调用链资源账本</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script><script src="../assets/theme-toggle.js"></script></head>
+<title>第 3 课 · 调用链资源账本</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
 <body><div class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0003 · Resource ledger</p><h1>沿调用链建立资源账本</h1><p class="lede">不要在单个函数里猜生命周期；把每种资源从 acquire 一直追到最后使用和 release。</p></header>
 <h2>技能目标</h2><p>面对跨多层函数的代码，能把名字相似但生命周期不同的对象拆成独立账目。</p>
 <h2>先画调用链，再列资源</h2>

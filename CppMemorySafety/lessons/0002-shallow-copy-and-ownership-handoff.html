@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>第 2 课 · 浅拷贝与清理责任交接</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script><script src="../assets/theme-toggle.js"></script></head>
+<title>第 2 课 · 浅拷贝与清理责任交接</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
 <body><div class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0002 · Shallow copies</p><h1>浅拷贝不会自动转移所有权</h1><p class="lede">复制句柄只增加了一个地址记录；清理责任是否交接，是代码约定，不是语言保证。</p></header>
 <h2>技能目标</h2><p>能区分“描述符复制”“资源复制”“语言层面的 move”和“人工约定的清理责任交接”。</p>
 <h2>两个描述符，一块资源</h2>

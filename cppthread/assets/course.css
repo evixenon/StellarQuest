@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --ink: #17212b;
   --muted: #586574;
   --paper: #fbfaf6;
@@ -10,6 +10,28 @@
   --warn: #8b4513;
   --code: #18212b;
   --code-ink: #edf4f7;
+}
+
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e8e6e3;
+  --muted: #b4b9c0;
+  --paper: #171c20;
+  --panel: #242b30;
+  --line: #465159;
+  --accent: #7bd5bb;
+  --accent-soft: #1c3b36;
+  --warn: #e9aa78;
+  --code: #10161c;
+  --code-ink: #edf4f7;
+  --inline-code: #a4e8d4;
+  --inline-bg: #263d39;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --inline-code: #075c50;
+  --inline-bg: #eaf2ef;
 }
 
 * { box-sizing: border-box; }
@@ -50,12 +72,12 @@ th, td { text-align: left; vertical-align: top; border: 1px solid var(--line); p
 th { background: var(--accent-soft); }
 pre { overflow-x: auto; background: var(--code); color: var(--code-ink); border-radius: 8px; padding: 20px; line-height: 1.55; }
 code { font-family: Consolas, "Cascadia Code", monospace; }
-:not(pre) > code { color: #075c50; background: #eaf2ef; padding: .12em .35em; border-radius: 4px; }
+:not(pre) > code { color: var(--inline-code); background: var(--inline-bg); padding: .12em .35em; border-radius: 4px; }
 a { color: var(--accent); text-underline-offset: 3px; }
 .quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
-button { border: 1px solid var(--accent); border-radius: 6px; padding: 12px 16px; color: var(--accent); background: white; font: inherit; font-weight: 700; cursor: pointer; }
+button { border: 1px solid var(--accent); border-radius: 6px; padding: 12px 16px; color: var(--accent); background: var(--panel); font: inherit; font-weight: 700; cursor: pointer; }
 button:hover, button:focus-visible { background: var(--accent-soft); }
-button[aria-pressed="true"] { color: white; background: var(--accent); }
+button[aria-pressed="true"] { color: var(--paper); background: var(--accent); }
 .quiz-feedback { min-height: 3em; font-weight: 650; }
 .source { color: var(--muted); font-size: .94rem; }
 footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); }

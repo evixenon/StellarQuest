@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>线程生命周期术语速查</title>
   <link rel="stylesheet" href="../assets/course.css">
+  <link rel="stylesheet" href="../../assets/theme-toggle.css">
+  <script src="../../assets/theme.js"></script>
 </head>
 <body>
 <main>
@@ -27,6 +29,7 @@
       <tr><td><code>jthread</code></td><td>C++20 joining thread。析构 joinable 对象时先请求停止，再 join；它不会强制终止线程函数。</td></tr>
       <tr><td><code>stop_source</code></td><td>停止状态的请求端；调用 <code>request_stop()</code> 将共享停止状态设为“已请求”。</td></tr>
       <tr><td><code>stop_token</code></td><td>停止状态的只读观察端；工作函数通过 <code>stop_requested()</code> 决定何时返回。</td></tr>
+      <tr><td>stop-aware wait</td><td>C++20 <code>condition_variable_any::wait(lock, token, pred)</code>：在等待期间接收该 token 的停止通知；返回值表示谓词是否为真，而不是是否停止。工作到来仍须生产者通知。</td></tr>
       <tr><td>共享数据</td><td>可能被多条执行流访问的数据；在线程退出被确认前不能假定可安全清空或销毁。</td></tr>
     </tbody>
   </table>
@@ -41,4 +44,5 @@
 </main>
 </body>
 </html>
+
 

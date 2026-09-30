@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>第 7 课：jthread 自动收尾，但不会强制停止</title>
   <link rel="stylesheet" href="../assets/course.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <script src="../assets/course-nav.js" defer></script>
   <script src="../assets/quiz.js" defer></script>
 </head>
 <body>
@@ -237,9 +239,10 @@ void run(std::stop_token token)
   <footer>
     <a href="0006-complete-std-thread-stop-protocol.html">上一课</a> ·
     <a href="../reference/thread-lifecycle-glossary.html">线程生命周期术语速查</a><br>
-    下一课：把停止请求接入阻塞等待，比较普通 <code>condition_variable</code> 与可接收 stop token 的等待方式。<br>
+    <a href="0008-stop-aware-condition-wait.html">下一课：让等待响应 <code>stop_token</code></a>。<br>
     有不清楚的地方，向教师指出具体小节，不要带着模糊感进入下一课。
   </footer>
 </main>
 </body>
 </html>
+

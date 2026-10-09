@@ -42,7 +42,17 @@
       { file: "0017-branch-braces.html", title: "第 17 课 · if…else 使用花括号" },
       { file: "0018-preprocessor-column-zero.html", title: "第 18 课 · 预处理从列首开始" },
       { file: "0019-class-section-order.html", title: "第 19 课 · 类分区顺序" },
-      { file: "0020-namespace-indentation.html", title: "第 20 课 · 命名空间不缩进" }
+      { file: "0020-namespace-indentation.html", title: "第 20 课 · 命名空间不缩进" },
+      { file: "0021-structs-vs-classes.html", title: "第 21 课 · struct 与 class" },
+      { file: "0022-private-data-members.html", title: "第 22 课 · 数据成员私有化" },
+      { file: "0023-explicit-constructors.html", title: "第 23 课 · explicit 构造函数" },
+      { file: "0024-override-specifier.html", title: "第 24 课 · 明确标注 override" },
+      { file: "0025-no-virtual-default-arguments.html", title: "第 25 课 · 虚函数不用默认实参" },
+      { file: "0026-nullptr.html", title: "第 26 课 · 空指针用 nullptr" },
+      { file: "0027-sizeof-variable.html", title: "第 27 课 · sizeof 优先变量" },
+      { file: "0028-named-casts.html", title: "第 28 课 · 使用具名转换" },
+      { file: "0029-readable-auto.html", title: "第 29 课 · auto 不隐藏类型" },
+      { file: "0030-const-correctness.html", title: "第 30 课 · 用 const 表达只读" }
     ]
   };
   const host = document.querySelector(".wrap, article") || document.body;

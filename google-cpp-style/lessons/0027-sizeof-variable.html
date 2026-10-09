@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 27 课 · sizeof 优先变量</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0027 · Other C++ Features</p><h1>有对应变量时，sizeof 写变量</h1><p class="lede">约 3 分钟：让尺寸表达式随着变量类型一起变化。</p></header>
+<div class="rule-card"><strong>Style 27</strong><p>优先写 <code>sizeof(variable)</code>，而不是重复变量的类型名。没有对应变量时，使用 <code>sizeof(Type)</code> 是合理的。</p></div>
+<h2>为什么</h2><p>如果变量类型改了，重复写出的类型名可能漏改。用变量表达尺寸，可以减少一个必须同步维护的地方。</p>
+<p class="bad-label">违规案例</p><pre><code>struct Sample {
+  int reading;
+};
+
+Sample sample{};
+auto bytes = sizeof(Sample);</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>这里只想求 sample 对象自身占用的字节数。保留其声明，把尺寸表达式绑定到该变量。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">Sample sample{};
+auto bytes = sizeof(Sample);</textarea><ul class="checklist"><li>改为 sizeof(sample)。</li><li>保留括号，便于读出操作对象。</li><li>不把 sizeof 当成序列化长度或元素个数。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>Sample sample{};
+auto bytes = sizeof(sample);</code></pre><p>sizeof 返回字节数，可能包含对齐填充。普通对象的 sizeof 操作数不会被求值；若 sample 是指针，sizeof(sample) 测的是指针本身，不是它指向的对象。</p></div></section>
+<p class="micro">闭卷检查：<code>Sample* sample</code> 和 <code>Sample sample</code> 中，同一个 sizeof(sample) 分别在测什么？</p>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#sizeof">Google C++ Style Guide — sizeof</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴出你的尺寸表达式和变量声明，我可以帮你区分对象、指针和容器内容。</div><div class="links"><a href="../reference/0002-class-and-type-checklist.html">类与类型速查表</a> · <a href="0021-structs-vs-classes.html">复习：被动数据</a> · <a href="0026-nullptr.html">上一课</a> · <a href="0028-named-casts.html">下一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

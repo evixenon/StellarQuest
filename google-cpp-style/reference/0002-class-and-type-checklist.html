@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Google C++ 类与类型速查表</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../../assets/theme-toggle.css"><script src="../../assets/theme.js"></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Google C++ Style · Reference 0002</p><h1>类接口与类型表达：10 条检查</h1><p class="lede">第 21–30 课的压缩回忆卡。先尝试复述，再沿链接核对边界；打印后也能作为 review 清单。</p></header>
+<h2>类接口</h2><table><thead><tr><th scope="col">检查点</th><th scope="col">关键边界</th><th scope="col">课程</th></tr></thead><tbody>
+<tr><td>被动数据用 struct，其他用 class</td><td>struct 可有辅助方法，不是看到方法就改 class</td><td><a href="../lessons/0021-structs-vs-classes.html">21</a></td></tr>
+<tr><td>class 的数据成员私有化</td><td>常量数据成员有例外；迁移时检查所有使用点</td><td><a href="../lessons/0022-private-data-members.html">22</a></td></tr>
+<tr><td>可单实参调用的构造函数加 explicit</td><td>计入默认参数；复制、移动构造函数除外</td><td><a href="../lessons/0023-explicit-constructors.html">23</a></td></tr>
+<tr><td>普通覆盖写 override</td><td>virtual、override、final 恰好选一个；保留签名</td><td><a href="../lessons/0024-override-specifier.html">24</a></td></tr>
+<tr><td>虚函数不带默认实参</td><td>默认实参与动态派发绑定方式不同；调用点明确给值</td><td><a href="../lessons/0025-no-virtual-default-arguments.html">25</a></td></tr>
+</tbody></table>
+<h2>类型表达</h2><table><thead><tr><th scope="col">检查点</th><th scope="col">关键边界</th><th scope="col">课程</th></tr></thead><tbody>
+<tr><td>空指针使用 nullptr</td><td>整数仍用 0，空字符用 '\0'；注意重载选择</td><td><a href="../lessons/0026-nullptr.html">26</a></td></tr>
+<tr><td>优先 sizeof(variable)</td><td>无变量时可写类型；指针尺寸不等于对象尺寸</td><td><a href="../lessons/0027-sizeof-variable.html">27</a></td></tr>
+<tr><td>显式转换用合适的具名转换</td><td>static_cast 不提供范围检查，也不是万能转换</td><td><a href="../lessons/0028-named-casts.html">28</a></td></tr>
+<tr><td>auto 必须服务于可读性或安全性</td><td>类型显然或不重要时很合适；不是一律禁用</td><td><a href="../lessons/0029-readable-auto.html">29</a></td></tr>
+<tr><td>只读接口表达 const</td><td>对象可以仍有修改操作；只读不等于所有成员 const</td><td><a href="../lessons/0030-const-correctness.html">30</a></td></tr>
+</tbody></table>
+<h2>闭卷自检</h2><p>随机选三条，每条都说出一个错误案例、一次最小改写和一个不能机械套用的边界。说不清时回到该课练习，而不是只重读答案。</p>
+<p class="cite">权威依据：<a href="https://google.github.io/styleguide/cppguide.html">Google C++ Style Guide</a>。本卡不替代各课所链接的官方规则和例外。</p><div class="links"><a href="0001-core-style-checklist.html">前 20 课核心检查表</a> · <a href="../lessons/0021-structs-vs-classes.html">从第 21 课开始</a> · <a href="../RESOURCES.md">资源台账</a></div></main></body></html>

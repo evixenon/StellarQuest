@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 30 课 · 用 const 表达只读</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0030 · Other C++ Features</p><h1>用 const 表达只读接口</h1><p class="lede">约 4 分钟：让“只读”不只是实现中的巧合，而是接口的承诺。</p></header>
+<div class="rule-card"><strong>Style 30</strong><p>除非有理由不这样做，参数所指向或引用的对象在函数中不被修改时，应加 const；不修改对象逻辑状态的成员函数也应标为 const。</p></div>
+<h2>为什么</h2><p>const 让读者看见修改权限，也让编译器拒绝意外写入。只读成员函数还能用于 const 对象，避免调用方为了查询状态而放弃只读约束。</p>
+<p class="bad-label">违规案例</p><pre><code>class Counter {
+ public:
+  int count() { return count_; }
+
+ private:
+  int count_ = 0;
+};
+
+int ReadCount(Counter&amp; counter) {
+  return counter.count();
+}</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>两个函数只读取计数。补齐只读承诺，使 ReadCount 能接收 const Counter。改完再回看第 22 课的访问器。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">class Counter {
+ public:
+  int count() { return count_; }
+
+ private:
+  int count_ = 0;
+};
+
+int ReadCount(Counter&amp; counter) {
+  return counter.count();
+}</textarea><ul class="checklist"><li>count() 的 const 放在参数列表之后。</li><li>ReadCount 接收 const Counter&amp;。</li><li>不把 count_ 变成 const，类仍可能需要递增它。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>class Counter {
+ public:
+  int count() const { return count_; }
+
+ private:
+  int count_ = 0;
+};
+
+int ReadCount(const Counter&amp; counter) {
+  return counter.count();
+}</code></pre><p>不要混淆“查询不修改状态”和“对象永远不可修改”。const 成员函数约束这次操作；它不要求所有数据成员永久为 const。</p></div></section>
+<div class="callout"><strong>本阶段复习</strong><p>明天不看答案，重做第 23、26、30 课；三天后重做第 24、25、28 课。每次先说风险，再写修改。完成课程不等于已经掌握，欢迎把你的改写贴给我校准下一阶段。</p></div>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Use_of_const">Google C++ Style Guide — Use of const</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>遇到缓存或逻辑状态的边界时，贴具体行为，我们先判断只读承诺是否成立，再决定 const 或 mutable。</div><div class="links"><a href="../reference/0002-class-and-type-checklist.html">类与类型速查表</a> · <a href="0022-private-data-members.html">复习：只读访问器</a> · <a href="0029-readable-auto.html">上一课</a> · <a href="../MISSION.md">学习任务</a></div></main><script src="../assets/exercise.js"></script></body></html>

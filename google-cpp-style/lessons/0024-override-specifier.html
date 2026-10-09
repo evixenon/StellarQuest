@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 24 课 · 明确标注 override</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0024 · Classes</p><h1>覆盖基类方法时写 override</h1><p class="lede">约 4 分钟：把“我想覆盖它”变成编译器检查的承诺。</p></header>
+<div class="rule-card"><strong>Style 24</strong><p>声明虚函数或覆盖函数时，在 virtual、override、final 中恰好选一个。普通覆盖用 override；如果还要禁止继续覆盖，用 final，不重复叠加标记。</p></div>
+<h2>为什么</h2><p>基类签名变化时，override 能把失效的覆盖变成编译错误。仅写 virtual，不会告诉编译器“这个函数必须覆盖现有方法”。</p>
+<p class="bad-label">违规案例</p><pre><code>class Renderer {
+ public:
+  virtual ~Renderer() = default;
+  virtual void Render() const = 0;
+};
+
+class TextRenderer : public Renderer {
+ public:
+  virtual void Render() const;
+};</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>只修正派生类的方法声明，保持返回类型、参数和 const 完全一致。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">class TextRenderer : public Renderer {
+ public:
+  virtual void Render() const;
+};</textarea><ul class="checklist"><li>使用 void Render() const override。</li><li>删除重复的 virtual。</li><li>本题没有禁止继续覆盖的需求，不添加 final。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>class TextRenderer : public Renderer {
+ public:
+  void Render() const override;
+};</code></pre><p>基类首次引入虚函数用 virtual；派生类说明覆盖关系用 override。override 放在 const 之后。</p></div></section>
+<p class="micro">闭卷追问：如果误删 const，override 能帮你发现什么？不要只回答“风格不一致”。</p>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Inheritance">Google C++ Style Guide — Inheritance</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>如果编译器报“marked override but does not override”，贴出基类和派生类声明，我们逐项对比。</div><div class="links"><a href="../reference/0002-class-and-type-checklist.html">类与类型速查表</a> · <a href="0023-explicit-constructors.html">上一课</a> · <a href="0025-no-virtual-default-arguments.html">下一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

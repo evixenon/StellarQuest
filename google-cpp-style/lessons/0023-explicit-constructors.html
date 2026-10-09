@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 23 课 · explicit 构造函数</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0023 · Classes</p><h1>单实参构造函数标为 explicit</h1><p class="lede">约 4 分钟：让“从整数构造对象”在使用点看得见。</p></header>
+<div class="rule-card"><strong>Style 23</strong><p>能用一个实参调用的构造函数必须标为 explicit，包括其他参数有默认值的情况。复制和移动构造函数不这样标注；指南还列出少数特殊例外。</p></div>
+<h2>为什么</h2><p>没有 explicit 时，调用方可能在看似传整数的地方隐式构造一个对象。把构造写出来，读者才能直接看见类型边界。</p>
+<p class="bad-label">违规案例</p><pre><code>class RetryCount {
+ public:
+  RetryCount(int value) : value_(value) {}
+
+ private:
+  int value_;
+};
+
+void Schedule(RetryCount retries);
+void Start() { Schedule(3); }</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>阻止 int 隐式变成 RetryCount，并修正现有调用；不是只改构造函数就结束。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">class RetryCount {
+ public:
+  RetryCount(int value) : value_(value) {}
+
+ private:
+  int value_;
+};
+
+void Schedule(RetryCount retries);
+void Start() { Schedule(3); }</textarea><ul class="checklist"><li>构造函数前加 explicit。</li><li>调用点明确写出 RetryCount{3}。</li><li>不要改成 RetryCount retries = 3，这仍请求隐式转换。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>class RetryCount {
+ public:
+  explicit RetryCount(int value) : value_(value) {}
+
+ private:
+  int value_;
+};
+
+void Schedule(RetryCount retries);
+void Start() { Schedule(RetryCount{3}); }</code></pre><p>explicit 不禁止直接构造。它要求本次转换的意图由调用方写出来。</p></div></section>
+<p class="micro">明天不看答案判断：<code>RetryCount(int value, bool verbose = false)</code> 能否省略 explicit？为什么？</p>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Implicit_Conversions">Google C++ Style Guide — Implicit Conversions</a>，注意“可用一个实参调用”与复制、移动构造函数的区别。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴一个你觉得应该允许隐式转换的类型，我们可以一起核对规则和例外。</div><div class="links"><a href="../reference/0002-class-and-type-checklist.html">类与类型速查表</a> · <a href="0022-private-data-members.html">上一课</a> · <a href="0024-override-specifier.html">下一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

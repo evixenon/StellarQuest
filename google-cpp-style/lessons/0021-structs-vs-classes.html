@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 21 课 · struct 与 class</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0021 · Classes</p><h1>被直接读写的数据包用 struct</h1><p class="lede">约 4 分钟：根据类型的用途选关键字，而不是根据成员多少。</p></header>
+<div class="rule-card"><strong>Style 21</strong><p>struct 用于被动承载数据的对象；其他类型使用 class。需要维护状态约束、提供行为的对象，不要仅为省一个 public 分区写成 struct。</p></div>
+<h2>为什么</h2><p>读者看到 struct，就预期它的字段可以直接访问；看到 class，就预期通过接口使用它。让关键字承担这个信号，比两种写法随意混用更省心。</p>
+<p class="micro">边界：struct 可以有构造函数、析构函数或比较等辅助方法；不是“出现一个方法就必须改为 class”。本课只判断一个纯数据包。</p>
+<p class="bad-label">违规案例</p><pre><code>class ScreenPoint {
+ public:
+  int row = 0;
+  int column = 0;
+};</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>调用方直接读写两个坐标，没有需要保护的不变量。把它改成明确的数据包，保留默认值。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">class ScreenPoint {
+ public:
+  int row = 0;
+  int column = 0;
+};</textarea><ul class="checklist"><li>使用 struct，移除多余的 public 分区。</li><li>字段保留 snake_case，不加 class 成员的尾部下划线。</li><li>不添加不需要的 getter 和 setter。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>struct ScreenPoint {
+  int row = 0;
+  int column = 0;
+};</code></pre><p>复习第 8 课：struct 的数据成员与普通变量一样命名。关键字改变了读者预期，但没有改变坐标的含义。</p></div></section>
+<p class="micro">明天闭卷回忆：一个必须阻止非法状态的账户对象，更适合哪一个关键字？先说理由，再查下一课。</p>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Structs_vs._Classes">Google C++ Style Guide — Structs vs. Classes</a>，重点读 Decision 中对被动数据的界定。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴一个真实类型的用途和成员，我可以陪你判断它是不是被动数据。</div><div class="links"><a href="../reference/0002-class-and-type-checklist.html">类与类型速查表</a> · <a href="0008-variable-names.html">复习：变量命名</a> · <a href="0020-namespace-indentation.html">上一课</a> · <a href="0022-private-data-members.html">下一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

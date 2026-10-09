@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 28 课 · 使用具名转换</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0028 · Other C++ Features</p><h1>数值强转写成 static_cast</h1><p class="lede">约 4 分钟：让转换的类别出现在代码里。</p></header>
+<div class="rule-card"><strong>Style 28</strong><p>需要显式类型转换时，使用合适的 C++ 具名转换，不用 C 风格转换。本课只练安全、明确的数值转换；不要把任何转换都机械地替换成 static_cast。</p></div>
+<h2>为什么</h2><p><code>(double)value</code> 只暴露目标类型，没有暴露转换类别。<code>static_cast&lt;double&gt;(value)</code> 更容易搜索和审查，也不会悄悄承担移除 const 或重新解释指针的职责。</p>
+<p class="bad-label">违规案例</p><pre><code>double CompletionRatio(int completed, int total) {
+  return (double)completed / total;
+}</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>调用契约保证 <code>0 &lt;= completed &lt;= total</code> 且 total &gt; 0。保留先转浮点再相除的顺序，只改转换写法。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">double CompletionRatio(int completed, int total) {
+  return (double)completed / total;
+}</textarea><ul class="checklist"><li>使用 static_cast&lt;double&gt;(completed)。</li><li>不能先做 completed / total 再转换。</li><li>不用 reinterpret_cast，也不取消浮点转换。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>double CompletionRatio(int completed, int total) {
+  return static_cast&lt;double&gt;(completed) / total;
+}</code></pre><p>代入 completed = 1、total = 2，应得到 0.5。若先做整数除法，得到的是 0。static_cast 本身不检查数值范围，也不解决除零；真实代码仍需满足或验证输入契约。</p></div></section>
+<p class="micro">明天解释：为什么 <code>static_cast&lt;double&gt;(completed / total)</code> 不是等价修改？</p>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Casting">Google C++ Style Guide — Casting</a>，注意具名转换各自承担的职责，以及类型构造等例外。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>遇到指针或继承层次的强转时，先贴类型关系，我们不靠换一个关键字猜安全性。</div><div class="links"><a href="../reference/0002-class-and-type-checklist.html">类与类型速查表</a> · <a href="0027-sizeof-variable.html">上一课</a> · <a href="0029-readable-auto.html">下一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

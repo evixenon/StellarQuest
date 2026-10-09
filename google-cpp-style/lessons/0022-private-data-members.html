@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 22 课 · 数据成员私有化</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0022 · Classes</p><h1>class 的数据成员放进 private</h1><p class="lede">约 4 分钟：让外部代码依赖接口，而不是可改写的内部状态。</p></header>
+<div class="rule-card"><strong>Style 22</strong><p>class 的数据成员应是 private；需要访问时，提供有意义的访问器。常量数据成员是指南列出的例外；第 21 课的被动 struct 也不是本规则的目标。</p></div>
+<h2>为什么</h2><p>开放一个可写字段，就把内部表示变成了调用方的依赖。字段私有化以后，类才能控制谁改变状态，并在以后更换内部实现。</p>
+<p class="bad-label">违规案例</p><pre><code>class Counter {
+ public:
+  void Increment() { ++count_; }
+  int count_ = 0;
+};</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>调用方只需要递增和读取计数。隐藏字段、添加只读访问器，并把 counter.count_ 改为接口调用。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">class Counter {
+ public:
+  void Increment() { ++count_; }
+  int count_ = 0;
+};
+
+int ReadCount(const Counter&amp; counter) {
+  return counter.count_;
+}</textarea><ul class="checklist"><li>count_ 放入 private 分区。</li><li>公开 count()，不额外开放 setter。</li><li>调用方改为 counter.count()。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>class Counter {
+ public:
+  void Increment() { ++count_; }
+  int count() const { return count_; }
+
+ private:
+  int count_ = 0;
+};
+
+int ReadCount(const Counter&amp; counter) {
+  return counter.count();
+}</code></pre><p>复习第 10、19 课：访问器可用 snake_case；public 在 private 前。这里的 const 表示读取不改变对象，第 30 课再集中练习。</p></div></section>
+<p class="micro">先回忆再对照：如果外部仍能随意赋值，新增 getter 是否已经完成了封装？</p>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Access_Control">Google C++ Style Guide — Access Control</a>。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>把字段改成 private 会影响旧调用方；贴出使用点，我可以帮你找出完整的迁移范围。</div><div class="links"><a href="../reference/0002-class-and-type-checklist.html">类与类型速查表</a> · <a href="0019-class-section-order.html">复习：类分区</a> · <a href="0021-structs-vs-classes.html">上一课</a> · <a href="0023-explicit-constructors.html">下一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

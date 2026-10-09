@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 29 课 · auto 不隐藏类型</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0029 · Other C++ Features</p><h1>auto 要让读者仍看得懂类型</h1><p class="lede">约 4 分钟：少打几个字，不应让读者多查一个定义。</p></header>
+<div class="rule-card"><strong>Style 29</strong><p>仅在类型推导让代码更清晰或更安全时使用 auto；当精确类型不重要，或从局部上下文就显然可知时，它很合适。它不是每个局部变量的默认写法。</p></div>
+<h2>为什么</h2><p>编译器能推导类型，不代表读者能就地理解它。数值单位、精度、是否复制等细节会影响判断；关键类型应该留在读者眼前。</p>
+<p class="micro">这是可读性判断，不是“auto 一律违规”。现代 C++ 项目对 auto 的偏好不同；本课按 Google 的读者优先原则练习。</p>
+<p class="bad-label">待改进案例</p><pre><code>auto timeout = settings.GetTimeout();
+auto retries = RetryCount{3};</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>已知 GetTimeout() 返回 <code>std::chrono::milliseconds</code>，但调用行看不出单位，而后续代码需要据此判断等待时间。显式写出该类型；第二行保留 auto。假设所在文件已直接包含 &lt;chrono&gt;。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">auto timeout = settings.GetTimeout();
+auto retries = RetryCount{3};</textarea><ul class="checklist"><li>timeout 声明处显示 milliseconds 类型与单位。</li><li>retries 的初始化已经显示类型，可保留 auto。</li><li>不把 milliseconds 偷换成裸 int。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>std::chrono::milliseconds timeout = settings.GetTimeout();
+auto retries = RetryCount{3};</code></pre><p>第一行减少查定义的成本；第二行重复 RetryCount 没有增加信息。若局部上下文已经清楚展示返回类型，第一行也可能合理地使用 auto，不能脱离上下文判违规。</p></div></section>
+<p class="micro">隔两天回忆：第 27 课的 <code>auto bytes = sizeof(sample)</code> 是否隐藏了本题这种关键单位？试着解释两者的区别。</p>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Type_deduction">Google C++ Style Guide — Type Deduction</a>，优先读 Decision，而不是记住“禁用 auto”。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴一段带初始化和后续使用的 auto 声明，我可以按实际阅读成本陪你判断。</div><div class="links"><a href="../reference/0002-class-and-type-checklist.html">类与类型速查表</a> · <a href="0003-include-what-you-use.html">复习：直接包含依赖</a> · <a href="0028-named-casts.html">上一课</a> · <a href="0030-const-correctness.html">下一课</a></div></main><script src="../assets/exercise.js"></script></body></html>

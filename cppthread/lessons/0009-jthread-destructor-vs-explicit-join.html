@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 9 课：jthread 析构与显式 join 的边界</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Lesson 0009 · 约 15 分钟</div>
+    <h1><code>jthread</code> 析构做了什么，为什么还要显式 <code>join()</code></h1>
+    <p class="lead">上一课已经知道：停止请求必须被线程观察，线程真正返回后，owner 才能安全清理它访问的数据。本课只澄清一个边界：自动收尾和显式生命周期协议不是一回事。</p>
+  </header>
+
+  <div class="callout">
+    <strong>本课的唯一成果：</strong><br>
+    看到 <code>std::jthread</code> 时，能准确区分三件事：<strong>请求停止</strong>、<strong>等待线程返回</strong>、<strong>对象析构</strong>。尤其记住：<code>join()</code> 本身不会请求停止。
+  </div>
+
+  <h2 id="recall">1. 先从 <code>std::thread</code> 的旧问题开始</h2>
+
+  <p>假设一个线程函数会观察停止请求，并在请求后返回：</p>
+
+  <pre><code>std::thread worker([&amp;] {
+    while (!stop_requested()) {
+        do_one_piece_of_work();
+    }
+});
+
+// owner 准备销毁 worker 所依赖的对象
+request_stop();
+worker.join();
+clear_shared_state();</code></pre>
+
+  <p>这里的因果关系是：</p>
+  <ol>
+    <li><code>request_stop()</code> 只是在说“请结束”；它不证明线程已经结束。</li>
+    <li><code>join()</code> 等待线程函数真正返回；返回后，线程不再访问那些共享状态。</li>
+    <li>因此，依赖线程的共享状态要放在 <code>join()</code> 之后清理。</li>
+  </ol>
+
+  <p>如果忘记 <code>join()</code>，仍然 <code>joinable()</code> 的 <code>std::thread</code> 在析构时会调用 <code>std::terminate()</code>。这就是第 7 课引入 <code>jthread</code> 要解决的旧问题：不要让“忘记 join”直接变成程序终止。</p>
+
+  <h2 id="what-changes">2. <code>jthread</code> 到底替代了哪一段写法</h2>
+
+  <p><code>std::jthread</code> 不是另一种强制杀线程的工具。它把线程对象的默认收尾动作改成了下面这件事：</p>
+
+  <pre><code>std::jthread worker(task);
+
+// 离开作用域时，等价于一种自动收尾意图：
+if (worker.joinable()) {
+    worker.request_stop();
+    worker.join();
+}</code></pre>
+
+  <p>上面是帮助理解的<strong>概念展开</strong>，不是要求你手写的析构实现。真实的 <code>jthread</code> 析构函数会在仍然 joinable 时请求停止并等待线程结束。</p>
+
+  <div class="timeline">
+    <div><strong>1. 析构开始</strong><code>jthread</code> 发现自己仍拥有一个 joinable 线程。</div>
+    <div><strong>2. 请求停止</strong>它调用停止状态的 <code>request_stop()</code>。</div>
+    <div><strong>3. 等待返回</strong>它调用 <code>join()</code>，等待工作函数自行返回。</div>
+    <div><strong>4. 析构完成</strong>线程已不再执行，线程对象才完成销毁。</div>
+  </div>
+
+  <p>所以，下面的代码不会在 <code>worker</code> 离开作用域时立刻把线程“杀掉”：</p>
+
+  <pre><code>void run_for_a_while(std::stop_token token)
+{
+    while (!token.stop_requested()) {
+        do_one_piece_of_work();
+    }
+} // 这里返回，jthread 的 join 才能完成</code></pre>
+
+  <p>如果工作函数不观察 token、卡在无法返回的调用，或者自己的退出条件永远不成立，那么析构会卡在等待阶段。<code>jthread</code> 只是自动执行“请求并等待”，没有消除合作式停止的前提。</p>
+
+  <h2 id="explicit-join">3. 显式 <code>join()</code> 与析构的不同</h2>
+
+  <p>现在比较两段代码。它们都使用 <code>jthread</code>，但表达的责任不同。</p>
+
+  <h3>写法 A：把停止和等待交给析构</h3>
+  <pre><code>void shutdown_by_scope()
+{
+    std::jthread worker(run_for_a_while);
+
+    // 不再需要 worker；离开作用域
+} // 析构：request_stop() → join()</code></pre>
+
+  <p>这适合“作用域结束就是线程生命周期结束点”的简单场景。代码短，少一个遗漏 <code>join()</code> 的机会。</p>
+
+  <h3>写法 B：在业务边界显式完成协议</h3>
+  <pre><code>class Worker {
+public:
+    Worker()
+        : worker_([](std::stop_token token) { run_for_a_while(token); }) {}
+
+    void stop_and_join()
+    {
+        if (!worker_.joinable()) {
+            return;
+        }
+
+        worker_.request_stop();
+        worker_.join();
+        shared_state_.clear(); // join 之后才清理
+    }
+
+    ~Worker()
+    {
+        stop_and_join();
+    }
+
+private:
+    std::jthread worker_;
+    std::vector&lt;int&gt; shared_state_;
+};</code></pre>
+  <p>这里显式 <code>join()</code> 的价值不是“比析构更能停止线程”，而是把一个<strong>可读、可调用的生命周期边界</strong>放在业务代码中：调用者能看见“从这里开始，线程已经退出，之后才清理共享状态”。析构仍然是最后一道兜底，避免某条异常路径遗漏收尾。</p>
+
+  <div class="project-note">
+    <strong>关键区别：</strong><br>
+    <code>request_stop(); join();</code> 表示“先发出业务上的停止意图，再在这里确认线程已经返回”。<br>
+    单独的 <code>join();</code> 只表示“等待它自然结束”，不会替你发出停止请求。<br>
+    <code>jthread</code> 析构则会自动执行请求停止加等待，但发生在离开作用域时，可能隐藏了业务边界。
+  </div>
+
+  <h2 id="order">4. 为什么不能先清理，再依赖析构收尾</h2>
+
+  <p>下面的顺序是错误的：</p>
+
+  <pre><code>void bad_shutdown()
+{
+    shared_state_.clear(); // 错：线程可能仍在读写它
+    // 离开作用域后，jthread 才 request_stop() 和 join()
+}</code></pre>
+
+  <p>析构会等待线程结束，但等待发生得太晚：在等待前，线程仍可能访问已经清空、甚至已经析构的状态。正确顺序仍然是上一课的通用协议：</p>
+
+  <pre><code>禁止新的工作
+→ request_stop()
+→ 唤醒可能阻塞的等待
+→ join() 确认线程函数返回
+→ 清理线程访问的数据
+→ 析构依赖资源</code></pre>
+
+  <p>这里“唤醒”仍取决于等待方式：stop-aware 的条件变量等待可以把停止请求纳入等待条件；普通 <code>condition_variable</code>、<code>sleep_for</code> 或阻塞 I/O 则可能仍需要各自的唤醒或超时策略。<code>jthread</code> 的析构不会自动替所有阻塞操作设计唤醒协议。</p>
+
+  <h2 id="choice">5. 实际使用时怎么选</h2>
+
+  <table>
+    <thead><tr><th>情况</th><th>建议</th><th>原因</th></tr></thead>
+    <tbody>
+      <tr><td>线程只服务一个局部作用域</td><td>可以依赖 <code>jthread</code> 析构</td><td>作用域结束自然就是生命周期边界，代码简单</td></tr>
+      <tr><td>停止是一个业务动作</td><td>提供 <code>stop_and_join()</code> 或同等显式入口</td><td>让调用者看见停止发生在哪里，并能在 join 后做清理</td></tr>
+      <tr><td>线程要先停止再重启</td><td>先显式 <code>request_stop()</code>、<code>join()</code>，再启动新线程</td><td>避免旧线程与新线程同时使用同一份状态</td></tr>
+      <tr><td>工作函数可能不返回</td><td>先修复退出条件/阻塞唤醒；不要指望析构解决</td><td>析构同样会等待，问题只会表现为析构卡住</td></tr>
+    </tbody>
+  </table>
+
+  <section class="quiz" data-quiz data-correct="request-join-clear"
+    data-correct-feedback="正确。jthread 析构能自动做 request_stop + join，但把停止边界写出来时，必须先确认线程返回，再清理它访问的数据。"
+    data-wrong-feedback="再检查两个区别：join() 不会请求停止；析构或 join 确认线程返回前，不能清理线程可能访问的状态。">
+    <h2 id="exercise">本课唯一练习</h2>
+    <p>下面哪一种顺序能同时表达“请线程退出”和“退出后再清理共享状态”？</p>
+    <div class="quiz-options">
+      <button type="button" data-answer="request-join-clear" aria-pressed="false">request_stop → join → clear</button>
+      <button type="button" data-answer="join-clear-request" aria-pressed="false">join → clear → request_stop</button>
+    </div>
+    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+  </section>
+
+  <h2 id="checkpoint">带走一个判断法</h2>
+  <p>阅读任何 <code>jthread</code> 代码时，问三遍：<strong>谁发出停止请求？谁保证线程真正返回？返回之后谁才清理共享状态？</strong>如果答案只是“析构会处理”，还要继续问：析构发生的时刻是不是业务真正允许停止的时刻？</p>
+
+  <p class="source">首要来源：<a href="https://eel.is/c++draft/thread.jthread.class">C++ Working Draft：<code>jthread</code> 类与析构行为</a>；<a href="https://eel.is/c++draft/thread.thread.member">线程成员函数：<code>join</code> 与 <code>joinable</code></a>。</p>
+  <footer>
+    <a href="0008-stop-aware-condition-wait.html">上一课：stop-aware wait</a> ·
+    下一课：stop-aware wait 的能力边界（即将建立）<br>
+    有不清楚的地方，向教师指出具体小节；不要带着模糊感进入下一课。
+  </footer>
+</main>
+</body>
+</html>
+
+

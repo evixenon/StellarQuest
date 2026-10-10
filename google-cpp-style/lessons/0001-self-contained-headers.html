@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 1 课 · 自包含头文件</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 1 课 · 自包含头文件</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0001 · Header Files</p><h1>让头文件可以独立成立</h1><p class="lede">今天只练一条：头文件必须直接包含它自身所需的依赖。</p></header>
 <div class="rule-card"><strong>Style 01</strong><p>每个头文件都应 self-contained：单独被包含时就能编译，不要求调用方预先包含别的头文件。</p></div>
 <h2>为什么</h2><p>如果 <code>widget.h</code> 使用 <code>std::string</code> 却没有包含声明它的头，能否编译会取决于调用方的 include 顺序。重构任意调用方都可能让它突然失败。</p>

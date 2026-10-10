@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 21 课 · struct 与 class</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 21 课 · struct 与 class</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0021 · Classes</p><h1>被直接读写的数据包用 struct</h1><p class="lede">约 4 分钟：根据类型的用途选关键字，而不是根据成员多少。</p></header>
 <div class="rule-card"><strong>Style 21</strong><p>struct 用于被动承载数据的对象；其他类型使用 class。需要维护状态约束、提供行为的对象，不要仅为省一个 public 分区写成 struct。</p></div>
 <h2>为什么</h2><p>读者看到 struct，就预期它的字段可以直接访问；看到 class，就预期通过接口使用它。让关键字承担这个信号，比两种写法随意混用更省心。</p>

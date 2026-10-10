@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 5 课 · 禁用 using-directive</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 5 课 · 禁用 using-directive</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0005 · Scoping</p><h1>不要写 using namespace</h1><p class="lede">今天只练一条：禁止 using-directive；让名字来源保持可见。</p></header>
 <div class="rule-card"><strong>Style 05</strong><p>不要用 <code>using namespace foo;</code> 把某命名空间中的所有名字导入当前作用域。使用限定名，或在合适的实现作用域中导入单个名字。</p></div>
 <h2>为什么</h2><p>批量导入让名字解析依赖远处的声明，增加冲突风险，尤其会污染包含该代码的所有调用方。</p>

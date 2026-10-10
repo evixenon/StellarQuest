@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 28 课 · 使用具名转换</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 28 课 · 使用具名转换</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0028 · Other C++ Features</p><h1>数值强转写成 static_cast</h1><p class="lede">约 4 分钟：让转换的类别出现在代码里。</p></header>
 <div class="rule-card"><strong>Style 28</strong><p>需要显式类型转换时，使用合适的 C++ 具名转换，不用 C 风格转换。本课只练安全、明确的数值转换；不要把任何转换都机械地替换成 static_cast。</p></div>
 <h2>为什么</h2><p><code>(double)value</code> 只暴露目标类型，没有暴露转换类别。<code>static_cast&lt;double&gt;(value)</code> 更容易搜索和审查，也不会悄悄承担移除 const 或重新解释指针的职责。</p>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 31 课 · 接口放进具名 namespace</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0031 · 声明、定义与接口边界</p><h1>给跨文件接口一个项目归属</h1><p class="lede">约 4 分钟：练习一个边界判断，再对照参考修改。</p></header>
+<div class="rule-card"><strong>Style 31</strong><p>除少数例外，把代码放进具名 namespace；名字基于项目名，必要时包含模块路径。</p></div>
+<h2>为什么</h2><p>不同库都可能有 Parser。具名 namespace 区分 stellar::Parser 与其他项目的 Parser，同时保留短小的局部名字。它组织名字，不限制其他文件调用。</p>
+<p class="bad-label">违规案例（文件片段）</p><pre><code>class Parser {
+ public:
+  int Parse(int value);
+};</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>这是 stellar 项目的公开头文件片段。把 Parser 放进项目 namespace，不改类名、签名和访问权限。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">class Parser {
+ public:
+  int Parse(int value);
+};</textarea><ul class="checklist"><li>include 仍放在 namespace 外。</li><li>namespace 内容不增加缩进。</li><li>调用方用 stellar::Parser，不用 using namespace。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>namespace stellar {
+
+class Parser {
+ public:
+  int Parse(int value);
+};
+
+}</code></pre><p>main 是全局入口例外。具名 namespace 不是文件私有；需要隐藏 .cc helper 时，下一课使用内部链接。多行 namespace 的结尾按官方规范标注 namespace 注释。</p></div></section>
+<div class="callout"><strong>边界与回忆</strong><p>main 是全局入口例外。具名 namespace 不是文件私有；需要隐藏 .cc helper 时，下一课使用内部链接。多行 namespace 的结尾按官方规范标注 namespace 注释。</p><p>先不看答案，回忆第 11 课的判断，并说出它与本课的区别。示例为局部片段：完整 .h 仍需 include guard；多行 namespace 末尾应按官方规则添加 namespace 注释。</p></div>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Namespaces">Google C++ Style Guide — Namespaces</a>。本课规则与例外以官方指南为准。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴出你的改写与理由，我会帮你区分语言约束、Google 风格和项目取舍。</div><div class="links"><a href="../reference/0003-interface-boundaries.html">接口边界速查表</a> · <a href="0011-namespace-names.html">复习第 11 课</a> · <a href="0030-const-correctness.html">上一课</a> · <a href="../MISSION.md">学习任务</a></div></main><script src="../assets/exercise.js"></script></body></html>

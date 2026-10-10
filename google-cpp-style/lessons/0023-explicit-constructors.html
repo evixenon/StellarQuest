@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 23 课 · explicit 构造函数</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 23 课 · explicit 构造函数</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0023 · Classes</p><h1>单实参构造函数标为 explicit</h1><p class="lede">约 4 分钟：让“从整数构造对象”在使用点看得见。</p></header>
 <div class="rule-card"><strong>Style 23</strong><p>能用一个实参调用的构造函数必须标为 explicit，包括其他参数有默认值的情况。复制和移动构造函数不这样标注；指南还列出少数特殊例外。</p></div>
 <h2>为什么</h2><p>没有 explicit 时，调用方可能在看似传整数的地方隐式构造一个对象。把构造写出来，读者才能直接看见类型边界。</p>

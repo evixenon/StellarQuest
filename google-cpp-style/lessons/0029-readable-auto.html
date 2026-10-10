@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 29 课 · auto 不隐藏类型</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 29 课 · auto 不隐藏类型</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0029 · Other C++ Features</p><h1>auto 要让读者仍看得懂类型</h1><p class="lede">约 4 分钟：少打几个字，不应让读者多查一个定义。</p></header>
 <div class="rule-card"><strong>Style 29</strong><p>仅在类型推导让代码更清晰或更安全时使用 auto；当精确类型不重要，或从局部上下文就显然可知时，它很合适。它不是每个局部变量的默认写法。</p></div>
 <h2>为什么</h2><p>编译器能推导类型，不代表读者能就地理解它。数值单位、精度、是否复制等细节会影响判断；关键类型应该留在读者眼前。</p>

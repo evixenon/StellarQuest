@@ -22,4 +22,6 @@
 
 ## Gaps
 
+- 第 31–39 课主源：官方指南的 Namespaces、Internal Linkage、Self-contained Headers、Forward Declarations、Defining Functions in Header Files；2026-10-10 核对当前公开内容。前置声明区分自有与第三方实体；头文件函数定义区分可读性与单一定义规则，不把 inline 等同于性能保证。
+
 - 尚未知道用户主要使用的 C++ 标准、编译器、IDE 和项目类型；工具配置课留待真实环境明确后扩展。

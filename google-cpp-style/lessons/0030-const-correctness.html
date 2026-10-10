@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 30 课 · 用 const 表达只读</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 30 课 · 用 const 表达只读</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0030 · Other C++ Features</p><h1>用 const 表达只读接口</h1><p class="lede">约 4 分钟：让“只读”不只是实现中的巧合，而是接口的承诺。</p></header>
 <div class="rule-card"><strong>Style 30</strong><p>除非有理由不这样做，参数所指向或引用的对象在函数中不被修改时，应加 const；不修改对象逻辑状态的成员函数也应标为 const。</p></div>
 <h2>为什么</h2><p>const 让读者看见修改权限，也让编译器拒绝意外写入。只读成员函数还能用于 const 对象，避免调用方为了查询状态而放弃只读约束。</p>

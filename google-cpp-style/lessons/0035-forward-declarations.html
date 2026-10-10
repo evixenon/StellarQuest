@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 35 课 · 少用前置声明</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0035 · 声明、定义与接口边界</p><h1>不要手抄第三方接口来省 include</h1><p class="lede">约 4 分钟：练习一个边界判断，再对照参考修改。</p></header>
+<div class="rule-card"><strong>Style 35</strong><p>尽可能 include 所需头文件，避免前置声明；不要前置声明项目不拥有的实体。自有实体可在编译成本确有理由时作工程判断。</p></div>
+<h2>为什么</h2><p>手抄声明隐藏依赖，还可能阻碍库兼容演进：函数参数或模板默认参数的变化会让这份副本失效。减少 include 数量本身不是成功标准。</p>
+<p class="bad-label">违规案例（文件片段）</p><pre><code>namespace vendor {
+class Request;
+}
+
+namespace stellar {
+
+bool Accept(const vendor::Request&amp; request);
+
+}</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>vendor 是第三方库，vendor/request.h 提供 Request。删除手抄声明，直接表达头文件依赖。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">namespace vendor {
+class Request;
+}
+
+namespace stellar {
+
+bool Accept(const vendor::Request&amp; request);
+
+}</textarea><ul class="checklist"><li>include 位于 namespace 外。</li><li>不修改 Accept 的签名。</li><li>不为减少 include 把值成员改成指针成员。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>#include "vendor/request.h"
+
+namespace stellar {
+
+bool Accept(const vendor::Request&amp; request);
+
+}</code></pre><p>前置声明在 C++ 中并非一律非法。自有类型首先应让头文件便宜；若仍有经确认的编译瓶颈，才考虑前置声明。不要把 Google 风格泛化成所有项目的唯一选择。</p></div></section>
+<div class="callout"><strong>边界与回忆</strong><p>前置声明在 C++ 中并非一律非法。自有类型首先应让头文件便宜；若仍有经确认的编译瓶颈，才考虑前置声明。不要把 Google 风格泛化成所有项目的唯一选择。</p><p>先不看答案，回忆第 3 课的判断，并说出它与本课的区别。示例为局部片段：完整 .h 仍需 include guard；多行 namespace 末尾应按官方规则添加 namespace 注释。</p></div>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Forward_Declarations">Google C++ Style Guide — Forward Declarations</a>。本课规则与例外以官方指南为准。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴出你的改写与理由，我会帮你区分语言约束、Google 风格和项目取舍。</div><div class="links"><a href="../reference/0003-interface-boundaries.html">接口边界速查表</a> · <a href="0003-include-what-you-use.html">复习第 3 课</a> · <a href="0034-declarations-and-definitions.html">上一课</a> · <a href="../MISSION.md">学习任务</a></div></main><script src="../assets/exercise.js"></script></body></html>

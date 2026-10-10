@@ -52,9 +52,27 @@
       { file: "0027-sizeof-variable.html", title: "第 27 课 · sizeof 优先变量" },
       { file: "0028-named-casts.html", title: "第 28 课 · 使用具名转换" },
       { file: "0029-readable-auto.html", title: "第 29 课 · auto 不隐藏类型" },
-      { file: "0030-const-correctness.html", title: "第 30 课 · 用 const 表达只读" }
+      { file: "0030-const-correctness.html", title: "第 30 课 · 用 const 表达只读" },
+      { file: "0031-named-namespaces.html", title: "第 31 课 · 接口放进具名 namespace" },
+      { file: "0032-internal-linkage.html", title: "第 32 课 · 文件内实现用内部链接" },
+      { file: "0033-no-unnamed-namespace-in-headers.html", title: "第 33 课 · 头文件不用匿名 namespace" },
+      { file: "0034-declarations-and-definitions.html", title: "第 34 课 · 声明与定义分工" },
+      { file: "0035-forward-declarations.html", title: "第 35 课 · 少用前置声明" },
+      { file: "0036-no-std-forward-declarations.html", title: "第 36 课 · 不前置声明标准库类型" },
+      { file: "0037-header-function-definitions.html", title: "第 37 课 · 头文件函数定义要短且安全" },
+      { file: "0038-template-definition-visibility.html", title: "第 38 课 · 模板定义的可见性" },
+      { file: "0039-interface-boundary-review.html", title: "第 39 课 · 接口边界综合 review" }
     ]
   };
+  const groups = [
+    { start: 0, title: "依赖与头文件" },
+    { start: 5, title: "命名约定" },
+    { start: 11, title: "注释与待办" },
+    { start: 13, title: "格式与排版" },
+    { start: 20, title: "类型与类设计" },
+    { start: 25, title: "表达式与类型安全" },
+    { start: 30, title: "声明、定义与接口边界" }
+  ];
   const host = document.querySelector(".wrap, article") || document.body;
   const current = decodeURIComponent(location.pathname).split(/[\\/]/).pop();
   const currentIndex = course.lessons.findIndex((lesson) => lesson.file === current);
@@ -75,8 +93,15 @@
     details.append(summary);
     const nav = document.createElement("nav");
     nav.setAttribute("aria-label", course.label);
-    const list = document.createElement("ol");
-    course.lessons.forEach((lesson) => {
+    const list = document.createElement("ul");
+    course.lessons.forEach((lesson, index) => {
+      const group = groups.find((entry) => entry.start === index);
+      if (group) {
+        const heading = document.createElement("li");
+        heading.className = "course-nav__group";
+        heading.textContent = group.title;
+        list.append(heading);
+      }
       const item = document.createElement("li");
       const link = document.createElement("a");
       link.href = lesson.file;

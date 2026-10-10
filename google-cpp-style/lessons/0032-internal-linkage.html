@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 32 课 · 文件内实现用内部链接</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0032 · 声明、定义与接口边界</p><h1>匿名 namespace 隐藏文件内 helper</h1><p class="lede">约 4 分钟：练习一个边界判断，再对照参考修改。</p></header>
+<div class="rule-card"><strong>Style 32</strong><p>.cc 中不需要被其他文件引用的定义，应放入匿名 namespace 或用 static 声明函数、变量。</p></div>
+<h2>为什么</h2><p>内部链接让其他翻译单元里的同名实体彼此独立。翻译单元（translation unit）可先理解为一个 .cc 展开 include 后的编译输入；这里不是运行时的安全隔离。</p>
+<p class="bad-label">违规案例（文件片段）</p><pre><code>namespace stellar {
+
+bool IsValid(int score) {
+  return score &gt;= 0 &amp;&amp; score &lt;= 100;
+}
+
+bool AcceptScore(int score) {
+  return IsValid(score);
+}
+
+}</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>这是 score.cc，AcceptScore 已在头文件声明；IsValid 只供本文件使用。只把 IsValid 变为文件内实现。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">namespace stellar {
+
+bool IsValid(int score) {
+  return score &gt;= 0 &amp;&amp; score &lt;= 100;
+}
+
+bool AcceptScore(int score) {
+  return IsValid(score);
+}
+
+}</textarea><ul class="checklist"><li>匿名 namespace 位于 .cc。</li><li>AcceptScore 留在匿名 namespace 外。</li><li>调用结果和签名保持不变。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">参考修改</p><pre><code>namespace stellar {
+namespace {
+
+bool IsValid(int score) {
+  return score &gt;= 0 &amp;&amp; score &lt;= 100;
+}
+
+}
+
+bool AcceptScore(int score) {
+  return IsValid(score);
+}
+
+}</code></pre><p>不能把对外接口一起藏进去。匿名 namespace 可容纳辅助类型；static 在这里适用于 namespace 作用域的函数和变量，不是类的 static 成员。</p></div></section>
+<div class="callout"><strong>边界与回忆</strong><p>不能把对外接口一起藏进去。匿名 namespace 可容纳辅助类型；static 在这里适用于 namespace 作用域的函数和变量，不是类的 static 成员。</p><p>先不看答案，回忆第 31 课的判断，并说出它与本课的区别。示例为局部片段：完整 .h 仍需 include guard；多行 namespace 末尾应按官方规则添加 namespace 注释。</p></div>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Internal_Linkage">Google C++ Style Guide — Internal Linkage</a>。本课规则与例外以官方指南为准。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴出你的改写与理由，我会帮你区分语言约束、Google 风格和项目取舍。</div><div class="links"><a href="../reference/0003-interface-boundaries.html">接口边界速查表</a> · <a href="0031-named-namespaces.html">复习第 31 课</a> · <a href="0031-named-namespaces.html">上一课</a> · <a href="../MISSION.md">学习任务</a></div></main><script src="../assets/exercise.js"></script></body></html>

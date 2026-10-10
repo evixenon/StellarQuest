@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 4 课 · Include 顺序</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 4 课 · Include 顺序</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0004 · Header Files</p><h1>按类别排列 include</h1><p class="lede">今天只练五组顺序：related header、C、C++、third-party、project。</p></header>
 <div class="rule-card"><strong>Style 04</strong><p>在 <code>client.cc</code> 中先放对应的 <code>client.h</code>，再依次放 C system、C++ standard library、其他库和本项目头；组间空一行。</p></div>
 <h2>为什么</h2><p>对应头置顶能更快暴露“不自包含”；稳定分组也让依赖扫描和重复 include 检查更容易。</p>

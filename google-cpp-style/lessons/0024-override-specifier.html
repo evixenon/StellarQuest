@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 24 课 · 明确标注 override</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 24 课 · 明确标注 override</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0024 · Classes</p><h1>覆盖基类方法时写 override</h1><p class="lede">约 4 分钟：把“我想覆盖它”变成编译器检查的承诺。</p></header>
 <div class="rule-card"><strong>Style 24</strong><p>声明虚函数或覆盖函数时，在 virtual、override、final 中恰好选一个。普通覆盖用 override；如果还要禁止继续覆盖，用 final，不重复叠加标记。</p></div>
 <h2>为什么</h2><p>基类签名变化时，override 能把失效的覆盖变成编译错误。仅写 virtual，不会告诉编译器“这个函数必须覆盖现有方法”。</p>

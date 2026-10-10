@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 3 课 · Include What You Use</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 3 课 · Include What You Use</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0003 · Header Files</p><h1>使用谁，就直接 include 谁</h1><p class="lede">今天只练 Include What You Use（IWYU，使用什么就直接包含什么）：不要依赖传递包含。</p></header>
 <div class="rule-card"><strong>Style 03</strong><p>文件引用外部定义的符号时，应直接包含正式提供该符号的头文件；不能因为另一个头暂时传递包含它就省略。</p></div>
 <h2>为什么</h2><p>传递依赖是隐形耦合。中间头一旦清理不再需要的 include，你的文件就会无关地失去编译能力。</p>

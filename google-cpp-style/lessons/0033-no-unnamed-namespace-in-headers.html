@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 33 课 · 头文件不用匿名 namespace</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0033 · 声明、定义与接口边界</p><h1>共享接口不要变成每个文件的副本</h1><p class="lede">约 4 分钟：练习一个边界判断，再对照参考修改。</p></header>
+<div class="rule-card"><strong>Style 33</strong><p>Google 风格不在 .h 中使用匿名 namespace，也不通过 namespace 作用域的 static 制造内部链接。</p></div>
+<h2>为什么</h2><p>头文件会被多个 .cc 展开。匿名 namespace 中的定义在不同翻译单元里属于不同实体，不能用它表示一个跨文件共享接口。include guard 只防止同一翻译单元重复包含，不会让多个翻译单元共享实体。</p>
+<p class="bad-label">违规案例（文件片段）</p><pre><code>namespace stellar {
+namespace {
+
+int NormalizeScore(int score) {
+  return score &lt; 0 ? 0 : score;
+}
+
+}
+}</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>这是 score.h 的片段，多个 .cc 都需要同一个 NormalizeScore 接口。改头文件，并为 score.cc 写定义。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">namespace stellar {
+namespace {
+
+int NormalizeScore(int score) {
+  return score &lt; 0 ? 0 : score;
+}
+
+}
+}</textarea><ul class="checklist"><li>头文件只留下具名 namespace 中的函数声明。</li><li>实现移入 score.cc，且不放入匿名 namespace。</li><li>score.cc 首先 include 对应头文件。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">score.h 片段</p><pre><code>namespace stellar {
+
+int NormalizeScore(int score);
+
+}</code></pre><p class="good-label">score.cc（先 include 对应头文件）</p><pre><code>#include "stellar/score.h"
+
+namespace stellar {
+
+int NormalizeScore(int score) {
+  return score &lt; 0 ? 0 : score;
+}
+
+}</code></pre><p>如果 helper 只在一个 .cc 用，就不该放头文件声明。另一种合法设计是头文件中的合规 inline 定义，但不是把匿名 namespace 换成 static。</p></div></section>
+<div class="callout"><strong>边界与回忆</strong><p>如果 helper 只在一个 .cc 用，就不该放头文件声明。另一种合法设计是头文件中的合规 inline 定义，但不是把匿名 namespace 换成 static。</p><p>先不看答案，回忆第 2 课的判断，并说出它与本课的区别。示例为局部片段：完整 .h 仍需 include guard；多行 namespace 末尾应按官方规则添加 namespace 注释。</p></div>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Internal_Linkage">Google C++ Style Guide — Internal Linkage</a>。本课规则与例外以官方指南为准。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴出你的改写与理由，我会帮你区分语言约束、Google 风格和项目取舍。</div><div class="links"><a href="../reference/0003-interface-boundaries.html">接口边界速查表</a> · <a href="0002-include-guards.html">复习第 2 课</a> · <a href="0032-internal-linkage.html">上一课</a> · <a href="../MISSION.md">学习任务</a></div></main><script src="../assets/exercise.js"></script></body></html>

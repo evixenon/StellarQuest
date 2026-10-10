@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 34 课 · 声明与定义分工</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
+<body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0034 · 声明、定义与接口边界</p><h1>共享声明，集中普通函数定义</h1><p class="lede">约 4 分钟：练习一个边界判断，再对照参考修改。</p></header>
+<div class="rule-card"><strong>Style 34</strong><p>普通函数较长的实现放在 .cc；头文件保留调用者需要的声明。需要放在头文件的定义必须满足单一定义规则。</p></div>
+<h2>为什么</h2><p>声明描述“能怎么调用”，函数定义提供函数体。单一定义规则（One Definition Rule，ODR）约束跨翻译单元的定义；给头文件加 include guard 不足以保护普通非 inline 函数的多处定义。</p>
+<p class="bad-label">违规案例（文件片段）</p><pre><code>namespace stellar {
+
+int NormalizeScore(int score) {
+  return score &lt; 0 ? 0 : score;
+}
+
+}</code></pre>
+<section class="exercise"><h2>轮到你改写</h2><p>score.h 中是一个非 inline 函数定义。本次选择非 header-only 的接口设计：将函数体移到 score.cc，并保留调用接口。</p><label class="micro" for="rewrite">你的改写</label><textarea id="rewrite" spellcheck="false">namespace stellar {
+
+int NormalizeScore(int score) {
+  return score &lt; 0 ? 0 : score;
+}
+
+}</textarea><ul class="checklist"><li>声明以分号结束，没有函数体。</li><li>定义的 namespace、返回类型和参数与声明一致。</li><li>score.cc include score.h；调用方 include .h，不 include .cc。</li></ul><div class="exercise-actions"><button data-reveal>查看参考修改</button><button class="secondary" data-reset>重置错误案例</button></div><div class="solution" hidden><p class="good-label">score.h 片段</p><pre><code>namespace stellar {
+
+int NormalizeScore(int score);
+
+}</code></pre><p class="good-label">score.cc（先 include 对应头文件）</p><pre><code>#include "stellar/score.h"
+
+namespace stellar {
+
+int NormalizeScore(int score) {
+  return score &lt; 0 ? 0 : score;
+}
+
+}</code></pre><p>短函数并非必须移出头文件：可按第 37 课规则保留合规 inline 定义。模板等需要调用者看到定义的情况不能机械搬走。</p></div></section>
+<div class="callout"><strong>边界与回忆</strong><p>短函数并非必须移出头文件：可按第 37 课规则保留合规 inline 定义。模板等需要调用者看到定义的情况不能机械搬走。</p><p>先不看答案，回忆第 33 课的判断，并说出它与本课的区别。示例为局部片段：完整 .h 仍需 include guard；多行 namespace 末尾应按官方规则添加 namespace 注释。</p></div>
+<p class="cite">主源推荐：<a href="https://google.github.io/styleguide/cppguide.html#Defining_Functions_in_Header_Files">Google C++ Style Guide — Defining Functions in Header Files</a>。本课规则与例外以官方指南为准。</p><div class="ask-teacher"><strong>有疑问就问我。</strong>贴出你的改写与理由，我会帮你区分语言约束、Google 风格和项目取舍。</div><div class="links"><a href="../reference/0003-interface-boundaries.html">接口边界速查表</a> · <a href="0033-no-unnamed-namespace-in-headers.html">复习第 33 课</a> · <a href="0033-no-unnamed-namespace-in-headers.html">上一课</a> · <a href="../MISSION.md">学习任务</a></div></main><script src="../assets/exercise.js"></script></body></html>

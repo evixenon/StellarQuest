@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 26 课 · 空指针用 nullptr</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 26 课 · 空指针用 nullptr</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0026 · Other C++ Features</p><h1>用 nullptr 表达空指针</h1><p class="lede">约 3 分钟：区分“没有对象”和“数值为零”。</p></header>
 <div class="rule-card"><strong>Style 26</strong><p>指针的空值使用 nullptr，不用 0 或 NULL。数值零仍写 0；字符串结尾的空字符写 <code>'\0'</code>。</p></div>
 <h2>为什么</h2><p>nullptr 直接表达指针意图。整数 0 还可能选择整数重载，而不是指针重载；NULL 的定义也不能提供 nullptr 一样清晰的类型信息。</p>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 22 课 · 数据成员私有化</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 22 课 · 数据成员私有化</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0022 · Classes</p><h1>class 的数据成员放进 private</h1><p class="lede">约 4 分钟：让外部代码依赖接口，而不是可改写的内部状态。</p></header>
 <div class="rule-card"><strong>Style 22</strong><p>class 的数据成员应是 private；需要访问时，提供有意义的访问器。常量数据成员是指南列出的例外；第 21 课的被动 struct 也不是本规则的目标。</p></div>
 <h2>为什么</h2><p>开放一个可写字段，就把内部表示变成了调用方的依赖。字段私有化以后，类才能控制谁改变状态，并在以后更换内部实现。</p>

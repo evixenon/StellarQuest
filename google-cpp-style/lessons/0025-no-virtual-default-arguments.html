@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 25 课 · 虚函数不用默认实参</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css"><script src="../assets/course-nav.js" defer></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 25 课 · 虚函数不用默认实参</title><link rel="stylesheet" href="../assets/lesson.css"><link rel="stylesheet" href="../assets/course-nav.css?v=39"><script src="../assets/course-nav.js?v=39" defer></script></head>
 <body><main class="wrap"><header class="lesson-head"><p class="eyebrow">Lesson 0025 · Functions</p><h1>虚函数接口不带默认实参</h1><p class="lede">约 5 分钟：别让对象类型和调用表达式决定两套不同的行为。</p></header>
 <div class="rule-card"><strong>Style 25</strong><p>虚函数不允许使用默认实参。普通函数在满足指南条件时可以使用默认实参；不要把这条禁令扩大到所有函数。</p></div>
 <h2>为什么</h2><p>虚函数的实现按对象的动态类型选择，而默认实参按调用表达式的静态类型选择。两者混在一起，容易让读者猜错实际传入的值。</p>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：tag 标记与查看版本</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Git reference · tag</p>
+      <h1>tag：固定版本，不跟随分支前进</h1>
+      <p class="lede">正式版本优先用附注标签；创建只在本地，分享需明确推送。</p>
+    </header>
+    <h2>创建：先确定提交，再起名字</h2>
+    <pre><code>git status
+git log --oneline -n 5
+# 当前 HEAD：附注标签，-m 避免打开编辑器
+git tag -a v1.0.0 -m "release v1.0.0"
+# 或：给指定旧提交打标签；与上面二选一
+git tag -a v1.0.0 a1b2c3d -m "release v1.0.0"
+# 轻量标签：没有独立的打标签人、时间、说明
+git tag checkpoint-demo</code></pre>
+    <p>tag 不收进 staged / unstaged 修改，不创建代码提交，也不切换 HEAD。</p>
+    <h2>分享与获取</h2>
+    <pre><code># 推一个标签，不更新远端分支
+git push origin tag v1.0.0
+# 查询远端；附注标签可能显示标签对象与 ^{} 目标两行
+git ls-remote --tags origin "refs/tags/v1.0.0*"
+# 获取指定标签及必要历史，不合并当前分支
+git fetch origin tag v1.0.0
+# 获取所有远端标签，也执行通常的 fetch
+git fetch origin --tags</code></pre>
+    <p>普通分支 push 默认不推标签；<code>--tags</code> 推所有本地标签。<code>--follow-tags</code> 仅补推远端缺失、且可从所推引用到达的附注标签，不推轻量标签；配置可改变默认行为。<code>-u</code> 不是标签推送或覆盖开关。</p>
+    <h2>查看信息 ≠ 切换代码</h2>
+    <pre><code># 以下命令不切换当前代码
+git tag --list "v1.*"
+git show v1.0.0
+git rev-parse "v1.0.0^{commit}"
+git show v1.0.0:README.md
+git diff v1.0.0 v1.1.0 --stat</code></pre>
+    <p>替换 README.md 为真实仓库路径；比较前确认两个 tag 都存在。附注标签本身的 hash 不一定是 commit hash，用 <code>^{commit}</code> 取最终提交。</p>
+    <h2>切换旧版 / 基于旧版修复</h2>
+    <pre><code># 先保存未提交工作，再选择一种路径
+git status
+# 临时查看代码：detached HEAD
+git switch --detach v1.0.0
+git switch -
+# 或：从旧版建立修复分支
+git switch -c fix/v1.0.0 v1.0.0
+# 若已在 detached HEAD 提交了工作，切走前保留它
+git switch -c fix/keep-work</code></pre>
+    <p>switch 不会自动清除未跟踪文件或恢复旧构建环境。detached HEAD 不是报错，但要保留的新提交应由分支接住。tag 的本地名字是 v1.0.0，不是 origin/v1.0.0。</p>
+    <div class="callout warn">公开版本标签不要悄悄移动或强推覆盖；补提交后通常发布新标签，例如 v1.0.1。推送 tag 不代表自动完成构建或部署。</div>
+    <h2>官方依据</h2>
+    <p class="cite"><a href="https://git-scm.com/book/en/v2/Git-Basics-Tagging" target="_blank" rel="noopener">Pro Git · Tagging</a> · <a href="https://git-scm.com/docs/git-tag" target="_blank" rel="noopener">tag</a> · <a href="https://git-scm.com/docs/git-push" target="_blank" rel="noopener">push</a> · <a href="https://git-scm.com/docs/git-fetch" target="_blank" rel="noopener">fetch</a> · <a href="https://git-scm.com/docs/git-show" target="_blank" rel="noopener">show</a> · <a href="https://git-scm.com/docs/git-switch" target="_blank" rel="noopener">switch</a> · <a href="https://git-scm.com/docs/git-ls-remote" target="_blank" rel="noopener">ls-remote</a> · <a href="https://git-scm.com/docs/git-rev-parse" target="_blank" rel="noopener">rev-parse</a> · <a href="https://git-scm.com/docs/git-diff" target="_blank" rel="noopener">diff</a></p>
+    <div class="links"><a href="../lessons/0018-tag.html">返回第 18 课</a></div>
+  </div>
+</body>
+</html>

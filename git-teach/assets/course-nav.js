@@ -41,16 +41,17 @@
       { file: "0014-fix-middle-commit.html", title: "Lesson 0014 · Fix a middle commit" },
       { file: "0015-rebase-onto-upstream.html", title: "Lesson 0015 · Rebase onto upstream" },
       { file: "0016-stash.html", title: "Lesson 0016 · Stash" },
-      { file: "0017-reflog-recovery.html", title: "Lesson 0017 · Reflog recovery" }
+      { file: "0017-reflog-recovery.html", title: "Lesson 0017 · Reflog recovery" },
+      { file: "0018-tag.html", title: "Lesson 0018 · Tags and versions" }
     ]
   };
 
-  const fileName = decodeURIComponent(window.location.pathname).split(/[\\/]/).pop();
+  const lessonsBase = new URL("../lessons/", document.currentScript.src);
   const host = document.querySelector(".wrap, article") || document.body;
 
   if (!host || host.querySelector(".course-nav")) return;
 
-  const currentIndex = course.lessons.findIndex((lesson) => lesson.file === fileName);
+  const currentIndex = course.lessons.findIndex((lesson) => new URL(lesson.file, lessonsBase).pathname === window.location.pathname);
   const makeNavigation = () => {
     const details = document.createElement("details");
     details.className = "course-nav";
@@ -62,12 +63,12 @@
     summary.append(label, count); details.append(summary);
     const navigation = document.createElement("nav"); navigation.setAttribute("aria-label", course.label);
     const list = document.createElement("ol"); list.className = "course-nav__list";
-    course.lessons.forEach((lesson) => { const item = document.createElement("li"); item.className = "course-nav__item"; const link = document.createElement("a"); link.className = "course-nav__link"; link.href = lesson.file; link.textContent = lesson.title; if (lesson.file === fileName) { item.classList.add("is-current"); link.setAttribute("aria-current", "page"); } item.append(link); list.append(item); });
+    course.lessons.forEach((lesson, index) => { const item = document.createElement("li"); item.className = "course-nav__item"; const link = document.createElement("a"); link.className = "course-nav__link"; link.href = new URL(lesson.file, lessonsBase).href; link.textContent = lesson.title; if (index === currentIndex) { item.classList.add("is-current"); link.setAttribute("aria-current", "page"); } item.append(link); list.append(item); });
     navigation.append(list); details.append(navigation); return details;
   };
   host.insertBefore(makeNavigation(), host.firstChild);
   const footer = document.createElement("footer"); footer.className = "course-footer";
   const next = currentIndex >= 0 ? course.lessons[currentIndex + 1] : null;
-  if (next) { const prompt = document.createElement("p"); prompt.className = "course-footer__next"; const link = document.createElement("a"); link.href = next.file; link.textContent = `下一课：${next.title}`; prompt.append(link); footer.append(prompt); }
+  if (next) { const prompt = document.createElement("p"); prompt.className = "course-footer__next"; const link = document.createElement("a"); link.href = new URL(next.file, lessonsBase).href; link.textContent = `下一课：${next.title}`; prompt.append(link); footer.append(prompt); }
   footer.append(makeNavigation()); host.append(footer);
 })();

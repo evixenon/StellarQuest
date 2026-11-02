@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 18 课 · tag：标记、推送与查看版本</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0018 · Tags · 约 10 分钟</p>
+      <h1><code>tag</code>：给确定的版本一个名字</h1>
+      <p class="lede">今天发布的版本，过几周还能准确找到。学会给提交打标签、分享给同事，以及回到那个版本查看代码。</p>
+    </header>
+
+    <div class="callout"><strong>这课的成果：</strong>能完成「选定 commit → 创建 tag → 推送 tag → 获取并查看版本」，并知道哪些命令不会改变当前代码。</div>
+
+    <h2>1 · tag 是什么？它和 branch 有什么不同？</h2>
+    <p>发布时不必让同事记住一串 hash：给已验收的 commit 起名 <code>v1.0.0</code>，以后就能用这个名字定位它。<strong>分支随新提交前进，tag 不会自动前进。</strong>它不是复制一份项目，也不是新的代码提交。</p>
+    <figure class="figure">
+      <svg viewBox="0 0 640 220" role="img" aria-labelledby="tag-title tag-desc" style="font-family:var(--sans);fill:var(--ink)">
+        <title id="tag-title">main 前进到 D，v1.0.0 仍然标记 C</title>
+        <desc id="tag-desc">提交 A、B、C、D 依次相连。v1.0.0 标签指向 C，main 和 HEAD 指向 D；新提交不会移动标签。</desc>
+        <path d="M95 112H545" stroke="var(--muted)" stroke-width="3" />
+        <g fill="var(--card)" stroke="var(--accent)" stroke-width="3">
+          <circle cx="95" cy="112" r="22" /><circle cx="245" cy="112" r="22" />
+          <circle cx="395" cy="112" r="22" /><circle cx="545" cy="112" r="22" />
+        </g>
+        <g text-anchor="middle" font-size="18">
+          <text x="95" y="118">A</text><text x="245" y="118">B</text>
+          <text x="395" y="118">C</text><text x="545" y="118">D</text>
+          <text x="395" y="41" fill="var(--accent)">v1.0.0</text>
+          <text x="545" y="41">main · HEAD</text>
+          <text x="395" y="184" font-size="15">已发布的版本</text>
+          <text x="545" y="184" font-size="15">后续开发</text>
+        </g>
+        <path d="M395 51V83m-5-6 5 6 5-6M545 51V83m-5-6 5 6 5-6" fill="none" stroke="var(--accent)" stroke-width="2" />
+      </svg>
+      <figcaption class="figcap">图中省略附注标签对象，只画最终指向的 commit。D 是新提交；v1.0.0 依然是 C。</figcaption>
+    </figure>
+    <p>适合：发布版本、测试验收点、需要团队共同定位的历史节点。继续开发用 branch；固定版本用 tag。<code>v1.0.0</code> 只是命名约定，Git 不会替你递增版本号，也不保证这个名字对应的代码通过了测试。</p>
+    <p class="cite">概念主源：<a href="https://git-scm.com/book/en/v2/Git-Basics-Tagging" target="_blank" rel="noopener">Pro Git §2.6 · Tagging</a>。</p>
+
+    <h2>2 · 如何创建？先确认要标记哪个 commit</h2>
+    <pre><code>git status
+git log --oneline -n 5</code></pre>
+    <p><strong>tag 只标记已有提交，不包含尚未提交的修改，即使这些修改已经 staged。</strong>如果它们属于本次发布，应先检查、提交并验证，再打标签。</p>
+    <h3>正式版本：附注标签（annotated）</h3>
+    <pre><code>git tag -a v1.0.0 -m "release v1.0.0"</code></pre>
+    <p>推荐用于发布：额外记录打标签的人、时间和说明。</p>
+    <h3>临时定位：轻量标签（lightweight）</h3>
+    <pre><code>git tag checkpoint-demo</code></pre>
+    <p>仅记录指向，不带独立的标签说明。</p>
+    <p><code>-a</code> 创建附注标签，<code>-m</code> 提供说明，不必打开编辑器。省略目标时标记 <code>HEAD</code>；若要补标旧提交，明确写出它的 hash：</p>
+    <pre><code># 假设日志里确认 a1b2c3d 才是要发布的提交
+# 这是上面创建命令的另一种写法，不要重复创建同名标签
+git tag -a v1.0.0 a1b2c3d -m "release v1.0.0"
+git show v1.0.0</code></pre>
+    <p>创建 tag 不会切换分支，也不会移动 <code>HEAD</code>。若提示标签已存在，先检查它，不要直接加 <code>-f</code> 覆盖。</p>
+    <p class="cite">语法与选项：<a href="https://git-scm.com/docs/git-tag" target="_blank" rel="noopener">git-tag 官方手册</a>。</p>
+
+    <h2>3 · 如何推送？分支和标签分开考虑</h2>
+    <pre><code># 推荐：明确只推这个标签（tag 是命令参数）
+git push origin tag v1.0.0
+
+# 核对远端是否有这个名字
+git ls-remote --tags origin "refs/tags/v1.0.0*"</code></pre>
+    <p>常见简写是 <code>git push origin v1.0.0</code>；显式写 <code>tag</code> 可以避免与同名分支混淆。标签推送会传送必要的对象，但<strong>不会因此把远端 main 分支移动到该 commit</strong>。</p>
+    <ul>
+      <li><code>git push origin main</code>：默认只推指定分支，不自动推标签。</li>
+      <li><code>git push origin tag v1.0.0</code>：明确推送一个标签，本课优先用它。</li>
+      <li><code>git push origin --tags</code>：推送所有本地标签，可能把临时标签也分享出去。</li>
+      <li><code>git push origin main --follow-tags</code>：推分支，同时补推远端缺失、且可从所推引用到达的附注标签；不包含轻量标签。</li>
+    </ul>
+    <p><code>push.followTags=true</code> 等配置可以改变默认行为。<code>-u</code> 用于设置分支上游，不是“上传标签”或“强制覆盖”的开关。</p>
+    <p><code>ls-remote</code> 对附注标签可能显示两行：<code>refs/tags/v1.0.0</code> 是标签对象，带 <code>^{}</code> 的那行是解引用后的目标；本课中目标就是被标记的 commit，并不是两个版本。</p>
+    <p class="cite">核对：<a href="https://git-scm.com/docs/git-push" target="_blank" rel="noopener">git-push</a> · <a href="https://git-scm.com/docs/git-ls-remote" target="_blank" rel="noopener">git-ls-remote</a>。</p>
+
+    <h2>4 · 如何查看对应版本？先选“看信息”还是“切代码”</h2>
+    <h3>先把远端标签取到本地</h3>
+    <pre><code># 获取指定标签及其所需历史；不会合并到当前分支
+git fetch origin tag v1.0.0
+
+# 或：获取所有远端标签（也会执行通常的 fetch）
+git fetch origin --tags</code></pre>
+    <p>普通 fetch 可能自动带回相关历史上的标签，但不保证带回所有标签。标签在本地名为 <code>v1.0.0</code>，不是远端跟踪分支式的 <code>origin/v1.0.0</code>。</p>
+    <p class="cite">获取规则：<a href="https://git-scm.com/docs/git-fetch" target="_blank" rel="noopener">git-fetch 官方手册</a>。</p>
+
+    <h3>A. 只看信息：当前代码不变</h3>
+    <pre><code>git tag --list
+git tag --list "v1.*"
+git show v1.0.0
+
+# 取最终 commit hash；引号兼容 PowerShell 等终端
+git rev-parse "v1.0.0^{commit}"
+
+# 查看该版本中的一个文件：替换成仓库内真实路径
+git show v1.0.0:README.md
+
+# 比较两个版本的整体差异
+git diff v1.0.0 v1.1.0 --stat</code></pre>
+    <p><code>git show v1.0.0</code> 显示标签说明、目标提交及其变更，不是把整个项目切换到旧版。文件路径相对于仓库根目录；比较命令要求两个标签都存在。</p>
+    <p class="cite">查看对象：<a href="https://git-scm.com/docs/git-show" target="_blank" rel="noopener">git-show</a> · <a href="https://git-scm.com/docs/git-rev-parse" target="_blank" rel="noopener">git-rev-parse</a> · <a href="https://git-scm.com/docs/git-diff" target="_blank" rel="noopener">git-diff</a>。</p>
+
+    <h3>B. 要运行旧版：切换到该版本的代码</h3>
+    <pre><code># 先确认干净；未提交的工作先 commit 或 stash
+git status
+git switch --detach v1.0.0
+
+# 检查文件、运行该项目的测试或构建；结束后返回
+git switch -</code></pre>
+    <p><code>--detach</code> 让 HEAD 直接停在目标 commit，不挂在某条分支上，这叫 <strong>detached HEAD</strong>。不是报错；适合临时查看。它会更新受跟踪文件和暂存区，但不会自动清除未跟踪文件，也不恢复当年的外部依赖或构建环境。</p>
+    <h3>C. 要在旧版上修 bug：从 tag 建分支</h3>
+    <pre><code>git switch -c fix/v1.0.0 v1.0.0
+# 修改、测试、提交；新提交属于 fix/v1.0.0</code></pre>
+    <p>分支会前进，<code>v1.0.0</code> 仍停在原 commit。如果已在 detached HEAD 中提交了想保留的工作，<strong>切走前</strong>执行 <code>git switch -c fix/keep-work</code>，把当前成果接到分支上。</p>
+    <p class="cite">切换与建分支：<a href="https://git-scm.com/docs/git-switch" target="_blank" rel="noopener">git-switch 官方手册</a>。保存未完成工作可回看<a href="./0016-stash.html">第 16 课</a>。</p>
+
+    <div class="callout warn"><strong>已发布的标签不要悄悄移动。</strong>同事可能已经按它构建或部署。同名 tag 若改指另一份代码，版本名便失去可信度。漏了东西时，通常补提交并创建新版本标签，例如 <code>v1.0.1</code>，而不是 force 覆盖 <code>v1.0.0</code>。Tag 的推送本身也不等于完成部署；是否触发发布由项目流程决定。</div>
+
+    <h2>5 · 先预测，再点答案</h2>
+    <div class="quiz" data-answer="0" data-ok="对。新提交推动分支，不推动 tag；v1.0.0 仍标记原来的 commit。" data-bad="tag 不会跟随 main 的新提交移动；固定版本才是它的用途。">
+      <h3>Q1 · main 又提交了一次</h3>
+      <p class="prompt">你在 C 上创建 v1.0.0，然后在 main 提交了 D。v1.0.0 会怎样？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">标签保持原位不变</button>
+        <button type="button" class="option" data-i="1">标签随着分支前进</button>
+        <button type="button" class="option" data-i="2">标签自动同步远端</button>
+      </div><p class="feedback" role="status" hidden></p>
+    </div>
+    <div class="quiz" data-answer="1" data-ok="对。先检查、提交并验证，再打 tag；标签不会收进暂存区的修改。" data-bad="tag 只能标记已有提交；staged 仍不是 commit 的一部分。">
+      <h3>Q2 · 漏了一项 staged 修改</h3>
+      <p class="prompt">你还没打标签，发现暂存区的一项修改也应属于这次发布。正确顺序是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">创建之后再提交修改</button>
+        <button type="button" class="option" data-i="1">创建之前先提交修改</button>
+        <button type="button" class="option" data-i="2">只需把修改加入暂存</button>
+      </div><p class="feedback" role="status" hidden></p>
+    </div>
+    <div class="quiz" data-answer="2" data-ok="对。显式 tag 参数只推 v1.0.0；不会顺带推所有临时标签。" data-bad="git push origin tag v1.0.0 指定的是一个标签，不是所有标签或当前分支。">
+      <h3>Q3 · 精确推送</h3>
+      <p class="prompt"><code>git push origin tag v1.0.0</code> 表达的推送意图是？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">推送本地的所有标签</button>
+        <button type="button" class="option" data-i="1">只推当前的开发分支</button>
+        <button type="button" class="option" data-i="2">只推指定的一个标签</button>
+      </div><p class="feedback" role="status" hidden></p>
+    </div>
+    <div class="quiz" data-answer="2" data-ok="对。用 git switch -c fix/v1.0.0 v1.0.0 建分支；修复提交有分支接住，原 tag 不变。" data-bad="show 只展示信息，detach 只临时切换；要保留修复工作，优先从 tag 建分支。">
+      <h3>Q4 · 旧版需要补丁</h3>
+      <p class="prompt">你要基于 v1.0.0 长期保留一份 bug 修复，应该选择哪条路径？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">只看信息，不切换代码</button>
+        <button type="button" class="option" data-i="1">切换代码，不创建分支</button>
+        <button type="button" class="option" data-i="2">创建分支，再继续修复</button>
+      </div><p class="feedback" role="status" hidden></p>
+    </div>
+
+    <h2>6 · 可选实操：亲眼看到 tag 不动</h2>
+    <p>在业务仓库之外的新目录练习，下面两个目录名必须尚不存在。这里的“远端”只是本机裸仓库，不会连接外部服务器；用户信息也仅配置在练习仓库内。</p>
+    <pre><code>git init -b main tag-playground
+cd tag-playground
+git config user.name "Tag Learner"
+git config user.email "learner@example.invalid"
+echo before &gt; version.txt
+git add version.txt
+git commit -m "first version"
+git tag -a v1.0.0 -m "release v1.0.0"
+echo after &gt; version.txt
+git commit -am "next version"
+git log --oneline --decorate
+
+# 模拟只推分支，然后单独推标签
+git init --bare ../tag-playground-remote.git
+git remote add origin ../tag-playground-remote.git
+git push origin main
+git ls-remote --tags origin
+git push origin tag v1.0.0
+git ls-remote --tags origin
+
+# 切到旧版，再返回 main
+git switch --detach v1.0.0
+# 打开 version.txt，预期是 before
+git switch main
+# 再打开 version.txt，预期是 after</code></pre>
+    <p><strong>验收：</strong>日志中 main 和 tag 位于不同提交；默认配置下，第一次查询远端标签为空，第二次能查到 v1.0.0；切换前后文件分别是 before / after。如果结果不同，先停下来核对输出，不要 force。</p>
+
+    <h2>推荐精读</h2>
+    <p class="cite">主源：<a href="https://git-scm.com/book/en/v2/Git-Basics-Tagging" target="_blank" rel="noopener">Pro Git · Tagging</a>，先读 Creating / Sharing / Checking out Tags 三节。本课命令细节另见各节官方手册。</p>
+    <div class="ask-teacher"><strong>有疑问就问我。</strong>可以贴出脱敏后的 <code>git log --oneline --decorate -n 5</code> 和你想标记的版本；我们一起判断该在哪个 commit 打 tag，以及查看旧版时该用 show、detach 还是新分支。</div>
+    <div class="links">
+      <div>上一课：<a href="./0017-reflog-recovery.html">reflog 找回误操作前的位置</a></div>
+      <div>速查：<a href="../reference/0018-tag.html">tag 命令与安全边界</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

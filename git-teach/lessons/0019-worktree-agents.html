@@ -49,11 +49,11 @@
     <p><strong>隔离工作文件不等于权限沙箱。</strong>worktree 不限制 agent 访问其他目录、移动共享引用或执行 push。依赖安装、忽略文件和 <code>.env</code> 也不会因为新增 worktree 就自动准备好；两个开发服务器仍可能抢同一个端口或数据库。按项目要求分别配置运行环境。</p>
     <p class="cite">依据：<a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener">git-worktree · DESCRIPTION / REFS / CONFIGURATION FILE / DETAILS</a>。</p>
 
-    <h2>2 · 你刚才的三个问题</h2>
+    <h2>2 · 三种协作场景：分配任务、并行开发、接手分支</h2>
     <ul>
-      <li><strong>agent 改某个 branch，可以用 worktree 吗？</strong>可以。让它使用专门目录；要继续现有分支，就把该分支 checkout 到那个目录；要独立交付，就从目标分支新建任务分支。</li>
-      <li><strong>我还能在其他分支修改吗？</strong>可以。你留在自己的目录和分支；多个 agent 也按「一个任务目录、一条任务分支」安排。稍后合并时仍可能有代码冲突。</li>
-      <li><strong>我还能在 agent 的同一分支修改吗？</strong>默认不能在另一个 worktree 同时 checkout 那条分支。你可以进入 agent 的目录编辑，但此时双方共享文件和 index；应先让 agent 停下来，再交接给你。</li>
+      <li><strong>给 agent 分配任务：</strong>让它使用专门的 worktree 目录；要继续现有分支，就把该分支 checkout 到那个目录；要独立交付，就从目标分支新建任务分支。</li>
+      <li><strong>开发者与 agent 并行工作：</strong>双方分别使用自己的目录和分支；多个 agent 也按「一个任务目录、一条任务分支」安排。稍后合并时仍可能有代码冲突。</li>
+      <li><strong>开发者接手 agent 的分支：</strong>默认不能在另一个 worktree 同时 checkout 那条分支。你可以进入 agent 的目录编辑，但此时双方共享文件和 index；应先让 agent 停下来，再交接给你。</li>
     </ul>
     <div class="callout warn"><strong>不要用 force 绕过同分支占用。</strong>两边 HEAD 若都指向同一个分支引用，一边提交会移动这个共同引用，另一边的文件和暂存区却未必跟着更新。要并行，另建分支；要接手同一分支，轮流使用那个目录。</div>
 
@@ -91,7 +91,7 @@ git worktree add -b agent/button ../shop-agent feature/button</code></pre>
 运行相关测试；完成后提交到任务分支。
 交付：commit hash、修改摘要、测试结果与未解决问题。
 先停在交付状态，等待审查；不要自行合并、push 或删除 worktree。</code></pre>
-    <p>你可以继续在 <code>shop</code> 的 <code>main</code> 上提交自己的工作；双方改同一文件也互不覆盖，但后续可能需要解冲突。新 worktree 不会自动加载你的聊天上下文，相关需求与项目规则也需要交代。</p>
+    <p>你可以继续在 <code>shop</code> 的 <code>main</code> 上提交自己的工作；双方改同一文件也互不覆盖，但后续可能需要解冲突。创建 worktree 只准备代码目录；给 agent 的任务说明还应包含需求、验收标准和项目规则。</p>
     <h3>第二步：agent 提交并暂停，你审查已提交成果</h3>
     <p>以下仍在 <code>shop</code> 中执行。先让 agent 停止继续写入，确认它没有漏交修改；两个 worktree 的 <code>status --short</code> 都应为空，再整合。</p>
     <pre><code>git branch --show-current

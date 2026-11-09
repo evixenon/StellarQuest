@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查：worktree 与 agent 协作</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Git reference · worktree &amp; agents</p>
+      <h1>各用目录和分支，按提交交付</h1>
+      <p class="lede">同一仓库：文件、index、HEAD 分开；提交对象、分支引用、tag、stash 共享。worktree 提供工作目录隔离，不提供访问权限隔离。</p>
+    </header>
+    <h2>创建：下面三种选一种</h2>
+    <p>从项目主目录执行；main / feature/button 是已存在的本地分支，agent/button 和 ../shop-agent 尚不存在。先用 list 查占用。</p>
+    <pre><code>git status
+git worktree list
+
+# 从 main 新建任务分支与目录
+git worktree add -b agent/button ../shop-agent main
+
+# 或：直接 checkout 未被占用的现有分支
+git worktree add ../shop-agent feature/button
+
+# 或：你保留 feature/button，agent 从它另开分支
+git worktree add -b agent/button ../shop-agent feature/button</code></pre>
+    <p>起点是分支当前的 commit，不含 staged / unstaged 修改。默认不允许同一分支被两个 worktree 同时 checkout；不要 force 绕过。想改同一分支就先停 agent，再接手它的目录。</p>
+    <h2>交代任务前，核对实际位置</h2>
+    <pre><code>git -C ../shop-agent rev-parse --show-toplevel
+git -C ../shop-agent branch --show-current
+git -C ../shop-agent status --short</code></pre>
+    <p>给 agent：实际绝对路径、任务分支、需求、允许修改的范围、测试要求，以及提交后暂停交付的要求。它应报告 commit hash、测试结果与遗留问题。环境依赖、端口和数据库需另行安排；工作目录分开不会自动解决这些冲突。</p>
+    <h2>审查、合并：以目标 main 为例</h2>
+    <p>让 agent 提交并停止写入。以下在 main 所在目录执行，双方工作应已保存；若目标是 feature/button，替换 main 并在该分支所在目录操作。</p>
+    <pre><code>git branch --show-current
+git status --short
+git -C ../shop-agent status --short
+git log --oneline main..agent/button
+git diff --stat main...agent/button
+git diff main...agent/button
+git merge --no-ff agent/button -m "merge agent button fix"
+# 按项目约定验证合并后的代码</code></pre>
+    <p>本地 worktree 交付不需要 push / fetch。diff A...B 比较共同祖先到 B，不包含未提交改动，也不代表合并一定无冲突。冲突时可解决后提交，或用 <code>git merge --abort</code> 暂停整合。</p>
+    <h2>清理：保存 → 移除目录 → 可选删除分支</h2>
+    <pre><code># agent 停止、成果已合入且验证通过后，检查遗漏和忽略文件
+git -C ../shop-agent status --short --ignored
+git worktree remove ../shop-agent
+git branch -d agent/button
+git worktree list</code></pre>
+    <div class="callout warn">remove 会删除工作目录，包括可能要保留的忽略文件；先另存需要的文件。若提示不干净，先检查保存，别直接 --force。分支不随目录自动删除。</div>
+    <p>linked worktree 的 .git 通常是链接管理目录的文本文件，不要手动搬它。移动 linked worktree 用 <code>git worktree move</code>；误移动可查 <code>repair</code>；<code>prune</code> 只清失效管理记录，不保存工作。</p>
+    <h2>官方依据</h2>
+    <p class="cite"><a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener">git-worktree</a> · <a href="https://git-scm.com/docs/git-diff" target="_blank" rel="noopener">git-diff</a> · <a href="https://git-scm.com/docs/git-log" target="_blank" rel="noopener">git-log</a> · <a href="https://git-scm.com/docs/git-merge" target="_blank" rel="noopener">git-merge</a></p>
+    <div class="links"><a href="../lessons/0019-worktree-agents.html">返回第 19 课与隔离实操</a></div>
+  </div>
+</body>
+</html>

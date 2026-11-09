@@ -42,7 +42,8 @@
       { file: "0015-rebase-onto-upstream.html", title: "Lesson 0015 · Rebase onto upstream" },
       { file: "0016-stash.html", title: "Lesson 0016 · Stash" },
       { file: "0017-reflog-recovery.html", title: "Lesson 0017 · Reflog recovery" },
-      { file: "0018-tag.html", title: "Lesson 0018 · Tags and versions" }
+      { file: "0018-tag.html", title: "Lesson 0018 · Tags and versions" },
+      { file: "0019-worktree-agents.html", title: "Lesson 0019 · Worktree and agents" }
     ]
   };
 

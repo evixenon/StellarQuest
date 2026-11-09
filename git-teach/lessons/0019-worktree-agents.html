@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>第 19 课 · worktree：和 agent 分开工作，再合并成果</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="eyebrow">Lesson 0019 · Worktree &amp; agents · 约 12 分钟 + 可选实操</p>
+      <h1>你改你的，agent 改它的</h1>
+      <p class="lede">用两个工作目录、两条分支并行开发；在交付时审查、测试并合并，而不是抢同一份文件。</p>
+    </header>
+    <div class="callout"><strong>这课的成果：</strong>能为 agent 建立独立 worktree，判断哪些状态隔离、哪些共享，并完成「分配 → 提交 → 审查 → 合并 → 清理」。</div>
+
+    <h2>1 · worktree 是什么？一个仓库，多张工作台</h2>
+    <p>你熟悉的项目目录就是一个 working tree：里面是当前版本的文件。<code>git worktree add</code> 可以给<strong>同一个仓库再加一个工作目录</strong>，让两个目录同时 checkout 不同分支。它不用再 clone 一份完整仓库。</p>
+    <figure class="figure">
+      <svg viewBox="0 0 640 310" role="img" aria-labelledby="wt-title wt-desc" style="font-family:var(--sans);fill:var(--ink)">
+        <title id="wt-title">你和 agent 分别使用独立目录，共享一个 Git 仓库</title>
+        <desc id="wt-desc">左侧 shop 目录 checkout main，右侧 shop-agent 目录 checkout agent/button。两边各有文件、暂存区和 HEAD，下方共享提交对象和分支引用。</desc>
+        <g fill="var(--card)" stroke="var(--accent)" stroke-width="2">
+          <rect x="15" y="15" width="290" height="145" rx="12" />
+          <rect x="335" y="15" width="290" height="145" rx="12" />
+          <rect x="85" y="225" width="470" height="65" rx="12" />
+        </g>
+        <g text-anchor="middle" font-size="19">
+          <text x="160" y="49">你：shop/</text><text x="480" y="49">agent：shop-agent/</text>
+          <text x="160" y="85" fill="var(--accent)">main</text><text x="480" y="85" fill="var(--accent)">agent/button</text>
+          <text x="160" y="126" font-size="17">文件 · index · HEAD</text><text x="480" y="126" font-size="17">文件 · index · HEAD</text>
+          <text x="320" y="265">共享：提交对象 · 分支引用 · tags</text>
+        </g>
+        <path d="M160 160V201H270V225M480 160V201H370V225" fill="none" stroke="var(--muted)" stroke-width="2" />
+      </svg>
+      <figcaption class="figcap">修改、暂存发生在各自目录；agent 一旦提交，主目录就能按分支名看到该提交，但主目录的文件不会自动被改写。</figcaption>
+    </figure>
+    <table>
+      <thead><tr><th>状态</th><th>两个 worktree 之间</th></tr></thead>
+      <tbody>
+        <tr><td>工作文件、暂存区、HEAD</td><td>各自独立；一边 add 不会把另一边文件暂存进去</td></tr>
+        <tr><td>提交对象、分支名、tag、stash</td><td>共享；本地提交交付不需要再 fetch</td></tr>
+        <tr><td>仓库配置、remote</td><td>默认共享；不要为 agent 随意改共同配置</td></tr>
+      </tbody>
+    </table>
+    <p><strong>隔离工作文件不等于权限沙箱。</strong>worktree 不限制 agent 访问其他目录、移动共享引用或执行 push。依赖安装、忽略文件和 <code>.env</code> 也不会因为新增 worktree 就自动准备好；两个开发服务器仍可能抢同一个端口或数据库。按项目要求分别配置运行环境。</p>
+    <p class="cite">依据：<a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener">git-worktree · DESCRIPTION / REFS / CONFIGURATION FILE / DETAILS</a>。</p>
+
+    <h2>2 · 你刚才的三个问题</h2>
+    <ul>
+      <li><strong>agent 改某个 branch，可以用 worktree 吗？</strong>可以。让它使用专门目录；要继续现有分支，就把该分支 checkout 到那个目录；要独立交付，就从目标分支新建任务分支。</li>
+      <li><strong>我还能在其他分支修改吗？</strong>可以。你留在自己的目录和分支；多个 agent 也按「一个任务目录、一条任务分支」安排。稍后合并时仍可能有代码冲突。</li>
+      <li><strong>我还能在 agent 的同一分支修改吗？</strong>默认不能在另一个 worktree 同时 checkout 那条分支。你可以进入 agent 的目录编辑，但此时双方共享文件和 index；应先让 agent 停下来，再交接给你。</li>
+    </ul>
+    <div class="callout warn"><strong>不要用 force 绕过同分支占用。</strong>两边 HEAD 若都指向同一个分支引用，一边提交会移动这个共同引用，另一边的文件和暂存区却未必跟着更新。要并行，另建分支；要接手同一分支，轮流使用那个目录。</div>
+
+    <h2>3 · 创建：目录名和分支名是两个参数</h2>
+    <p>假设你的项目目录叫 <code>shop</code>，当前在本地 <code>main</code>。下面命令都从 <code>shop</code> 执行；<code>../shop-agent</code> 是旁边尚不存在的目录，<code>agent/button</code> 是尚不存在的新分支。</p>
+    <pre><code>git status
+git worktree list
+
+# -b 后是新分支名，随后是新目录，最后是起点
+git worktree add -b agent/button ../shop-agent main
+
+# -C 表示到指定目录执行；不会改变当前终端所在目录
+git -C ../shop-agent status
+git -C ../shop-agent branch --show-current
+git -C ../shop-agent rev-parse --show-toplevel</code></pre>
+    <p><strong>新目录从 main 当前的 commit 开始，不会复制你的未提交修改。</strong>如果 agent 依赖你尚未提交的代码，先整理、提交，再从包含该提交的分支创建。你不必为了开 worktree 而清空另一个目录的所有工作；只是交付起点必须明确。</p>
+    <h3>如果要处理的是现有 feature/button？</h3>
+    <p>下面是两种替代场景，<strong>只选一种</strong>，且先用 <code>git worktree list</code> 确认目录与分支占用：</p>
+    <pre><code># A：现有分支没被任何 worktree checkout，直接让 agent 接手它
+git worktree add ../shop-agent feature/button
+
+# B：你正在 feature/button 上开发；agent 从其已提交版本另开分支
+git worktree add -b agent/button ../shop-agent feature/button</code></pre>
+    <p>A 会直接在 <code>feature/button</code> 上提交；B 会在 <code>agent/button</code> 上提交，之后再把成果合回 <code>feature/button</code>。分支名带斜杠只是命名，不代表磁盘目录。</p>
+    <p class="cite">参数与同分支保护：<a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener">git-worktree · add / -b / --force</a>。</p>
+
+    <h2>4 · 和 agent 协同：用提交交付，用合并接收</h2>
+    <h3>第一步：把任务位置和边界交代清楚</h3>
+    <p>把上一节 <code>--show-toplevel</code> 输出的<strong>实际绝对路径</strong>填进指令，避免 agent 在你自己的目录开始改文件。以下是任务指令模板，不是 shell 命令：</p>
+    <pre><code>工作目录：填写 shop-agent 的实际绝对路径
+工作分支：agent/button
+任务：修复按钮重复提交，并补充相关测试。
+先确认目录、分支和已有修改，再开始工作。
+按项目规则修改；不要切换、重置或改写其他分支。
+运行相关测试；完成后提交到任务分支。
+交付：commit hash、修改摘要、测试结果与未解决问题。
+先停在交付状态，等待审查；不要自行合并、push 或删除 worktree。</code></pre>
+    <p>你可以继续在 <code>shop</code> 的 <code>main</code> 上提交自己的工作；双方改同一文件也互不覆盖，但后续可能需要解冲突。新 worktree 不会自动加载你的聊天上下文，相关需求与项目规则也需要交代。</p>
+    <h3>第二步：agent 提交并暂停，你审查已提交成果</h3>
+    <p>以下仍在 <code>shop</code> 中执行。先让 agent 停止继续写入，确认它没有漏交修改；两个 worktree 的 <code>status --short</code> 都应为空，再整合。</p>
+    <pre><code>git branch --show-current
+git status --short
+git -C ../shop-agent status --short
+
+# agent 已有的提交：从主目录直接可见，无需 push / fetch
+git log --oneline main..agent/button
+git diff --stat main...agent/button
+git diff main...agent/button</code></pre>
+    <p><code>log A..B</code> 看 B 有而 A 没有的提交；这里 <code>diff A...B</code> 看共同祖先到 B 的改动。<strong>这不是合并预览，也看不到 agent 尚未提交的文件</strong>。主目录里的 main 即使继续前进，也不会自动写进 agent 的目录。</p>
+    <h3>第三步：接收成果，验证组合后的行为</h3>
+    <pre><code># 确认主目录仍在 main，且双方工作已保存
+git merge --no-ff agent/button -m "merge agent button fix"
+
+# 按项目约定运行相关测试，验证整合后的代码</code></pre>
+    <p>本课用 merge 保留任务分支历史。若目标是 <code>feature/button</code>，就在它所在目录审查并合并。若有冲突，解决后按提示提交；暂不整合可用 <code>git merge --abort</code> 回到合并前。测试失败先修复，不要急着清理分支或发布。</p>
+    <p class="cite">审查语义：<a href="https://git-scm.com/docs/git-log" target="_blank" rel="noopener">git-log</a> · <a href="https://git-scm.com/docs/git-diff" target="_blank" rel="noopener">git-diff</a>。整合与中止：<a href="https://git-scm.com/docs/git-merge" target="_blank" rel="noopener">git-merge</a>。</p>
+
+    <h2>5 · 收尾：先确认成果，再移除工作目录</h2>
+    <p>agent 已停止、合并后测试通过，再从主目录执行。检查是否还留着要保存的忽略文件、构建产物或本机配置；需要的先另存。<strong>remove 会删除工作目录，忽略文件也可能随之消失。</strong></p>
+    <pre><code>git -C ../shop-agent status --short --ignored
+git worktree remove ../shop-agent
+
+# worktree 移除后，分支还在；确认已合入 main 后可选删除
+git branch -d agent/button
+git worktree list</code></pre>
+    <p>若 remove 提示目录不干净，先检查并保存工作，不要为了清理直接加 <code>--force</code>。删除 worktree 不等于删除分支；如果分支还没合入，保留它比强删稳妥。</p>
+    <p>也不要手动搬动或删除 <code>.git</code>：linked worktree 里的 <code>.git</code> 通常是指向管理目录的文本文件。确实需要移动 linked worktree 时用 <code>git worktree move</code>；误移动后的链接修复可查 <code>git worktree repair</code>。<code>prune</code> 清理失效的管理记录，不是合并或保存成果。</p>
+    <p class="cite">清理边界：<a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener">git-worktree · remove / move / repair / prune / DETAILS</a>。</p>
+
+    <h2>6 · 先判断，再点答案</h2>
+    <div class="quiz" data-answer="1" data-ok="对。保留你当前的 feature/button，从它的已提交版本新建 agent/button 和独立目录。" data-bad="同一分支默认不能被两个 worktree 同时 checkout；要并行，给 agent 另建任务分支。">
+      <h3>Q1 · 你也要继续开发</h3>
+      <p class="prompt">你在 feature/button 上工作，同时想让 agent 并行修复。哪种安排更合适？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">两个目录共用分支</button>
+        <button type="button" class="option" data-i="1">两个目录各用分支</button>
+        <button type="button" class="option" data-i="2">同个目录同时提交</button>
+      </div><p class="feedback" role="status" hidden></p>
+    </div>
+    <div class="quiz" data-answer="0" data-ok="对。起点是指定分支指向的 commit，工作区和暂存区里尚未提交的改动不会复制过去。" data-bad="worktree add 从提交展开文件，不是复制当前目录；即使修改已 staged，也没有进入提交。">
+      <h3>Q2 · 你的改动还没提交</h3>
+      <p class="prompt">main 的工作目录里有一项 staged 修改。以 main 创建新 worktree，会得到什么？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">分支当前提交内容</button>
+        <button type="button" class="option" data-i="1">当前暂存全部内容</button>
+        <button type="button" class="option" data-i="2">当前目录全部内容</button>
+      </div><p class="feedback" role="status" hidden></p>
+    </div>
+    <div class="quiz" data-answer="2" data-ok="对。对象和分支引用共享，主目录可直接审查 agent 的提交；但文件不会自动合并，仍需接收并验证。" data-bad="两个 worktree 属于同一个本地仓库；agent 的已提交成果无需通过远端转一圈，也不会自动合入 main。">
+      <h3>Q3 · agent 已提交并停工</h3>
+      <p class="prompt">你与 agent 分别在 main、agent/button 上提交。怎样接收它的成果？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">先推远端再拉本地</button>
+        <button type="button" class="option" data-i="1">等它自动覆盖主线</button>
+        <button type="button" class="option" data-i="2">先审查再合并验证</button>
+      </div><p class="feedback" role="status" hidden></p>
+    </div>
+    <div class="quiz" data-answer="1" data-ok="对。remove 删除工作目录，不负责保存未提交工作，也不自动删除任务分支。先确认成果和本机文件都已保存。" data-bad="不要为清理而强制删除。确认工作已保存、成果已接收，再移除目录；分支是否删除要单独判断。">
+      <h3>Q4 · 清理被拒绝</h3>
+      <p class="prompt">git worktree remove 提示 agent 目录不干净，你应该先做什么？</p>
+      <div class="options">
+        <button type="button" class="option" data-i="0">直接强制删除目录</button>
+        <button type="button" class="option" data-i="1">检查保存未交工作</button>
+        <button type="button" class="option" data-i="2">直接清空管理记录</button>
+      </div><p class="feedback" role="status" hidden></p>
+    </div>
+
+    <h2>7 · 可选实操：一个人扮演自己和 agent</h2>
+    <p>在业务仓库外新建练习，确保 <code>wt-demo</code>、<code>wt-demo-agent</code> 都尚不存在。下面无需远端或实际 agent；用 <code>git -C</code> 在两个目录间模拟交付。</p>
+    <pre><code>git init -b main wt-demo
+cd wt-demo
+git config user.name "Worktree Learner"
+git config user.email "learner@example.invalid"
+echo start &gt; app.txt
+git add app.txt
+git commit -m "initial version"
+
+git worktree add -b agent/button ../wt-demo-agent main
+
+# 扮演 agent：只在它的目录写文件、暂存、提交
+git -C ../wt-demo-agent branch --show-current
+echo fixed &gt; ../wt-demo-agent/button.txt
+git -C ../wt-demo-agent add button.txt
+git -C ../wt-demo-agent commit -m "fix button"
+
+# 扮演你：自己的目录仍在 main，也能继续提交
+echo docs &gt; notes.txt
+git add notes.txt
+git commit -m "add notes"
+git status --short
+git -C ../wt-demo-agent status --short
+
+# 验收：主目录此时没有 button.txt，agent 目录没有 notes.txt
+git log --oneline main..agent/button
+git diff --stat main...agent/button
+git merge --no-ff agent/button -m "merge agent button fix"
+
+# 验收：主目录现在同时有 notes.txt 和 button.txt
+# 检查两个文件内容；再移除已干净、已交付的目录
+git worktree remove ../wt-demo-agent
+git branch -d agent/button
+git worktree list</code></pre>
+    <p><strong>成功信号：</strong>合并前两边文件不同，但主目录能看到 agent 的提交；合并后主目录拿到两份成果；最后 worktree list 只剩主目录。这说明文件隔离、历史共享、合并显式发生。</p>
+
+    <h2>推荐精读</h2>
+    <p class="cite">主源：<a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener">git-worktree 官方手册</a>。先读 DESCRIPTION、add、list、remove，再读 REFS 理解共享边界。</p>
+    <div class="ask-teacher"><strong>有疑问就问我。</strong>可以贴出脱敏后的 <code>git worktree list</code>、双方分支名及想交付的改动；我们一起判断该新建分支、轮流接手，还是先审查再合并。</div>
+    <div class="links">
+      <div>上一课：<a href="./0018-tag.html">tag：标记、推送与查看版本</a></div>
+      <div>速查：<a href="../reference/0019-worktree-agents.html">worktree 与 agent 协作清单</a></div>
+      <div>复习：<a href="./0006-rebase-vs-merge.html">rebase 与 merge</a></div>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

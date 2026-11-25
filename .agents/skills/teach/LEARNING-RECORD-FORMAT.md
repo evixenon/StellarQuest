@@ -1,46 +1,38 @@
-# Learning Record Format
+# Learning Evidence Records
 
-Learning records live in `./learning-records/` and use sequential numbering: `0001-slug.md`, `0002-slug.md`, etc. Create the directory lazily — only when the first record is written.
+Use `learning-records/NNNN-slug.md` for durable evidence that changes teaching decisions. Increment the highest existing number; create the directory when needed. This is not a journal of every activity.
 
-They are the teaching equivalent of ADRs: they capture non-obvious lessons, key insights, and stated prior knowledge that will steer future sessions. They are used to calculate the zone of proximal development.
-
-## Template
+## Required assessment content
 
 ```md
-# {Short title of what was learned or established}
+# {Specific capability, uncertainty or correction}
 
-{1-3 sentences: what was learned (or what prior knowledge was established), and why it matters for future sessions.}
+## Evidence
+- Context/source: {lesson/exercise, artifact, or identifiable conversation exchange; link when available}
+- Learner response/action: {faithful excerpt or clearly labelled paraphrase}
+- Conditions: {independent / prompted / hints / solution seen; lookup and tools used when relevant}
+
+## Assessment
+- Target: {memory, generalizable learning, or lookup/application}
+- Finding: {what the evidence supports, including errors and uncertainty}
+- Boundary: {cases supported, limitations and what was not assessed}
+
+## Teaching consequence
+{What can be skipped, built on, supplemented or checked next; link the relevant state entry.}
 ```
 
-That is the whole format. A learning record can be a single paragraph. The value is recording _that_ this is now known and _why_ it changes what to teach next — not in filling out sections.
+Keep this compact; paragraphs are fine. Do not fill absent evidence with plausible details. Record dates only when known. Preserve a useful excerpt if no durable conversation link exists. Distinguish observation, learner self-report and teacher interpretation.
 
-## Optional sections
+## When to record
 
-Only include these when they add genuine value. Most records won't need them.
+Record demonstrated capability, revealing errors, consequential unresolved gaps, self-reported prior knowledge or understanding, or revisions to an assessment. A learner's self-report supports that report only: label application ability unverified and preserve the claimed scope. Generating a lesson is not learner evidence.
 
-- **Status** frontmatter (`active | superseded by LR-NNNN`) — useful when an earlier understanding turns out to be wrong and is replaced.
-- **Evidence** — how the user demonstrated the understanding (a question answered, an exercise completed, prior experience cited). Useful when the claim might be revisited.
-- **Implications** — what this unlocks or rules out for future sessions. Worth recording when non-obvious.
+A misconception is corrected only as far as subsequent learner behavior shows. Providing the correction does not establish its adoption. Record partial success and the help required without discrediting permitted lookup.
 
-## Numbering
+Preferences belong in `NOTES.md`; mission changes belong in `MISSION.md` after confirmation. Cross-link when they explain an assessment or consequential teaching decision.
 
-Scan `./learning-records/` for the highest existing number and increment by one.
+## Revisions and legacy records
 
-## When to write a learning record
+Keep original evidence. When an interpretation is superseded, add `Status: superseded by [record](relative-link.md)` and explain the change in the new record. Update `LEARNING-STATE.md`, citing relevant contrary evidence too. Recency alone does not make an unsupported assertion stronger.
 
-Write one when any of these is true:
-
-1. **The user demonstrated genuine understanding of something non-trivial** — not just exposure, but evidence they can use the concept correctly. This sets a new floor for what to teach next.
-2. **The user disclosed prior knowledge** — "I already know X." Record it so future sessions don't re-teach it. Also record the _depth_ claimed.
-3. **A misconception was corrected** — the user previously believed something wrong and now sees why. These are high-value: they predict future stumbling blocks for related topics.
-4. **The mission shifted in response to learning** — the user discovered they cared about something different than they thought. Cross-link to [[MISSION.md]] and update it.
-
-### What does _not_ qualify
-
-- Material that was merely covered. Coverage is not learning. Wait for evidence.
-- Anything already captured tersely in [[GLOSSARY.md]] as a term definition. Don't duplicate.
-- Session-by-session activity logs. Learning records are not a journal — they are decision-grade insights.
-
-## Supersession
-
-When a later record contradicts an earlier one (the user's understanding deepened or corrected), mark the old record `Status: superseded by LR-NNNN` rather than deleting it. The history of how understanding evolved is itself useful signal.
+Legacy records remain historical evidence. Distinguish recorded performance from unsupported assertions such as “mastered X.” Missing detail means uncertainty, not proof of ability or inability. Do not invent responses, timestamps or hints to retrofit the format. Do not bulk-migrate old records unless requested.

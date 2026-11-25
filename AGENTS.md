@@ -16,7 +16,7 @@
 
 ## HTML preview
 
-- When starting a local preview server for HTML lessons, use port `8766`.
+- When starting a local preview server for HTML lessons, use port `8848`.
 - Do not use port `8765`.
 
 ## Lesson theme

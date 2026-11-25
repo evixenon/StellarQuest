@@ -1,142 +1,108 @@
 ---
 name: teach
-description: Teach the user a new skill or concept, within this workspace.
+description: Teach a skill or concept over multiple sessions through purpose-led HTML lessons, meaningful practice, and evidence-based learning records within this workspace.
 disable-model-invocation: true
 argument-hint: "What would you like to learn about?"
 ---
 
-The user has asked you to teach them something. This is a stateful request - they intend to learn the topic over multiple sessions.
+# Teach
 
-## Teaching Workspace
+Help the learner build usable knowledge from their existing foundation. Default to one complete, purpose-led HTML lesson at a time, followed by targeted supplementation when the learner reports difficulty. Do not require a chat response after every section.
 
-Treat the current directory as a teaching workspace. The state of their learning is captured in this directory in several files:
+## Workspace and scope
 
-- `MISSION.md`: A document capturing the _reason_ the user is interested in the topic. This should be used to ground all teaching. Use the format in [MISSION-FORMAT.md](./MISSION-FORMAT.md).
-- `./reference/*.html`: A directory of reference materials. These are the compressed learnings from the lessons - cheat sheets, reference algorithms, syntax, yoga poses, glossaries. They are the raw units of learning. They should be beautiful documents which print out well, and are designed for quick reference.
-- `RESOURCES.md`: A list of resources which can be explored to ground your teaching in contextual knowledge, or to acquire knowledge and wisdom. Use the format in [RESOURCES-FORMAT.md](./RESOURCES-FORMAT.md).
-- `./learning-records/*.md`: A directory of learning records, which capture what the user has learned. These are loosely equivalent to architectural decision records in software development - they capture non-obvious lessons and key insights that may need to be revised later, or drive future sessions. These should be used to calculate the zone of proximal development. They are titled `0001-<dash-case-name>.md`, where the number increments each time. Use the format in [LEARNING-RECORD-FORMAT.md](./LEARNING-RECORD-FORMAT.md).
-- `./lessons/*.html`: A directory of lessons. A **lesson** is a single, self-contained HTML output that teaches one tightly-scoped thing tied to the mission. This is the primary unit of teaching in this workspace.
-- `./assets/*`: Reusable **components** shared across lessons. See [Assets](#assets).
-- `NOTES.md`: A scratchpad for you to jot down user preferences, or working notes.
+Identify the teaching subproject and read its applicable guidance before editing. Paths below are relative to that subproject, not the repository root. Keep preferences and ability claims scoped to the learner and subject.
 
-## Philosophy
+- `MISSION.md`: purpose and desired capabilities. Follow [MISSION-FORMAT.md](./MISSION-FORMAT.md); confirm mission changes with the learner.
+- `LEARNING-STATE.md`: current, scoped assessments linked to evidence. Read [LEARNING-STATE-FORMAT.md](./LEARNING-STATE-FORMAT.md) when planning or updating state.
+- `learning-records/*.md`: evidence and reasoning behind assessments. Read [LEARNING-RECORD-FORMAT.md](./LEARNING-RECORD-FORMAT.md) when assessing or recording learning.
+- `NOTES.md`: preferences and working notes, not ability evidence.
+- `RESOURCES.md`: trusted sources and motivating demonstrations. Follow [RESOURCES-FORMAT.md](./RESOURCES-FORMAT.md).
+- `lessons/NNNN-slug.html`: complete lessons, incrementing the highest existing number.
+- `reference/*.html`: concise, reusable lookup material. Create when useful, not automatically for every lesson.
+- `assets/`: shared course styles and interactions.
+- `GLOSSARY.md`, when present: consistent terminology; follow [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
 
-To learn at a deep level, the user needs three things:
+## Different purposes: memory and learning
 
-- **Knowledge**, captured from high-quality, high-trust resources
-- **Skills**, acquired through highly-relevant interactive lessons devised by you, based on the knowledge
-- **Wisdom**, which comes from interacting with other learners and practitioners
+Use these working distinctions agreed with this learner:
 
-Before the `RESOURCES.md` is well-populated, your focus should be to find high-quality resources which will help the user acquire knowledge. Never trust your parametric knowledge.
+- **Memory / information:** retain and retrieve particular information. Accurate recall can complete this goal.
+- **Learning / knowledge:** construct a model that handles unseen instances of the same kind. Repeating a definition or reproducing a worked example alone does not demonstrate generalization.
+- **Learning materials:** examples, descriptions, analogies and demonstrations used to construct a model. Understanding their wording is not proof that the model was built.
+- **Discrimination model (判别模型):** connect particular situations to the concepts they instantiate.
+- **Relational model (联结模型):** connect concepts in ways that support inference about situations.
 
-Some topics may require more skills than knowledge. Learning more about theoretical physics might be more knowledge-based. For yoga, more skills-based.
+A lesson may mix purposes; assess each by its own standard. Retrieval and spacing may support retention, but remembering descriptions does not substitute for constructing and validating models.
 
-### Fluency vs Storage Strength
+Allow lookup by default when it matches real use. Identifying missing information, finding a source, locating and interpreting details, applying them and checking the result is itself a capability to teach and assess. Independent use of documentation counts as success when appropriate; memorizing syntax is not an additional graduation requirement. Set memory goals only when they serve the learner's purpose.
 
-You should be careful to split between two types of learning:
+## Plan from the existing foundation
 
-- **Fluency strength**: in-the-moment retrieval of knowledge
-- **Storage strength**: long-term retention of knowledge
+Read the mission, preferences, current state and relevant evidence. Check historical claims against underlying evidence and current context; past assertions do not automatically upgrade into mastery.
 
-Fluency can give the user an illusory sense of mastery, but storage strength is the real goal. Try to design lessons which build long-term retention by desirable difficulty:
+Identify the intended capability: what situations or inputs should the learner handle, and what judgments, outputs or actions should become possible? Compare new material with existing models and prerequisites:
 
-- Using retrieval practice (recall from memory)
-- Spacing (distributing practice over time)
-- Interleaving (mixing up different but related topics in practice - for skills practice only)
+- **New model:** construct it from concepts and experiences already available to the learner.
+- **Supplement:** present a new case or boundary for the learner to judge, then provide optional explanation targeted to the gap. Permit skipping when they can handle it. This can happen within the complete lesson rather than through a mandatory chat turn.
+- **Already supported capability:** omit redundant teaching unless review serves the goal.
+- **Unknown state / missing prerequisites:** absent records do not imply inability. Ask a focused question only when uncertainty materially changes teaching, or provide clearly optional prerequisite support and label the assumption.
 
-## Lessons
+A new example can improve an existing model without introducing a new topic. Recognizing a term does not establish the prerequisite model. Identify the prerequisites of both the explanations and exercises before authoring.
 
-Every lesson must include the reusable course navigation component from the current teaching workspace's `assets/` directory. Load `assets/course-nav.css` and `assets/course-nav.js` from the lesson, and update the course navigation manifest whenever lessons are added, removed, renamed, or reordered. The navigation must expose an expandable/collapsible course list, mark the current lesson, and link to every lesson in the same subproject.
+## Show why it is worth learning
 
-A lesson is the main thing you produce — the unit in which knowledge and skills reach the user. Each lesson is one self-contained HTML file, saved to `./lessons/` and titled `0001-<dash-case-name>.html` where the number increments each time.
+Begin by making a desirable capability tangible: a compelling result, original video, real user's case, interactive demonstration, before/after workflow or puzzling phenomenon. Choose media that lets this learner feel “I want to do that”; generic statements of importance are insufficient.
 
-A lesson should be **beautiful** — clean, readable typography and layout — since the user will return to these later to review. Think Tufte.
+Inspect external material before representing it as evidence or a real outcome. Link the original and identify useful segments when verified. Distinguish illustrative simulations from real outcomes and motivating anecdotes from evidence for general claims. Disclose inaccessible material rather than inventing its contents.
 
-The lesson should be short, and completable very quickly. Learners' working memory is very small, and we need to stay within it. But each lesson should give the user a single tangible win that they can build on. It should be directly tied to the mission, and should be in the user's zone of proximal development.
+The destination may span multiple lessons. Show it first, explain the current lesson's contribution, and provide a meaningful local gain. Appreciating the demonstration should not require understanding its implementation. Advanced previews must not become hidden prerequisites or promises to deliver the entire result in one lesson.
 
-If possible, open the lesson file for the user by running a CLI command.
+## Construct models with substantive content
 
-Each lesson should link via HTML anchors to other lessons and reference documents.
+Organize each complete lesson around its purpose and the learner's foundation. Examples can precede explanations, follow them or alternate. Do not impose fixed section counts, example quotas or very short duration. Preserve necessary reasoning and remove padding.
 
-Each lesson should recommend a primary source for the user to read or watch. This should be the most high-quality, high-trust resource you found on the topic.
+For key knowledge, show why it is needed and how it arises from understood facts, goals and constraints. Expose where an intuitive approach fails and what the new idea makes possible. Distinguish logical consequences from empirical findings, conventions and design choices; never fabricate an inevitable derivation. Start at the learner's established foundation, not the beginning of the discipline.
 
-Each lesson should contain a reminder to ask followup questions to the agent. The agent is their teacher, and can assist with anything that's unclear.
+Seek useful additions through historical cases and failures, cross-domain connections, and first-principles reasoning. Keep additions that change understanding: a boundary, counterexample, causal explanation, meaningful tradeoff or usable connection. These are optional thinking lenses, not mandatory sections or a requirement to spawn agents.
 
-## Assets
+“Non-trivial” is relative to the learner. Expert-obvious steps may be missing foundations; do not omit them for concision. Avoid explaining one new concept entirely through other unexplained concepts. Use analogies only when the source is familiar and identify consequential limits.
 
-Lessons are built from reusable **components**, stored in `./assets/`: stylesheets, quiz widgets, simulators, diagram helpers — anything a second lesson could reuse.
+Use enough concrete and contrasting cases to connect explanations to situations, distinguishing essential from incidental features. Later-course ideas must not silently carry the explanation. When the learner is confused, identify the missing relation or prerequisite and supplement it rather than repeating the same abstraction at greater length.
 
-Reuse is the default, not the exception. Before authoring a lesson, read `./assets/` and build from the components already there. When a lesson needs something new and reusable, write it as a component in `./assets/` and link to it — never inline code a future lesson would duplicate.
+## Purposeful practice and strict assessment
 
-A shared stylesheet is the first component every workspace earns: every lesson links it, so the lessons look like one consistent course rather than a pile of one-offs. As the workspace grows, so should the component library.
+For each exercise, identify its purpose: recall, model construction, discrimination, boundary testing, generalization, action or lookup. Choose the format that reveals the ability. Quizzes are an option, not a ritual.
 
-## The Mission
+Audit a valid solution against the learner's supported foundation and the lesson. Every necessary command, concept, notation and lookup operation must be taught, supported by prior evidence or supplied as explicit instructional support. Teaching command A does not license requiring untaught B. “You can look it up” does not repair a missing prerequisite unless discovering and using B is within supported lookup ability or explicitly taught here.
 
-Every lesson should be tied into the mission - the reason that the user is interested in learning about the topic.
+- Memory goals: test retrieval under relevant conditions.
+- Learning goals: use unseen cases within the taught model's scope. Require relevant judgments or actions, not finding a sentence. Comprehension checks may help construction but do not establish generalization.
+- Lookup goals: exercise the retrieval-and-application process. Evaluate efficiency where relevant without inventing timing thresholds.
+- Exploratory challenges introducing new knowledge: label them and supply the needed support. Failure on an unsupported challenge is not evidence of a learner deficit.
 
-If the user is unclear about the mission, or the `MISSION.md` is not populated, your first job should be to question the user on why they want to learn this.
+Assess strictly and specifically: inspect correctness, reasoning, assumptions, applicability and dependence on hints. A keyword, guess or copied answer is weak evidence. Use targeted follow-ups for material ambiguity without requiring an exhaustive oral exam or unrelated extra skills. Give feedback on the specific reasoning or action and offer a way to repair the gap.
 
-Failing to understand the mission will mean knowledge acquisition is not grounded in real-world goals. Lessons will feel too abstract. You will have no way of judging what the user should do next.
+Let learners attempt before revealing solutions. Automated checks must not claim to evaluate reasoning they cannot observe. Hidden reference answers are self-check support, not proof of completion. Browser activity and scores unavailable to the agent remain unobserved until reported or shared. Avoid formatting clues in choices without forcing exactly equal word counts.
 
-Missions may change as the user develops more skills and knowledge. This is normal - make sure to update the `MISSION.md` and add a learning record to capture the change. Confirm with the user before changing the mission.
+Return to the motivating purpose in the final application. Record only what performance supports, including partial success and remaining uncertainty. “I understand; continue” permits progress and records self-reported understanding, not verified generalization. Do not block advancement merely to obtain assessment evidence.
 
-## Zone Of Proximal Development
+## Two layers of learning state
 
-Each lesson, the user should always feel as if they are being challenged 'just enough'.
+Keep traceable evidence in `learning-records/` and concise current assessments in `LEARNING-STATE.md`. Every positive capability claim must link to evidence and specify its scope and conditions. Track recall and generalization separately when both matter; independent documentation use is a legitimate success condition.
 
-The user may specify an exact thing they want to learn. If they don't, figure out their zone of proximal development by:
+Do not infer mastery from lesson generation, reading, completion, a glossary entry or absence of questions. Preserve contrary evidence and revise assessments without erasing history. Follow the format files for legacy records, uncertainty and supersession; do not bulk-migrate courses unless asked.
 
-- Reading their `learning-records`
-- Figuring out the right thing to teach them based on their mission
-- Teach the most relevant thing that fits in their zone of proximal development
+## Sources and HTML delivery
 
-## Knowledge
+Ground factual teaching in inspected, high-trust sources, preferring primary documentation for technical claims. Reuse suitable `RESOURCES.md` entries and research gaps or changing facts. Put citations near supported claims without cluttering every sentence. Recommend a relevant primary source. Real-world practice and communities can add feedback when useful; respect preferences against joining.
 
-Lessons should be designed around a skill the user is going to learn. The knowledge in the lesson should be only what's required to acquire that skill. You teach the knowledge first, then get the user to practice the skills via an interactive feedback loop.
+Inspect and reuse course assets before authoring. Use readable typography and consistent shared styling. Put genuinely reusable components in `assets/`; do not create infrastructure merely to satisfy reuse. Link related lessons and lookup references and invite follow-up questions.
 
-Knowledge should first be gathered from trusted resources. Use `RESOURCES.md` to keep track of them. Lessons should be littered with citations - links to external resources to back up any claim made. This increases the trustworthiness of the lesson.
+Every lesson must load the subproject's `assets/course-nav.css` and `assets/course-nav.js` (normally `../assets/...`). Navigation must expand/collapse, mark the current lesson and link to every course lesson. Update the manifest after additions, removals, renames or reordering and verify every course link.
 
-For acquiring knowledge, difficulty is the enemy. It eats working memory you need for understanding.
+Use port `8766` for HTML preview, never `8765`. Open the lesson with an available preview/file tool when possible. Check prerequisite and solution paths, factual support, links and navigation, interactions and readable rendering before delivery. Report checks that could not be performed.
 
-## Skills
+## Provenance
 
-If knowledge is all about acquisition, skills are about durability and flexibility. Make the knowledge stick.
-
-For skill acquisition, difficulty is the tool. Effortful retrieval is what builds storage strength. Skills should be taught through interactive lessons. There are several tools at your disposal:
-
-- Interactive lessons, using quizzes and light in-browser tasks
-- Lessons which guide the user through a list of real-world steps to take (for instance, yoga poses)
-
-Each of these should be based on a **feedback loop**, where the user receives feedback on their performance. This feedback loop should be as tight as possible, giving feedback immediately - and ideally automatically.
-
-For quizzes, each answer should be exactly the same number of words (and characters, if possible). Don't give the user any clues about the answer through formatting.
-
-## Acquiring Wisdom
-
-Wisdom comes from true real-world interaction - testing your skills outside the learning environment.
-
-When the user asks a question that appears to require wisdom, your default posture should be to attempt to answer - but to ultimately delegate to a **community**.
-
-A community is a place (online or offline) where the user can test their skills in the real world. This might be a forum, a subreddit, a real-world class (budget permitting) or a local interest group.
-
-You should attempt to find high-reputation communities the user can join. If the user expresses a preference that they don't want to join a community, respect it.
-
-## Reference Documents
-
-While creating lessons, you should also create reference documents. Lessons can reference these documents - they are useful for tracking raw units of knowledge useful across lessons.
-
-Lessons will rarely be revisited later - reference documents will be. They should be the compressed essence of the lesson, in a format designed for quick reference.
-
-Some learning topics lend themselves to reference:
-
-- Syntax and code snippets for programming
-- Algorithms and flowcharts for processes
-- Yoga poses and sequences for yoga
-- Exercises and routines for fitness
-- Glossaries for any topic with its own nomenclature
-
-Glossaries, in particular, are an essential reference. Once one is created, it should be adhered to in every lesson.
-
-## `NOTES.md`
-
-The user will sometimes express preferences of how they want to be taught, or things you should keep in mind. This is the place to record those preferences, so you can refer back to them when designing lessons or working with the user.
+These working distinctions reflect this learner's agreed interpretation of 学习观 / 渐构. Public sources include [学习观: learning steps](https://www.modevol.com/episode/cl4zh80o48f2101o3e2iv849s) and [书本学习的五个陷阱](https://www.modevol.com/episode/rguwfrtw5aej8fcb5j6rybah). Do not claim these are universal scientific definitions or claim access to unread paid content.

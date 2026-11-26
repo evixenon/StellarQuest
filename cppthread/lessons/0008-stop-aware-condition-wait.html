@@ -3,145 +3,134 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 8 课：从普通 wait 走到 stop-aware wait</title>
+  <title>第 8 课：支持停止唤醒的 wait</title>
   <link rel="stylesheet" href="../assets/course.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <script src="../assets/course-nav.js" defer></script>
   <script src="../assets/quiz.js" defer></script>
 </head>
 <body>
 <main>
   <header>
-    <div class="eyebrow">Lesson 0008 · 线程的等待与停止</div>
-    <h1>从普通 <code>wait</code> 走到 stop-aware <code>wait</code></h1>
-    <p class="lead">不是先记一个新函数，而是先看旧办法为什么要做两件事：请求线程退出，以及叫醒正在睡觉的线程。</p>
+    <div class="eyebrow">Lesson 0008 · C++20 可中断条件等待</div>
+    <h1>从普通 <code>wait</code> 走到支持停止唤醒的 <code>wait</code></h1>
+    <p class="lead">上一课末尾留了个悬念：工作线程正睡在普通 <code>condition_variable</code> 上时，<code>jthread.request_stop()</code> 根本叫不醒它。今天我们看旧写法多别扭，以及 C++20 怎么用新接口把“停止唤醒”直接接进等待里。</p>
   </header>
-  <div class="callout"><strong>读完能做什么：</strong>面对一个等待工作的线程，能写出它的停止路径，并判断换成 stop-aware wait 后究竟省掉了哪一步。</div>
 
-  <h2 id="old">1. 从已经会用的普通等待开始</h2>
-  <p>假设 <code>ready</code> 表示有工作可做。第 5 课的普通条件变量等待是这样写的：</p>
-  <pre><code>std::unique_lock&lt;std::mutex&gt; lock(mutex);
-cv.wait(lock, [&amp;] { return ready; });</code></pre>
-  <p><code>lock</code> 是已持有的锁；<code>[&amp;] { return ready; }</code> 是<strong>谓词</strong>，即回答“现在能继续吗”的函数。<code>wait</code> 先检查谓词；为假就暂时释放锁并睡眠；被通知后重新取得锁，再检查谓词。通知只是让它有机会重查，不会把 <code>ready</code> 自动改成真。<a href="https://eel.is/c++draft/thread.condition.condvar">规范：普通 condition_variable 的 wait</a>。</p>
-  <p>现在 owner 要停止线程。如果它只改了停止状态，工作线程还在睡，便看不到变化；如果只调用 <code>notify_all()</code>，工作线程醒来看到 <code>ready == false</code>，又会睡下。因此<strong>停止也必须成为等待条件的一部分，而且要有可靠的唤醒途径</strong>。</p>
-
-  <h2 id="manual">2. 旧办法：自己管理“停止条件 + 唤醒”</h2>
-  <p>先看即使使用 <code>jthread</code>、也让<strong>这次等待</strong>不依赖 token 的手工协议。owner 仍可把停止请求传给工作函数里的其他检查点；这里的 <code>ready</code> 和 <code>stopping</code> 都由<strong>同一把</strong> <code>mutex</code> 保护：</p>
-  <pre><code>std::mutex mutex;
-std::condition_variable cv;
-bool ready = false;
-bool stopping = false; // 同样受 mutex 保护
-
-void run(std::stop_token) // 即使用 jthread，普通 cv 仍不认识它的 token
-{
-    std::unique_lock&lt;std::mutex&gt; lock(mutex);
-    cv.wait(lock, [&amp;] { return ready || stopping; });
-    if (stopping) return; // 停止优先；返回前 lock 会析构解锁
-    // 仍持锁：先取出工作，再解锁处理
-}
-
-std::jthread worker(run);
-
-void stop() // owner 调用一次
-{
-    {
-        std::lock_guard&lt;std::mutex&gt; lock(mutex);
-        stopping = true;
-    }
-    worker.request_stop(); // 其他检查 token 的位置也能收到请求
-    cv.notify_all();       // 让这里的等待者重新检查 stopping
-    worker.join();          // 等它真正退出；这里不能持有 mutex
-}</code></pre>
-  <p>为什么修改 <code>stopping</code> 要持同一把锁？设想工作线程刚检查完“没有工作、也不停止”，正准备睡下。owner 若不经这把锁就设置状态并通知，通知可能发生在真正开始等待之前，随后工作线程睡下而不再有人通知。按上面的协议，owner 必须先取得工作线程检查谓词时持有的锁：它要么在工作线程检查前设置状态，要么等工作线程释放锁并进入等待后才能设置；不会在两者之间偷偷插入。<a href="https://eel.is/c++draft/thread.condition.condvar">规范：wait 的解锁与等待</a>。</p>
-  <p>这套办法<strong>可以正确使用</strong>，并非“旧接口有错”。代价是调用方自己维护停止状态、加锁修改、通知，并保证所有停止路径都遵守同一协议。已有 <code>jthread</code> 的 <code>stop_token</code> 时，如果想让普通 <code>condition_variable</code> 响应它，光在谓词里写 <code>token.stop_requested()</code> 再调用 <code>request_stop(); notify_all();</code> 也不能不加分析地宣称无丢失唤醒：这个 token 的状态变化并未自动与上述 mutex 协调。定时 <code>wait_for</code> 可以作为周期重查的兜底，却不是“立即被停止请求叫醒”。</p>
-
-  <h2 id="overload">3. 先认识旧接口，再看“重载”是什么</h2>
-  <p><code>std::condition_variable_any</code> 与普通 <code>std::condition_variable</code> 是<strong>两种不同的类</strong>。它们做同类事情，但 <code>condition_variable_any</code> 的等待接口还能接受不同种类的锁；本课仍用熟悉的 <code>std::unique_lock&lt;std::mutex&gt;</code>。它本来就有不接收 token 的等待接口；例如：</p>
-  <pre><code>std::condition_variable_any cv;
-cv.wait(lock, pred);         // 原有写法：等待 pred；返回 void
-cv.wait(lock, token, pred);  // C++20 增加的写法：还能响应 token；返回 bool</code></pre>
-  <p>这里的<strong>重载</strong>不是“替换掉旧函数”，而是<strong>同一个函数名有不同的参数列表</strong>：传两个参数时选择旧写法；在锁和谓词之间多传一个 <code>std::stop_token</code>，就选择 C++20 的新写法。旧的 <code>wait(lock, pred)</code> 仍然存在，仍需自行处理停止唤醒；新写法只属于 <code>condition_variable_any</code>，不能直接把第三个参数塞给 <code>std::condition_variable::wait</code>。<a href="https://eel.is/c++draft/thread.condvarany.wait">规范：原有的 noninterruptible wait</a>；<a href="https://eel.is/c++draft/thread.condvarany.intwait">规范：接收 stop_token 的 interruptible wait</a>。</p>
-  <p>因此从第 2 节手工协议迁移时，不是“给同一个 cv 多加一个参数”这么简单：<strong>条件变量的类型也要换</strong>。用普通 <code>mutex</code> 和 <code>unique_lock</code> 仍然可以；<code>ready</code> 仍须受锁保护。</p>
-
-  <h2 id="aware">4. 新接口具体替你做了什么</h2>
-  <p>下面仍只有一个共享状态 <code>ready</code>。设 <code>run</code> 是 <code>jthread</code> 的工作函数，<code>token</code> 由该线程传入；这段只展示<strong>一次等待</strong>，不是完整工作循环：</p>
-  <pre><code>std::condition_variable_any cv;
-std::mutex mutex;
-bool ready = false; // 受 mutex 保护
-
-void run(std::stop_token token)
-{
-    std::unique_lock&lt;std::mutex&gt; lock(mutex);
-    const bool has_work = cv.wait(lock, token, [&amp;] { return ready; });
-
-    if (token.stop_requested()) return; // 本例选择“停止优先”
-    // 此时 has_work 为 true，且仍持锁；取出工作再解锁处理。
-}
-
-std::jthread worker(run); // run 将收到这个 jthread 的 stop_token
-
-void stop() // owner 调用；不要持有 mutex 做 join
-{
-    worker.request_stop();
-    worker.join();
-}
-
-void produce_work()
-{
-    {
-        std::lock_guard&lt;std::mutex&gt; lock(mutex);
-        ready = true;
-    }
-    cv.notify_one(); // 业务条件变化仍需生产者通知
-}</code></pre>
-  <p><code>wait(lock, token, pred)</code> 在这次调用期间为 token 注册停止唤醒。它照常检查 <code>pred</code>、释放锁等待、醒来后重新持锁并检查；但现在 <code>request_stop()</code> 也会通知这次等待；如果调用等待前已经请求停止，也不会睡下。即使停止请求恰好发生在检查条件与进入睡眠的交界处，这个注册也负责把停止请求接上，不必再靠调用方为<strong>停止</strong>手写一套锁与通知协议。它不是取消线程、强行打断任意阻塞操作，也不替代最后的 <code>join()</code>。<a href="https://eel.is/c++draft/thread.condvarany.intwait">规范：注册停止通知及等待效果</a>。</p>
-  <div class="timeline">
-    <div><strong>有工作</strong>生产者持锁改变 <code>ready</code>，再 <code>notify_one()</code>；等待者重查谓词。</div>
-    <div><strong>要停止</strong>owner 调用 <code>request_stop()</code>；这次 stop-aware wait 获得停止通知并返回。</div>
-    <div><strong>真正退出</strong>工作函数自行返回；owner 通过 <code>join()</code> 确认退出后才清理依赖资源。</div>
+  <div class="scenario">
+    <strong>旧写法的尴尬胶水代码：</strong><br>
+    明明已经用了 <code>std::jthread</code> 自带的 <code>stop_token</code>，但因为普通的 <code>std::condition_variable</code> 不认识 <code>stop_token</code>，你不得不：
+    <ol>
+      <li>再额外自己造一个受 <code>mutex</code> 保护的 <code>bool stopping = false</code>；</li>
+      <li>把 <code>stopping</code> 塞进 <code>cv.wait</code> 的谓词里；</li>
+      <li>停机时手动加锁改 <code>stopping = true</code> + 调 <code>cv.notify_all()</code> + 再调 <code>worker.request_stop()</code>。</li>
+    </ol>
+    每次都要写这一整套“停止唤醒胶水”，万一某条停机路径忘了按门铃，析构照样睡死。
   </div>
-  <p>与第 2 节相比，省掉的是<strong>仅为了唤醒停止中的这次等待</strong>而写的状态/通知胶水；业务条件 <code>ready</code>、生产者通知、持锁访问共享数据、退出策略和 <code>join</code> 都还在。停止响应仍受线程调度及重新取得锁影响，不能据此承诺固定时延。</p>
 
-  <h2 id="result">5. 为什么新接口返回 <code>bool</code></h2>
-  <p>旧 <code>cv.wait(lock, pred)</code> 正常返回时，谓词已为真，所以返回类型是 <code>void</code>。新接口可能<strong>因为停止请求</strong>在谓词仍为假时返回，因此返回一个 <code>bool</code>，告诉你最后检查谓词的结果，而不是“有没有停止”。</p>
+  <div class="callout">
+    <strong>本课核心结论：</strong><br>
+    • 要让 <code>wait()</code> 自动被 <code>request_stop()</code> 叫醒，光多传一个参数不行，<strong>必须把条件变量类型从 <code>std::condition_variable</code> 换成 <code>std::condition_variable_any</code></strong>。<br>
+    • 它的新重载 <code>cv.wait(lock, token, pred)</code> 返回一个 <code>bool</code>，表示<strong>醒来时业务谓词 <code>pred</code> 成不成立</strong>——哪怕返回 <code>true</code>，也不等于没人请求停止！
+  </div>
+
+  <h2 id="type-change">1. 先对比新旧接口长相（以及为什么得换类）</h2>
+  <p><code>std::condition_variable</code> 和 <code>std::condition_variable_any</code> 是标准库里的<strong>两个不同的类</strong>（前者只配 <code>unique_lock&lt;mutex&gt;</code>，后者能配各种锁，也只有后者在 C++20 新增了能接 <code>stop_token</code> 的等待重载）：</p>
+  <pre><code>std::condition_variable_any cv; // 注意类名变了！普通 mutex + unique_lock 照样能用
+
+cv.wait(lock, pred);        // 原有两参版本：返回 void，直到 pred() 为 true 才返回
+cv.wait(lock, token, pred); // C++20 三参重载：返回 bool，pred() 为 true 或 token 被请求停止时都返回</code></pre>
+
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">直白说</span>
+      <p>以前你在宿舍睡觉等快递（普通 <code>cv</code>），必须屋里另放一块“要搬家了”的黑板（手动 <code>stopping</code> 变量），有人搬家得专门跑来改黑板再按门铃。<br>
+      现在换成智能门铃（<code>condition_variable_any</code> 的三参 <code>wait</code>）：你躺下睡觉前把腰上的对讲机听筒（<code>stop_token</code>）直接插在智能门铃底座上——只要老板对着对讲机喊一声 <code>request_stop()</code>，智能门铃会<strong>自动替你响起把你叫醒</strong>，哪怕睡觉前那一微秒刚喊停，它也不会让你睡下去。</p>
+      <div class="analogy-limit"><strong>比喻边界：</strong>智能门铃只管两件事：“你有没有按停止对讲机”和“快递员按了门铃吗”。它<strong>不会替快递员按门铃</strong>——真的来活了（业务条件变真），生产者照样要自己调 <code>cv.notify_one()</code>！</div>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业说</span>
+      <p><code>std::condition_variable_any::wait(Lock&amp; lock, std::stop_token stoken, Predicate pred)</code> 在等待期间内部注册一个临时的 <code>std::stop_callback</code>。若等待前已请求停止，它求值一次 <code>pred()</code> 后直接返回；若进入阻塞后收到 <code>request_stop()</code>，回调会安全地唤醒等待者并重新获取 <code>lock</code>、再次求值 <code>pred()</code> 后返回 <code>bool</code>。从而免除了仅为唤醒停止而手写的额外停止标志与通知胶水。</p>
+    </div>
+  </div>
+  <p class="source">标准依据：<a href="https://eel.is/c++draft/thread.condvarany.wait">[thread.condvarany.wait]</a> 与 <a href="https://eel.is/c++draft/thread.condvarany.intwait">[thread.condvarany.intwait]</a>。</p>
+
+  <h2 id="example">2. 改写后的完整协作代码</h2>
+  <pre><code>std::condition_variable_any cv;
+std::mutex mtx;
+bool has_task = false; // 业务状态依然要受 mtx 保护！
+
+void run(std::stop_token token) {
+    while (!token.stop_requested()) {
+        std::unique_lock&lt;std::mutex&gt; lock(mtx);
+
+        // 省掉了手动 stopping 布尔值和停机时的 notify_all！
+        const bool task_ready = cv.wait(lock, token, [&amp;] { return has_task; });
+
+        // 策略选择：只要请求停止就立刻退出（停止优先）
+        if (token.stop_requested()) {
+            return; // 离开作用域时 lock 自动解锁
+        }
+        if (task_ready) {
+            has_task = false;
+            lock.unlock();
+            do_task();
+        }
+    }
+}
+
+void push_task() {
+    {
+        std::lock_guard&lt;std::mutex&gt; lock(mtx);
+        has_task = true;
+    }
+    cv.notify_one(); // 业务状态变了，生产者照样必须通知！
+}
+
+void stop(std::jthread&amp; worker) {
+    worker.request_stop(); // 直接唤醒正在 wait 的线程
+    worker.join();         // 确认返回（注意不能持 mtx 调用 join）
+}</code></pre>
+
+  <h2 id="bool-return">3. 最容易读反的一点：为什么返回值 <code>true</code> 不代表“没请求停止”？</h2>
+  <p>旧版 <code>wait(lock, pred)</code> 返回 <code>void</code>，因为只要它返回了，<code>pred</code> 就一定是 <code>true</code>。而新版 <code>wait(lock, token, pred)</code> 可能<strong>半路被停机叫醒</strong>，此时 <code>has_task</code> 往往还是 <code>false</code>，所以它必须返回一个 <code>bool</code> 告诉你：<strong>“在最后检查这一瞬间，你的业务谓词 <code>pred()</code> 到底成不成立？”</strong></p>
   <table>
-    <thead><tr><th>返回前观察到</th><th>返回值</th><th>本例如何处理</th></tr></thead>
+    <thead><tr><th>返回前的真实状态</th><th>返回值 <code>task_ready</code></th><th>如果你只写 <code>if (!task_ready) return;</code> 会怎样？</th></tr></thead>
     <tbody>
-      <tr><td><code>ready == true</code>，尚未请求停止</td><td><code>true</code></td><td>处理工作</td></tr>
-      <tr><td>已请求停止，<code>ready == false</code></td><td><code>false</code></td><td>退出</td></tr>
-      <tr><td>已请求停止，<code>ready == true</code></td><td><code>true</code> 也可能成立</td><td>先看 token；本例选择退出</td></tr>
+      <tr><td>没停机，<code>has_task == true</code></td><td><code>true</code></td><td>正常取任务干活</td></tr>
+      <tr><td>已停机，<code>has_task == false</code></td><td><code>false</code></td><td>正常退出</td></tr>
+      <tr><td><strong>既已经请求停机，<code>has_task</code> 又刚好为 <code>true</code></strong></td><td><strong><code>true</code>！</strong></td><td>会<strong>先干完手头这一把任务</strong>才去下轮检查 <code>token</code>（若你想“停机优先立刻不干了”，就必须显式查 <code>token.stop_requested()</code>）</td></tr>
     </tbody>
   </table>
-  <p>所以 <code>has_work == true</code> <strong>不等于</strong>“没有停止请求”。如果产品策略是“先处理已到手的工作，再停”，代码要明确选择那个顺序；本课示例在检查 token 的时刻选择“停止优先”；如果请求恰好在检查之后发生，后续工作仍需自己的协作式停止检查。返回时 <code>lock</code> 仍被调用线程持有。<a href="https://eel.is/c++draft/thread.condvarany.intwait">规范：返回值与锁的后置条件</a>。</p>
 
-  <h2 id="choice">6. 在项目里该不该换</h2>
-  <p>当前 <code>PoseSynth</code> 和 <code>BallSynthNode</code> 的成员是 <code>std::jthread</code> 与普通 <code>std::condition_variable</code>，其等待是 <code>wait_for(..., 3s, predicate)</code>；停止路径已显式执行 <code>request_stop() → notify_all() → join()</code>。这不是 stop-aware wait，也不意味着必须为使用新接口而立即改动现有代码。<a href="../../../src/pose_synth/src/pose_synth_node.cpp">PoseSynth 当前源码</a>；<a href="../../../src/ball_synth/src/ball_synth_node.cpp">BallSynthNode 当前源码</a>。</p>
-  <p><strong>建议：</strong>若明确需要“停止请求直接唤醒这一处条件等待”，并且项目使用 C++20，可以评估将相应 CV 改为 <code>condition_variable_any</code>，把该处等待改成接收 token 的重载，再检查每个生产者通知、停止优先级与整个退出路径。若现有定时等待及通知的停机行为已满足要求，不必为追新接口而替换。它也不会唤醒其他 <code>sleep_for</code> 或阻塞 I/O。</p>
-  <div class="project-note">这里比较的是接口与源码语义，不是已测得的停机时延；真实运行环境中的响应时间和 OOM 原因仍待观测。</div>
-
-  <section class="quiz" data-quiz data-correct="need-notify"
-    data-correct-feedback="正确。业务状态变化仍要修改 ready 并通知；停止请求才由带 token 的 wait 自行接上。"
-    data-wrong-feedback="再区分两种唤醒：token 管停止，生产者的 notify 管业务条件变化。">
+  <section class="quiz" data-quiz data-correct="both-true"
+    data-correct-feedback="理解极其透彻！返回值反映的是 pred() 最后一次求值的结果，而不是“有没有请求停止”；当“来活”和“请求停止”同时成立时，返回值依然是 true。"
+    data-wrong-feedback="再看第 3 节表格：wait(lock, token, pred) 的返回值直接等于最后一次 pred() 的布尔结果。">
+    <span class="exercise-badge">练习类型：判别与边界测试</span>
     <h2 id="exercise">本课练习</h2>
-    <p>把等待改成 <code>cv.wait(lock, token, [&amp;] { return ready; })</code> 后，生产者把 <code>ready</code> 改成 true，还需要 <code>cv.notify_one()</code> 吗？</p>
+    <p>观察下面这行代码：假如工作线程从 <code>wait</code> 返回后，测得 <code>ready_to_send == true</code>，下面哪项判断是<strong>错误</strong>的？</p>
+    <pre><code>bool ready_to_send = cv.wait(lock, token, [&amp;] { return !outbox.empty(); });</code></pre>
     <div class="quiz-options">
-      <button type="button" data-answer="need-notify" aria-pressed="false">需要，业务变化仍要通知</button>
-      <button type="button" data-answer="no-notify" aria-pressed="false">不用，业务变化自动通知</button>
+      <button type="button" data-answer="both-true" aria-pressed="false"><code>ready_to_send == true</code> 就意味着肯定还没人调用 <code>request_stop()</code></button>
+      <button type="button" data-answer="lock-held" aria-pressed="false">无论 <code>ready_to_send</code> 是 <code>true</code> 还是 <code>false</code>，返回时当前线程都一定仍持有 <code>lock</code></button>
+      <button type="button" data-answer="prod-notify" aria-pressed="false">生产者往 <code>outbox</code> 放新消息后，依然需要自己调用 <code>cv.notify_one()</code></button>
+      <button type="button" data-answer="pred-value" aria-pressed="false"><code>ready_to_send</code> 的值等于离开 <code>wait</code> 前最后一次检查 <code>!outbox.empty()</code> 的结果</button>
     </div>
-    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+    <p class="quiz-feedback" data-feedback aria-live="polite">找出四个说法里唯一违反标准语义的那一条。</p>
+    <details class="solution-reveal">
+      <summary>点击查看推理过程（建议先作答）</summary>
+      <ul>
+        <li>选项 B、C、D 全部正确：<code>wait</code> 返回时必然已重新加锁；业务状态变化仍依赖生产者 <code>notify</code>；返回值就是最后一次谓词 <code>!outbox.empty()</code> 的结果。</li>
+        <li>选项 A 是<strong>错误</strong>的：如果此时收件箱刚好非空（<code>!outbox.empty() == true</code>），同时外面又已经调用过 <code>request_stop()</code>，函数仍然会返回 <code>true</code>。所以如果需要“一旦请求停止就丢弃剩余消息立即退出”，必须自己再检查 <code>token.stop_requested()</code>。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助核对思路，不等同于已验证泛化能力。</p>
+    </details>
   </section>
 
-  <h2 id="checkpoint">带走一个判断法</h2>
-  <p>读等待代码时依次找：<strong>等什么业务条件？谁修改并通知它？停止请求靠什么唤醒等待？醒来后由谁决定退出并 join？</strong>每一项能指出具体代码，才算有完整协议。对不清楚的地方可以直接向教师追问，不必为了进入下一课而跳过疑问。</p>
-  <p class="source">首要来源：<a href="https://eel.is/c++draft/thread.condvarany.wait">C++ Working Draft：原有 wait</a> 与 <a href="https://eel.is/c++draft/thread.condvarany.intwait">接收 stop_token 的 wait</a>。</p>
   <footer>
-    <a href="0007-jthread-automatic-cleanup-needs-cooperation.html">上一课</a> ·
-    <a href="../reference/safe-stop-checklist.html">安全停止检查表</a>
+    <a href="0007-jthread-automatic-cleanup-needs-cooperation.html">← 上一课：jthread 自动收尾仍需协作</a> ·
+    <a href="0009-jthread-destructor-vs-explicit-join.html">下一课：<code>jthread</code> 析构与显式 <code>join()</code> 的边界 →</a>
   </footer>
 </main>
 </body>
 </html>
-
-
-
-
-
-

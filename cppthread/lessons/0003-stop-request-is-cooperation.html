@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 3 课：停止请求不是强制杀死</title>
+  <title>第 3 课：停止请求是协作，不是强杀</title>
   <link rel="stylesheet" href="../assets/course.css">
   <link rel="stylesheet" href="../assets/course-nav.css">
   <script src="../assets/course-nav.js" defer></script>
@@ -12,211 +12,133 @@
 <body>
 <main>
   <header>
-    <div class="eyebrow">Lesson 0003 · 约 12 分钟</div>
-    <h1>停止请求不是强制杀死</h1>
-    <p class="lead">上一课说明了：<code>join()</code> 只等待，<code>detach()</code> 只放弃等待。本课补上中间缺失的一环：工作线程为什么会结束。</p>
+    <div class="eyebrow">Lesson 0003 · 协作停机</div>
+    <h1>停止请求是“商量”，不是“强杀”</h1>
+    <p class="lead">上一课说不能逃避 <code>join()</code>，但要是后台线程写了个 <code>while (true)</code> 死循环，<code>join()</code> 就会把主线程卡到天荒地老。怎么让工作线程体面地自己走出来？</p>
   </header>
 
+  <div class="scenario">
+    <strong>为什么 C++ 不给你一个 <code>worker.kill()</code> 函数？</strong><br>
+    写惯了桌面任务管理器的人常会问：“直接在线程对象上加个 <code>force_stop()</code> 一枪毙了不就行了吗？”<br>
+    假设那个线程正好把文件打开了、或者正好锁住了一把锁（下节课讲）、或者刚把一个数组扩容了一半，你从外部一刀把它劈死——锁永远没人解、文件句柄永久泄漏、数据结构撕成两半。所以现代 C++ 线程库压根不提供“强杀线程”的按钮。
+  </div>
+
   <div class="callout">
-    <strong>先记结论：</strong><br>
-    停止请求只是“请你退出”的信号；工作线程必须主动观察它、结束自己的工作并返回；最后 owner 再用 <code>join()</code> 等待确认。
+    <strong>本课核心结论：</strong><br>
+    安全让线程停下来，必须拆成两步：<br>
+    1. <strong>发出停止请求</strong>：主线程递一张“该收工了”的纸条；<br>
+    2. <strong>等待确认退出</strong>：工作线程自己看到纸条、把收尾做好、从函数里 <code>return</code>，主线程再通过 <code>join()</code> 确认它真的出来了。
   </div>
 
-  <h2 id="recall">1. 从已知开始：<code>join()</code> 不能命令线程停止</h2>
+  <h2 id="cooperation">1. 什么叫“协作式停止”？</h2>
+  <p>先用最简单、最干净的 <code>std::atomic&lt;bool&gt;</code> 来搭建这个信号通道（别用普通 <code>bool</code>，两个线程同时读写普通变量会出数据竞争，第 4 课详讲）：</p>
+  <pre><code>#include &lt;atomic&gt;
+#include &lt;thread&gt;
 
-  <p>上一课的代码是：</p>
-  <pre><code>std::thread worker(do_work);
-worker.join();</code></pre>
-
-  <p>如果 <code>do_work()</code> 一直不返回，<code>join()</code> 就会一直等待。它没有办法替主线程强行终止 <code>do_work()</code>。</p>
-
-  <div class="timeline">
-    <div><strong>主线程</strong>调用 <code>join()</code> → 等待</div>
-    <div><strong>工作线程</strong>仍在 <code>do_work()</code> → 没有返回</div>
-    <div><strong>结果</strong>主线程无法继续，直到工作线程自己返回</div>
-  </div>
-
-  <p>所以安全生命周期至少需要两个不同动作：</p>
-
-  <pre><code>1. 告诉工作线程：应该结束
-2. 等待工作线程：已经结束</code></pre>
-
-  <p>第 1 步叫<strong>停止请求</strong>，第 2 步由 <code>join()</code> 完成。</p>
-
-  <h2 id="cooperation">2. 什么叫“协作式”停止</h2>
-
-  <p><strong>协作式停止</strong>：请求方只设置一个约定好的信号，实际运行的线程在合适的位置检查信号，并自行返回。</p>
-
-  <p>先不用 <code>jthread</code>，只用一个最简单的原子布尔值：</p>
-
-  <pre><code>std::atomic&lt;bool&gt; stop{false};
+std::atomic&lt;bool&gt; stop{false};
 
 std::thread worker([&amp;stop] {
-    while (!stop.load())
-    {
-        do_one_piece_of_work();
+    while (!stop.load()) {
+        do_one_small_step(); // 每次只做一小步，做完回头看一眼信号
     }
 });
 
-stop.store(true);  // 主线程发出停止请求
-worker.join();     // 主线程等待工作线程观察并返回</code></pre>
+// 主线程想让它停下来时：
+stop.store(true); // 第 1 步：递出“请收工”的信号
+worker.join();    // 第 2 步：等它看到信号、把当前这一小步收尾并 return</code></pre>
 
-  <p>这段代码的逻辑是：</p>
-
-  <table>
-    <thead><tr><th>角色</th><th>动作</th><th>不能做什么</th></tr></thead>
-    <tbody>
-      <tr><td>主线程 / owner</td><td>写入 <code>stop = true</code>，然后 <code>join()</code></td><td>不能假设写入后工作线程瞬间停止</td></tr>
-      <tr><td>工作线程</td><td>周期性读取 <code>stop</code>，看到 true 后跳出循环</td><td>不能忽略信号还继续访问即将清理的数据</td></tr>
-    </tbody>
-  </table>
-
-  <h2 id="not-kill">3. 停止请求不是“杀死线程”</h2>
-
-  <p>把下面两句话区分开：</p>
-
-  <table>
-    <thead><tr><th>说法</th><th>含义</th></tr></thead>
-    <tbody>
-      <tr><td>“请求停止”</td><td>设置协议规定的状态，等待工作线程自己响应</td></tr>
-      <tr><td>“强制杀死”</td><td>不管线程当前在做什么，外部直接破坏其执行</td></tr>
-    </tbody>
-  </table>
-
-  <p>C++ 标准线程生命周期使用前一种思路。原因很直接：线程可能正持有 mutex、正在修改对象、正在执行库调用或维护资源不变量。外部强杀可能把这些操作截断在中间，留下无法安全恢复的状态。</p>
-
-  <div class="callout">
-    <strong>停止请求的责任分配：</strong><br>
-    owner 负责发信号；工作线程负责观察信号并选择安全退出点；owner 负责 <code>join()</code> 证明退出已经完成。
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">直白说</span>
+      <p><strong>协作式停止</strong>就像餐厅打烊：老板不能冲进厨房直接拉电闸（厨师手里还端着热油锅呢）。老板只能在厨房门口把牌子翻成<strong>“准备打烊”</strong>（<code>stop = true</code>），厨师每炒完手头这一盘菜，就抬头看一眼牌子；看见翻牌了，把灶台关掉、自己走出厨房（<code>return</code>）；老板在门口看到人走出来了（<code>join()</code> 返回），这才安心锁门。</p>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业说</span>
+      <p><strong>协作式取消（cooperative cancellation）</strong>由请求方修改共享取消状态，由工作线程在可控的安全点（cancellation / polling points）主动轮询该状态并沿着正常控制流清理局部资源、返回入口函数，最终由宿主通过 <code>join()</code> 完成同步确认。</p>
+    </div>
   </div>
 
-  <h2 id="observe">4. 工作线程必须有观察停止请求的机会</h2>
+  <h2 id="not-instant">2. 极易混淆的误区：发出请求 ≠ 线程已经停了</h2>
+  <p>看清楚下面这两行代码之间的时间差：</p>
+  <pre><code>stop.store(true);
+// <--- ⚠️ 就在这一毫秒！工作线程可能完全还没看到 stop 变成 true，还在执行 do_one_small_step()！
+worker.join();
+// <--- ✅ 走到这里之后，才敢百分百保证工作线程已经退出！</code></pre>
 
-  <p>如果工作线程只检查一次，停止请求可能永远不会生效：</p>
+  <table>
+    <thead><tr><th>动作</th><th>发生了什么</th><th>能否紧接着释放共享资源？</th></tr></thead>
+    <tbody>
+      <tr><td><code>stop.store(true)</code></td><td>只是把信号灯点亮了</td><td><strong>绝对不能！</strong>线程此刻大概率还在跑最后一轮</td></tr>
+      <tr><td><code>worker.join()</code> 返回</td><td>线程已走到函数末尾并彻底退出</td><td><strong>可以</strong>，它不会再读任何数据了</td></tr>
+    </tbody>
+  </table>
 
+  <h2 id="observe">3. 停止有多快，取决于“抬头看牌子”的频率</h2>
+  <p>协作式停止最大的现实约束是：<strong>工作线程如果不回头看信号，你喊破喉咙也没用。</strong></p>
   <pre><code>std::thread worker([&amp;stop] {
-    do_a_very_long_task();
+    run_30_second_heavy_task(); // 这 30 秒里头也不抬
 
-    if (stop.load())
-    {
-        return;
+    if (stop.load()) {
+        return; // 等到这儿才第一次看牌子，主线程已经干等 30 秒了
     }
 });</code></pre>
 
-  <p>主线程即使立刻执行：</p>
-
-  <pre><code>stop.store(true);
-worker.join();</code></pre>
-
-  <p>也必须等 <code>do_a_very_long_task()</code> 完成。停止请求没有消除这段不可打断的工作。</p>
-
-  <p>因此停止速度取决于工作线程多久能观察一次：</p>
-
   <table>
-    <thead><tr><th>工作形态</th><th>停止响应机会</th></tr></thead>
+    <thead><tr><th>工作线程当前在干嘛</th><th>发出停止请求后的反应</th><th>工程对策</th></tr></thead>
     <tbody>
-      <tr><td>短循环，每轮检查停止信号</td><td>通常较快</td></tr>
-      <tr><td><code>sleep_for(1000ms)</code></td><td>可能要等睡眠结束</td></tr>
-      <tr><td><code>condition_variable</code> 等待</td><td>需要停止路径唤醒等待</td></tr>
-      <tr><td>长时间推理或文件 I/O</td><td>要等操作返回，除非底层支持取消</td></tr>
+      <tr><td>短循环，每次几毫秒就检查一次 <code>stop</code></td><td>很快停下</td><td>保持每次工作块足够小</td></tr>
+      <tr><td>正卡在 <code>sleep_for(10s)</code> 睡觉</td><td>睡着时看不见信号，可能等满 10 秒</td><td>后面用条件变量替代死睡（第 5 课）</td></tr>
+      <tr><td>正在做不可打断的大计算 / 阻塞读写</td><td>必须等该操作返回（除非底层 API 自带取消）</td><td>拆小步骤或使用支持取消的 I/O 接口</td></tr>
     </tbody>
   </table>
 
-  <h2 id="project">5. 映射到当前项目：现在的退出条件是什么</h2>
-
-  <p>当前 <code>PoseSynth::exec_loop_pub()</code> 的核心结构是：</p>
-
-  <pre><code>while (rclcpp::ok())
-{
-    if (!data_process())
-    {
-        break;
-    }
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-}</code></pre>
-
-  <p>从代码可以确认：</p>
-
-  <ol>
-    <li>工作线程会在循环顶部观察 <code>rclcpp::ok()</code>。</li>
-    <li><code>data_process()</code> 返回 false 时会退出。</li>
-    <li>循环中有最长约 1000 毫秒的 <code>sleep_for()</code>，它本身不会因为普通停止请求自动醒来。</li>
-    <li><code>data_process()</code> 还有最长 3 秒的 <code>param_cv_.wait_for()</code>，当前谓词检查的是 <code>is_getparam_</code> 或 <code>!rclcpp::ok()</code>。</li>
-  </ol>
-
-  <p>这说明当前代码已经有一些“自然退出条件”，但不等于已经拥有一个由 <code>handle_deactivate()</code> 发出的、专门用于本轮停止的协作式协议。</p>
-
-  <div class="project-note">
-    <strong>重要区分：</strong><code>rclcpp::shutdown()</code> 影响的是 ROS 全局运行状态；它不是自动等价于“某一次 lifecycle deactivate 的线程停止请求”。本课只做代码结构判断，不把它断言为现场问题的唯一因果。
+  <div class="callout">
+    <strong>把四件事记成一条不可调换的链条：</strong><br>
+    <code>发出停止请求 (request stop)</code> → <code>唤醒正在睡觉的线程 (第 5 课)</code> → <code>等它自己 return 并 join() 确认</code> → <code>清理共享数据 / 销毁对象</code>
   </div>
 
-  <h2 id="four-steps">6. 把完整过程串起来</h2>
+  <p class="source">标准依据：<a href="https://eel.is/c++draft/atomics">C++ Working Draft [atomics]</a> 与 <a href="https://eel.is/c++draft/thread.thread.member">C++ Working Draft [thread.thread.member]</a>。</p>
 
-  <pre><code>主线程 / lifecycle 回调
-    │
-    ├─ 1. 设置停止信号
-    │
-    ├─ 2. 唤醒正在等待的工作线程（如果它可能阻塞）
-    │
-    └─ 3. join()
-             │
-             ▼
-       工作线程观察信号
-             │
-             ▼
-       退出循环、返回函数
-             │
-             ▼
-       join() 返回，才可清理共享数据</code></pre>
-
-  <p>注意：第 2 步不能省略。一个线程如果睡在等待操作上，停止信号虽然已经设置，它也可能暂时没有机会读取。</p>
-
-  <h2 id="next">7. 下一步会解决什么</h2>
-
-  <p>本课只建立手写停止协议：</p>
-
-  <pre><code>atomic stop flag + 工作线程主动检查 + join</code></pre>
-
-  <p>下一课再引入 <code>condition_variable</code>：为什么“设置停止标志”还不够，以及 <code>notify_one()</code> / <code>notify_all()</code> 如何让阻塞线程醒来。</p>
-
-  <section class="quiz" data-quiz data-correct="join-after-return"
-    data-correct-feedback="正确：stop.store(true) 只是请求；工作线程需要读到它并返回，join 才能完成等待。"
-    data-wrong-feedback="再区分两个动作：stop.store 是请求，join 是等待；前者不会直接停止执行流。">
-    <h2 id="exercise">本课唯一练习</h2>
-
+  <section class="quiz" data-quiz data-correct="still-in-task"
+    data-correct-feedback="非常敏锐！stop.store(true) 只是改了信号变量，工作线程正在跑的 download_chunk() 不会自己中断，甚至可能还会跑完当前这轮甚至看到数据才退出。"
+    data-wrong-feedback="再看一遍第 2 节和第 3 节：store(true) 只负责点亮“打烊牌”，不会立刻把正在执行 download_chunk() 的线程拽回来。">
+    <span class="exercise-badge">练习类型：判别与边界测试（新场景）</span>
+    <h2 id="exercise">本课练习</h2>
+    <p>下面这段代码试图在取消下载时立刻销毁缓冲对象，结果偶尔出现内存损坏。请判断在第 ① 行执行完的瞬间，以下哪句描述是正确的？</p>
     <pre><code>std::atomic&lt;bool&gt; stop{false};
-std::thread worker([&amp;stop] {
-    while (!stop.load())
-    {
-        do_one_piece_of_work();
+std::vector&lt;char&gt; buffer(1024);
+
+std::thread downloader([&amp;] {
+    while (!stop.load()) {
+        download_chunk(buffer); // 每次耗时约 200ms
     }
 });
 
-stop.store(true);
-worker.join();</code></pre>
-
-    <p>为什么不能只写 <code>stop.store(true)</code> 后就清空工作线程使用的容器？</p>
-
+// 主线程某刻决定取消：
+stop.store(true);   // ①
+buffer.clear();     // ②
+downloader.join();  // ③</code></pre>
     <div class="quiz-options">
-      <button type="button" data-answer="join-after-return" aria-pressed="false">因为线程可能尚未读到请求并返回，必须先 join</button>
-      <button type="button" data-answer="flag-kills" aria-pressed="false">因为 stop 标志会自动杀死线程，join 只是可选</button>
+      <button type="button" data-answer="still-in-task" aria-pressed="false">执行完 ① 后，<code>downloader</code> 可能仍在 <code>download_chunk(buffer)</code> 中，② 会与后台线程撞车</button>
+      <button type="button" data-answer="instant-break" aria-pressed="false">因为用了 <code>std::atomic</code>，① 一执行完 <code>while</code> 循环就会立刻在半空中跳出，② 是安全的</button>
+      <button type="button" data-answer="join-redundant" aria-pressed="false">只要把 ③ 删掉换成 <code>detach()</code>，② 就不会再撞车了</button>
+      <button type="button" data-answer="atomic-protect" aria-pressed="false"><code>stop</code> 是原子变量，所以它顺便把 <code>buffer</code> 也一起保护起来了</button>
     </div>
-    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+    <p class="quiz-feedback" data-feedback aria-live="polite">先自己沿着时间线画一遍主线程和下载线程在 ① ② ③ 处的位置。</p>
+    <details class="solution-reveal">
+      <summary>点击查看推理过程（建议先作答）</summary>
+      <ul>
+        <li><strong>正确顺序应该是 ① → ③ → ②：</strong>先 <code>stop.store(true)</code> 发出信号，再 <code>downloader.join()</code> 确认下载线程已经退出 <code>while</code> 循环并 <code>return</code>，最后才能安全地 <code>buffer.clear()</code>。</li>
+        <li><code>std::atomic</code> 只保证 <code>stop</code> 本身的读写不发生数据竞争，它既不会瞬间打断正在运行的 <code>download_chunk()</code>，也不能保护旁边的 <code>buffer</code>。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助核对思路，不等同于已验证泛化能力。</p>
+    </details>
   </section>
 
-  <h2 id="checkpoint">完成标准</h2>
-  <p>不看上文，能说出完整链条：</p>
-  <pre><code>请求停止 ≠ 线程已经停止
-工作线程观察请求并返回
-owner 用 join 确认返回
-确认后才能清理共享数据</code></pre>
-
   <footer>
-    <a href="0002-join-vs-detach.html">上一课</a> ·
-    <a href="0004-mutex-protects-shared-state.html">下一课：<code>mutex</code> 如何保护共享状态</a>。<br>
-    有不清楚的地方，向教师指出具体小节，不要带着模糊感进入下一课。
+    <a href="0002-join-vs-detach.html">← 上一课：join 与 detach</a> ·
+    <a href="0004-mutex-protects-shared-state.html">下一课：<code>mutex</code> 如何保护共享状态 →</a>
   </footer>
 </main>
 </body>
 </html>
-

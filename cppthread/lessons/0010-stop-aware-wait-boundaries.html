@@ -3,152 +3,128 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 10 课：stop-aware wait 能做什么，不能做什么</title>
+  <title>第 10 课：stop-aware wait 的能力边界</title>
   <link rel="stylesheet" href="../assets/course.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <script src="../assets/course-nav.js" defer></script>
   <script src="../assets/quiz.js" defer></script>
 </head>
 <body>
 <main>
   <header>
-    <div class="eyebrow">Lesson 0010 · 约 15 分钟</div>
-    <h1>stop-aware wait 能做什么，不能做什么</h1>
-    <p class="lead">上一课说明了 <code>jthread</code> 会请求停止并等待返回。本课继续追问：如果线程正在“等”，停止请求什么时候能把它唤醒？什么时候完全不能？</p>
+    <div class="eyebrow">Lesson 0010 · 认清能力边界</div>
+    <h1>stop-aware <code>wait</code> 能唤醒什么，完全管不了什么？</h1>
+    <p class="lead">学完第 8 课的 <code>cv.wait(lock, token, pred)</code> 后，最容易产生一种幻觉：“只要给了线程一个 <code>stop_token</code>，调用 <code>request_stop()</code> 它就能秒停吧？”这节课专门给你划清边界，避免把对讲机当成万能电闸。</p>
   </header>
 
-  <div class="callout">
-    <strong>本课的唯一成果：</strong><br>
-    能判断一个停止请求是否能唤醒当前阻塞点，并知道 stop-aware wait 只解决“条件变量等待”的唤醒问题，不是通用的线程中断机制。
+  <div class="scenario">
+    <strong>为什么加了 <code>std::jthread</code> 和 <code>stop_token</code>，关机还是要等足足 10 秒？</strong><br>
+    某人写了个定时同步线程，还专门按 C++20 传了 <code>std::stop_token</code>：
+    <pre><code>void sync_loop(std::stop_token token) {
+    while (!token.stop_requested()) {
+        sync_once();
+        std::this_thread::sleep_for(std::chrono::seconds(10)); // 💀 卡在这里睡 10 秒！
+    }
+}</code></pre>
+    结果用户一点关闭，程序每次都傻等好几秒才退出。原因很简单：<code>sleep_for</code> 压根不认识 <code>stop_token</code>。
   </div>
 
-  <h2 id="old-model">1. 先回到普通等待：线程究竟在等什么</h2>
+  <div class="callout">
+    <strong>本课核心结论：</strong><br>
+    <code>stop_token</code> 只是一个<strong>被动的信号登记本</strong>，不是操作系统级的线程强行中断。<br>
+    只有明确支持接收并登记 <code>stop_token</code> 的等待接口（例如 <code>std::condition_variable_any::wait(lock, token, pred)</code>），才会在 <code>request_stop()</code> 时主动醒来；遇到 <code>sleep_for</code>、普通 <code>condition_variable</code>、阻塞的文件/网络 I/O，<code>request_stop()</code> 自己叫不醒它们。
+  </div>
 
-  <p>假设消费者没有工作时等待条件变量：</p>
-  <pre><code>std::mutex mutex;
-std::condition_variable cv;
-std::queue&lt;int&gt; jobs;
+  <h2 id="matrix">1. 一张表分清：遇到哪种“卡住”，<code>request_stop()</code> 管不管用？</h2>
 
-void worker()
-{
-    std::unique_lock lock(mutex);
-    cv.wait(lock, [&amp;] {
-        return !jobs.empty();
-    });
-
-    int job = jobs.front();
-    jobs.pop();
-    process(job);
-}</code></pre>
-
-  <p>这段旧写法只知道一个业务条件：<code>jobs</code> 非空。生产者改变这个条件后调用 <code>notify_one()</code>，等待线程被唤醒，再重新拿锁并检查谓词。</p>
-
-  <p>如果现在还希望“请求停止”也能让它退出，就必须把停止状态加入等待条件，并且让停止请求能够唤醒这次等待。仅仅把 <code>stop_requested()</code> 写进谓词还不够：</p>
-  <pre><code>// 不完整：停止请求发生后，谁来唤醒 cv.wait？
-cv.wait(lock, [&amp;] {
-    return !jobs.empty() || token.stop_requested();
-});</code></pre>
-
-  <h2 id="new-model">2. stop-aware wait 替代的是什么</h2>
-
-  <p>上一课的 stop-aware 写法使用 <code>std::condition_variable_any</code>，并把 token 作为额外参数：</p>
-  <pre><code>std::condition_variable_any cv;
-
-void worker(std::stop_token token)
-{
-    std::unique_lock lock(mutex);
-    bool has_job = cv.wait(lock, token, [&amp;] {
-        return !jobs.empty();
-    });
-
-    if (!has_job) {
-        return; // 停止请求使等待结束，业务条件仍为 false
-    }
-
-    int job = jobs.front();
-    jobs.pop();
-    process(job);
-}</code></pre>
-
-  <p>新重载的变化只有一个，但责任很明确：它把“停止请求发生时唤醒这次 wait”接进等待机制，并在返回时报告谓词是否成立。生产者仍必须修改 <code>jobs</code> 并 <code>notify_one()</code>；线程仍必须根据返回值决定是否退出。</p>
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">直白说</span>
+      <p>第 8 课讲的智能门铃底座（<code>condition_variable_any</code> 的三参 <code>wait</code>），是因为门铃厂专门给你的对讲机留了插孔，所以对讲机一响它就跟着响。<br>
+      但像 <code>sleep_for(10s)</code>（戴着耳塞睡午觉）、普通 <code>condition_variable</code>（老式门铃没插孔）、或者 <code>socket.read()</code>（死盯着电话线等对面开口），它们压根没接你的对讲机——你在外面把对讲机按烂了，里面睡午觉的照样睡满 10 秒才睁眼！</p>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业说</span>
+      <p>C++20 的取消唤醒机制基于<strong>显式订阅回调（<code>stop_callback</code>）</strong>，并非信号中断（signal/APC）。只有内部接收 <code>std::stop_token</code> 并向其注册唤醒回调的阻塞原语（如 <code>condition_variable_any</code> 的可中断等待重载），才能在 <code>request_stop()</code> 调用时解除阻塞；其余标准库休眠及第三方/系统底层阻塞 I/O 均不受 <code>stop_token</code> 直接影响。</p>
+    </div>
+  </div>
 
   <table>
-    <thead><tr><th>等待点</th><th>停止请求能否直接唤醒</th><th>仍需什么</th></tr></thead>
+    <thead><tr><th>线程正卡在哪里</th><th><code>request_stop()</code> 能否直接叫醒？</th><th>工程里怎么让它可停？</th></tr></thead>
     <tbody>
-      <tr><td><code>cv.wait(lock, token, predicate)</code></td><td>能</td><td>token、退出分支、业务通知</td></tr>
-      <tr><td><code>std::this_thread::sleep_for(10s)</code></td><td>不能</td><td>缩短睡眠片段或改成可唤醒的等待</td></tr>
-      <tr><td>普通 <code>condition_variable::wait</code></td><td>不能自动</td><td>另行设置停止通知并把停止纳入谓词</td></tr>
-      <tr><td>阻塞文件/网络 I/O</td><td>通常不能</td><td>使用对应 API 的取消、关闭句柄或超时机制</td></tr>
+      <tr><td><code>condition_variable_any::wait(lock, token, pred)</code></td><td><strong>能</strong></td><td>直接用即可（仍需配合退出分支和 <code>join()</code>）</td></tr>
+      <tr><td><code>std::this_thread::sleep_for(10s)</code></td><td><strong>不能</strong></td><td>改用带 <code>token</code> 的 <code>wait_for(lock, token, 10s, []{ return false; })</code>，或拆成小段短睡</td></tr>
+      <tr><td>普通 <code>std::condition_variable::wait</code></td><td><strong>不能自动</strong></td><td>按第 6 课做法：把停止条件写进谓词 + 停机时手动 <code>notify_all()</code></td></tr>
+      <tr><td>阻塞网络/串口/文件读取（如 <code>socket.read()</code>）</td><td><strong>通常不能</strong></td><td>设读取超时、关闭底层句柄、或通过 <code>stop_callback</code> 触发该 I/O 库自带的取消函数</td></tr>
     </tbody>
   </table>
 
-  <h2 id="sleep">3. 为什么 <code>sleep_for</code> 不会自动响应</h2>
+  <h2 id="sleep-fix">2. 如果只是想“每隔 10 秒干一次活，但停机时要秒醒”，怎么办？</h2>
+  <p>千万别写死睡 10 秒的 <code>sleep_for(10s)</code>。用刚学过的可中断条件等待的超时版本 <code>wait_for(lock, token, 10s, pred)</code>，一句话就能做成<strong>“可随时叫醒的闹钟”</strong>：</p>
+  <pre><code>std::mutex mtx;
+std::condition_variable_any cv;
 
-  <p><code>sleep_for</code> 的语义是“至少休眠这段时间”，它没有接收 <code>stop_token</code> 的参数，也没有等待业务谓词。token 改变时，睡眠调用并不知道这件事：</p>
-  <pre><code>void slow_worker(std::stop_token token)
-{
+void sync_loop(std::stop_token token) {
     while (!token.stop_requested()) {
-        do_one_piece_of_work();
-        std::this_thread::sleep_for(std::chrono::seconds(10));
+        sync_once();
+
+        std::unique_lock&lt;std::mutex&gt; lock(mtx);
+        // 最多等 10 秒；但如果中途有人调用 request_stop()，立刻提前醒来返回 false！
+        cv.wait_for(lock, token, std::chrono::seconds(10), [] { return false; });
     }
 }</code></pre>
 
-  <p>请求停止后，线程可能仍要等当前的 10 秒睡眠结束，下一次循环检查 token 才返回。这里可以改为短片段睡眠：</p>
-  <pre><code>for (int i = 0; i &lt; 100 &amp;&amp; !token.stop_requested(); ++i) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-}</code></pre>
+  <h2 id="latency">3. 别被忽悠：什么叫“停止响应时间”，为什么不能保证“1 毫秒必停”？</h2>
 
-  <p>这不是 stop-aware wait；只是把“最长响应间隔”从 10 秒降到约 100 毫秒。若需要真正由停止请求唤醒，应重新建模为条件变量等待或使用平台/库提供的可取消等待。</p>
-
-  <h2 id="io">4. 阻塞 I/O 是另一种问题</h2>
-
-  <p>线程可能卡在读取文件、套接字、串口或其他外部资源上。<code>stop_token</code> 能告诉代码“有人请求停止”，但无法凭空打断一个不认识该 token 的底层 API：</p>
-  <pre><code>void reader(std::stop_token token, Socket&amp; socket)
-{
-    while (!token.stop_requested()) {
-        auto bytes = socket.read(); // 可能无限阻塞
-        consume(bytes);
-    }
-}</code></pre>
-
-  <p>要让它可停，必须为这个等待点设计专门的协议，例如超时轮询、关闭/取消 socket、使用支持取消的异步 API，或让另一个 owner 在停止时触发底层句柄的取消。具体方法取决于 I/O API；不能把 <code>stop_token</code> 当作万能中断按钮。</p>
-
-  <h2 id="design">5. 设计一个可停止的等待：四个问题</h2>
-
-  <ol>
-    <li><strong>线程在等待什么业务条件？</strong> 写出谓词，例如 <code>!jobs.empty()</code>。</li>
-    <li><strong>谁改变这个条件？</strong> 修改共享状态时持有同一把 mutex。</li>
-    <li><strong>谁负责唤醒？</strong> 业务条件变化由生产者通知；停止请求由 stop-aware wait 或单独的通知协议接入。</li>
-    <li><strong>醒来后如何结束？</strong> 检查谓词和停止策略；返回后由 owner <code>join()</code>，确认线程不再访问共享状态。</li>
-  </ol>
-
-  <div class="project-note">
-    <strong>“停止响应时间”是什么意思？</strong><br>
-    它指的是：owner 调用 <code>request_stop()</code> 之后，工作线程还要多久才真正走到退出点并返回。<br><br>
-    对 stop-aware wait 来说，如果线程正卡在这一处条件变量等待，停止请求可以把它唤醒；但这只说明它<strong>有机会马上继续检查并退出</strong>，不是承诺“调用后 1 毫秒内线程一定结束”。它还可能需要重新拿到 mutex、执行清理代码，或者先完成当前正在执行的工作。<br><br>
-    因此，“过度承诺”就是把“这个等待点能被停止请求唤醒”说成“整个线程会在固定时间内停止”。除非额外测量并规定了调度、锁竞争、工作量和 I/O 条件，否则只能说<strong>减少了等待这一处条件变量的阻塞时间</strong>，不能凭接口本身保证具体的毫秒数。
-  </div>
-
-  <section class="quiz" data-quiz data-correct="cv-only"
-    data-correct-feedback="正确。stop-aware wait 的能力边界是条件变量等待；sleep_for 和普通阻塞 I/O 需要各自的可唤醒/取消协议。"
-    data-wrong-feedback="再问一句：当前调用是否接收 stop_token，并在停止请求发生时定义了唤醒路径？没有的话，token 本身不会打断它。">
-    <h2 id="exercise">本课唯一练习</h2>
-    <p>线程正卡在 <code>std::this_thread::sleep_for(10s)</code>。owner 调用 <code>request_stop()</code> 后，哪项判断正确？</p>
-    <div class="quiz-options">
-      <button type="button" data-answer="cv-only" aria-pressed="false">sleep_for 不会被 token 自动唤醒；线程通常要等睡眠结束后才能检查</button>
-      <button type="button" data-answer="all-waits" aria-pressed="false">所有阻塞调用都会被 token 自动中断</button>
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">直白说</span>
+      <p><strong>停止响应时间</strong>就是：老板按住对讲机喊“停！”开始算，到厨师真正把锅放下、走出厨房门（<code>join()</code> 返回）为止，一共花了多长时间。<br>
+      换成智能门铃后，只能说“厨师闲着等活时，不会再傻睡满 10 秒了”；但如果喊停的那一秒，厨师<strong>正在炒一盘需要 3 秒才能出锅的菜（<code>sync_once()</code>）</strong>，或者门锁正被别人占着，那他依然要等手头这盘菜炒完、再抢到锁，才能出门。所以绝对不能吹牛说“用了 stop-aware wait 就能保证 1 毫秒内必停”。</p>
     </div>
-    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+    <div class="layer-pro">
+      <span class="layer-tag">专业说</span>
+      <p>可中断条件等待仅消除“在该条件等待点上无限期或长超时阻塞”的延迟，而非提供硬实时（hard real-time）退出保证。整体停机延迟仍受制于：① 当前不可中断工作单元的执行耗时；② 醒来后重新获取互斥锁的竞争等待；③ 操作系统线程调度延时。</p>
+    </div>
+  </div>
+  <p class="source">标准依据：<a href="https://eel.is/c++draft/thread.condvarany.intwait">C++ Working Draft [thread.condvarany.intwait]</a>。</p>
+
+  <section class="quiz" data-quiz data-correct="blocked-io"
+    data-correct-feedback="精准！socket.recv() 是底层系统阻塞 I/O，它根本不知道 C++ stop_token 的存在，所以必须在停机或 stop_callback 里主动取消/关闭底层 socket 或配超时。"
+    data-wrong-feedback="顺着“卡在哪里”查：循环开头确实检查了 token，但只要没收到网络包，线程就一直卡在 recv() 这一行里面，压根走不到下一轮循环开头！">
+    <span class="exercise-badge">练习类型：判别与问题定位（真实 I/O 场景）</span>
+    <h2 id="exercise">本课练习</h2>
+    <p>下面这段网络接收线程用了 <code>std::jthread</code> 和 <code>stop_token</code>，但对方不发数据时，程序一关机就永远卡死在析构里。真正的原因和修复方向是什么？</p>
+    <pre><code>void start() {
+    net_thread_ = std::jthread([this](std::stop_token token) {
+        while (!token.stop_requested()) {
+            auto pkt = socket_.blocking_recv(); // 没收到包就一直阻塞等
+            handle(pkt);
+        }
+    });
+}</code></pre>
+    <div class="quiz-options">
+      <button type="button" data-answer="blocked-io" aria-pressed="false"><code>blocking_recv()</code> 不认识 <code>stop_token</code>，没包时不会返回；需给 socket 配超时、或通过取消/关闭句柄唤醒它</button>
+      <button type="button" data-answer="missing-cv" aria-pressed="false">把 <code>std::jthread</code> 换成 <code>std::thread</code> 并在析构手写 <code>join()</code> 就不会卡死了</button>
+      <button type="button" data-answer="check-after" aria-pressed="false">只要把 <code>if (token.stop_requested()) break;</code> 移到 <code>handle(pkt)</code> 后面就能立刻停</button>
+      <button type="button" data-answer="detach-fix" aria-pressed="false">在析构前先 <code>net_thread_.detach()</code>，这样就不会卡住主线程（且后台访问 <code>socket_</code> 也安全）</button>
+    </div>
+    <p class="quiz-feedback" data-feedback aria-live="polite">想一想：如果对方永远不发数据包，执行流此刻卡在哪一行代码上？</p>
+    <details class="solution-reveal">
+      <summary>点击查看推理过程（建议先作答）</summary>
+      <ul>
+        <li>只要网络上没有数据包到来，执行流就一直停在 <code>socket_.blocking_recv()</code> 内部，既回不到循环顶部，也走不到循环尾部。</li>
+        <li><code>jthread</code> 析构调用 <code>request_stop()</code> 只是翻了牌子，底层操作系统 socket 读操作并不会因此返回；手写 <code>std::thread::join()</code> 同样卡死，而 <code>detach()</code> 会导致析构后后台线程继续访问已销毁的 <code>socket_</code>（UAF）。</li>
+        <li><strong>正确方向：</strong>在 <code>stop</code> 路径（或注册 <code>std::stop_callback</code>）调用底层提供的取消/关闭接口，或使用非阻塞/带超时的读取。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助核对思路，不等同于已验证泛化能力。</p>
+    </details>
   </section>
 
-  <h2 id="checkpoint">带走一个判断法</h2>
-  <p>看到“支持停止”的说法时，不要只看有没有 <code>stop_token</code>。继续追问：<strong>停止请求改变了什么状态？它通过什么路径唤醒当前调用？当前调用返回后谁决定退出？</strong>三问都能回答，才是真正可停止。</p>
-
-  <p class="source">首要来源：<a href="https://eel.is/c++draft/thread.condvarany.intwait">C++ Working Draft：接收 <code>stop_token</code> 的 condition-variable wait</a>；<a href="https://eel.is/c++draft/thread.thread.req">C++ 线程库要求</a>。</p>
   <footer>
-    <a href="0009-jthread-destructor-vs-explicit-join.html">上一课：<code>jthread</code> 析构与显式 <code>join()</code></a> ·
-    下一课：综合检索与错误诊断（即将建立）<br>
-    有不清楚的地方，向教师指出具体小节；不要带着模糊感进入下一课。
+    <a href="0009-jthread-destructor-vs-explicit-join.html">← 上一课：jthread 析构与显式 join 的边界</a> ·
+    <a href="0011-reconstruct-thread-stop-protocol.html">下一课：实战审计：修复陌生线程停机协议 →</a>
   </footer>
 </main>
 </body>
 </html>
-

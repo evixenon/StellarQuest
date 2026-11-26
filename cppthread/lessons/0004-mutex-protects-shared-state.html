@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 4 课：mutex 如何保护共享状态</title>
+  <title>第 4 课：mutex 保护共享状态与锁的边界</title>
   <link rel="stylesheet" href="../assets/course.css">
   <link rel="stylesheet" href="../assets/course-nav.css">
   <script src="../assets/course-nav.js" defer></script>
@@ -12,354 +12,168 @@
 <body>
 <main>
   <header>
-    <div class="eyebrow">Lesson 0004 · 约 15 分钟</div>
-    <h1><code>mutex</code> 如何保护共享状态</h1>
-    <p class="lead">先不谈 condition variable。本课只回答：两个线程访问同一份普通数据时，为什么需要 mutex，以及 mutex 到底保护什么。</p>
+    <div class="eyebrow">Lesson 0004 · 互斥同步</div>
+    <h1><code>mutex</code>：保护共享状态，但别指望它替你停线程</h1>
+    <p class="lead">前面三课解决了“线程怎么起、怎么等、怎么通知它退出”。现在解决另一个日常问题：两个线程都要碰同一份数据时，怎样才不会把数据撕烂？</p>
   </header>
 
-  <div class="callout">
-    <strong>先记结论：</strong><br>
-    <code>mutex</code> 是一扇一次只允许一个线程通过的门。它不“保护某个变量名”；只有所有访问者都通过同一扇门，共享状态才得到保护。
+  <div class="scenario">
+    <strong>为什么看似“一步加一”的代码会算丢数？</strong><br>
+    两个线程同时执行 <code>counter++</code> 一万次，按理说结果应该是 20000，跑出来却经常是 13482、16904 甚至程序崩溃。更可怕的是，在 C++ 里这不只是“算错数”，而是整个程序都失去了正确性保证的<strong>未定义行为（UB）</strong>。
   </div>
-
-  <h2 id="known">1. 从单线程的 <code>counter++</code> 开始</h2>
-
-  <pre><code>int counter = 0;
-counter++;</code></pre>
-
-  <p>在单线程里，可以把 <code>counter++</code> 理解成三个小步骤：</p>
-
-  <pre><code>1. 读取 counter
-2. 计算 counter + 1
-3. 把结果写回 counter</code></pre>
-
-  <p>一个执行者按顺序完成这三步，没有人插进来。</p>
-
-  <h2 id="race">2. 两个线程同时执行会发生什么</h2>
-
-  <pre><code>int counter = 0;
-
-std::thread a([&amp;] { counter++; });
-std::thread b([&amp;] { counter++; });</code></pre>
-
-  <p>你可能直觉上认为最后一定是 2，但两个线程的步骤可能交错：</p>
-
-  <table>
-    <thead><tr><th>时间</th><th>线程 A</th><th>线程 B</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>读取 0</td><td></td></tr>
-      <tr><td>2</td><td></td><td>也读取 0</td></tr>
-      <tr><td>3</td><td>计算 1</td><td></td></tr>
-      <tr><td>4</td><td></td><td>也计算 1</td></tr>
-      <tr><td>5</td><td>写回 1</td><td></td></tr>
-      <tr><td>6</td><td></td><td>写回 1</td></tr>
-    </tbody>
-  </table>
-
-  <p>更严格地说：两个线程并发访问同一个普通对象，至少一个访问是写入，并且缺少同步，就形成 <strong>data race</strong>（数据竞争）。在 C++ 中，数据竞争会导致未定义行为，不只是“偶尔少加一次”。</p>
-  <p class="source">规范来源：<a href="https://eel.is/c++draft/intro.races">C++ Working Draft [intro.races]</a>。</p>
-
-  <h2 id="gate">3. mutex 是一扇互斥门</h2>
-
-  <p><code>mutex</code> 是 mutual exclusion（互斥）的缩写。它维护一种简单规则：</p>
 
   <div class="callout">
-    同一时刻，最多只有一个线程成功锁住这把 mutex。
+    <strong>本课核心结论：</strong><br>
+    1. <code>mutex</code> 是一扇一次只放一个人进屋的门；<strong>所有</strong>碰同一份数据的代码都必须走这扇门，门才会生效。<br>
+    2. <code>mutex</code> 只管“这一刻谁能碰数据”，管不了“线程什么时候结束”——而且千万不能<strong>锁着门去等 <code>join()</code></strong>。
   </div>
 
-  <pre><code>std::mutex mutex;
-int counter = 0;
-
-std::thread a([&amp;] {
-    mutex.lock();
-    counter++;
-    mutex.unlock();
-});
-
-std::thread b([&amp;] {
-    mutex.lock();
-    counter++;
-    mutex.unlock();
-});</code></pre>
-
-  <p>如果线程 A 已经 <code>lock()</code>，线程 B 执行同一把 mutex 的 <code>lock()</code> 时会等待。直到 A 执行 <code>unlock()</code>，B 才能进入。</p>
-
-  <div class="timeline">
-    <div><strong>线程 A</strong>lock 成功 → 修改 counter → unlock</div>
-    <div><strong>线程 B</strong>lock 时门被占用 → 等待 → A unlock 后进入</div>
-  </div>
-
-  <p>被 lock 和 unlock 包住的代码称为<strong>临界区</strong>：同一时刻只允许一个线程执行的代码区域。</p>
-
-  <h2 id="same-lock">4. mutex 不会自动知道它保护谁</h2>
-
-  <p>下面的代码仍然不安全：</p>
-
-  <pre><code>std::mutex mutex;
-std::vector&lt;int&gt; data;
-
-void writer()
-{
-    std::lock_guard&lt;std::mutex&gt; lock(mutex);
-    data.push_back(1);
-}
-
-void reader()
-{
-    std::cout &lt;&lt; data.size(); // 没有锁
-}</code></pre>
-
-  <p>writer 走了门，reader 绕过了门。mutex 没有能力阻止绕行。</p>
-
-  <p>正确规则是：</p>
-
-  <div class="callout">
-    所有可能并发访问同一共享状态的代码路径，都必须遵守同一个锁协议。
-  </div>
-
-  <pre><code>void reader()
-{
-    std::lock_guard&lt;std::mutex&gt; lock(mutex);
-    std::cout &lt;&lt; data.size();
-}</code></pre>
-
-  <p>因此工程中更准确的说法不是“mutex 保护变量”，而是：</p>
-
-  <pre><code>项目约定：访问 data 前必须先持有 mutex</code></pre>
-
-  <h2 id="raii">5. 为什么不用手写 <code>lock()</code> / <code>unlock()</code></h2>
-
-  <p>手写 unlock 容易遗漏：</p>
-
-  <pre><code>mutex.lock();
-update_data();
-
-if (failed())
-{
-    return; // 忘了 unlock
-}
-
-mutex.unlock();</code></pre>
-
-  <p>这会让其他线程以后一直卡在 <code>lock()</code>。C++ 通常用一个局部对象管理锁：</p>
-
-  <pre><code>{
-    std::lock_guard&lt;std::mutex&gt; lock(mutex);
-    update_data();
-} // 离开作用域，lock 自动析构并 unlock</code></pre>
-
-  <p>这种“对象构造时取得资源，对象析构时释放资源”的做法称为 <strong>RAII</strong>。现在只需记住：</p>
-
+  <h2 id="data-race">1. 从已知的单线程 <code>counter++</code> 到数据竞争</h2>
+  <p>在单线程里写 <code>counter++</code>，CPU 其实要做三件事：① 把数读出来 → ② 加 1 → ③ 写回去。一个人做完三步，没问题。但如果线程 A 和线程 B 同时做，步骤就会交错：</p>
   <table>
-    <thead><tr><th>代码</th><th>发生的事</th></tr></thead>
+    <thead><tr><th>时刻</th><th>线程 A</th><th>线程 B</th><th><code>counter</code> 的值</th></tr></thead>
     <tbody>
-      <tr><td>构造 <code>lock_guard</code></td><td>锁住 mutex</td></tr>
-      <tr><td>离开花括号作用域</td><td>自动解锁 mutex</td></tr>
+      <tr><td>1</td><td>读出 <code>0</code></td><td>—</td><td>0</td></tr>
+      <tr><td>2</td><td>—</td><td>也读出 <code>0</code>（A 还没写回）</td><td>0</td></tr>
+      <tr><td>3</td><td>算出 <code>1</code> 并写回</td><td>—</td><td>1</td></tr>
+      <tr><td>4</td><td>—</td><td>算出 <code>1</code> 并写回（覆盖了 A 的结果！）</td><td><strong>1</strong>（加了两次却只涨了 1）</td></tr>
     </tbody>
   </table>
 
-  <h2 id="lock-types">6. <code>lock_guard</code> 与 <code>unique_lock</code></h2>
-
-  <p>两者都能用局部对象管理 mutex，但能力不同：</p>
-
-  <table>
-    <thead><tr><th>类型</th><th>特点</th><th>本课程何时使用</th></tr></thead>
-    <tbody>
-      <tr><td><code>std::lock_guard</code></td><td>构造时锁，析构时解锁；简单、不能中途主动解锁再加锁</td><td>只需要保护一小段普通临界区</td></tr>
-      <tr><td><code>std::unique_lock</code></td><td>可以暂时 unlock，再重新 lock；能表达是否持锁</td><td>配合 condition variable 的 <code>wait()</code></td></tr>
-    </tbody>
-  </table>
-
-  <p>下一课会看到：condition variable 等待时必须临时释放 mutex，否则生产数据的线程永远拿不到锁。因此它需要能解锁和重新上锁的 <code>unique_lock</code>。</p>
-
-  <h2 id="scope">7. 锁的作用域为什么要小</h2>
-
-  <pre><code>std::lock_guard&lt;std::mutex&gt; lock(data_mutex_);
-copy_shared_data();
-slow_inference();
-write_file();</code></pre>
-
-  <p>这段代码在推理和写文件期间一直持锁。其他需要 <code>data_mutex_</code> 的线程只能等待。</p>
-
-  <p>更好的思路是：只在访问共享状态时持锁，能复制出局部数据就尽早释放。</p>
-
-  <pre><code>LocalData local;
-{
-    std::lock_guard&lt;std::mutex&gt; lock(data_mutex_);
-    local = copy_shared_data();
-}
-
-slow_inference(local);
-write_file(local);</code></pre>
-
-  <p>“缩小锁作用域”不是无条件复制所有数据，而是先辨认真正必须互斥的共享状态，不把无关的慢操作关在门内。</p>
-
-  <h2 id="not-lifecycle">8. mutex 不能代替线程停止</h2>
-
-  <p>mutex 能保证“同一时刻谁能访问数据”，但不能回答：</p>
-
-  <ul>
-    <li>工作线程什么时候应该退出？</li>
-    <li>谁发出停止请求？</li>
-    <li>线程是否已经返回？</li>
-    <li>节点对象是否可以析构？</li>
-  </ul>
-
-  <p>即使 <code>node_reset()</code> 拿到了 <code>data_mutex_</code> 并清空容器，工作线程以后仍可能再次拿到这把锁并继续访问节点成员。只有“停止请求 + 工作线程返回 + join”才能关闭生命周期。</p>
-
-  <div class="project-note">
-    <strong>mutex 保护一次访问；join 结束一段生命周期。</strong>两者解决的问题不同，不能互相替代。
-  </div>
-
-  <h2 id="lifecycle-protocol">9. “线程停止和对象析构协议”具体是什么</h2>
-
-  <p>这里的“协议”不是某个 C++ 关键字，也不是运行库自动完成的机制。它是这个类必须共同遵守的一组<strong>顺序约定和不变量</strong>。</p>
-
-  <p>先把三种协议分开：</p>
-
-  <table>
-    <thead><tr><th>协议</th><th>回答的问题</th><th>主要工具</th></tr></thead>
-    <tbody>
-      <tr><td>共享数据访问协议</td><td>多个线程同时访问成员时，谁可以进入？</td><td><code>mutex</code></td></tr>
-      <tr><td>线程停止协议</td><td>工作线程怎样知道要退出，owner 怎样确认它已退出？</td><td>stop flag、notify、<code>join()</code></td></tr>
-      <tr><td>对象析构协议</td><td>成员开始销毁前，如何证明没有线程继续访问 <code>this</code>？</td><td>析构函数中的停止与等待保障</td></tr>
-    </tbody>
-  </table>
-
-  <h3>线程停止协议</h3>
-
-  <pre><code>1. 禁止再提交或启动新的工作
-2. 设置停止状态
-3. notify，唤醒可能正在等待的工作线程
-4. join，等待工作线程真正返回
-5. join 返回后，清理线程访问的共享数据</code></pre>
-
-  <p>这五步共同回答“这一轮后台执行何时真正结束”。mutex 只出现在其中需要保护停止状态或共享数据的局部位置，不能替代整条顺序。</p>
-
-  <h3>对象析构协议</h3>
-
-  <p>假设工作线程捕获了 <code>this</code>：</p>
-
-  <pre><code>worker_ = std::thread([this] {
-    use(member_data_);
-});</code></pre>
-
-  <p>那么类必须维持一个不变量：</p>
-
-  <div class="callout">
-    在任何成员开始析构之前，所有可能访问 <code>this</code> 的工作线程都已经返回并被 join。
-  </div>
-
-  <p>因此析构函数不能只是空的。即使正常流程本应先调用 <code>deactivate()</code>，析构函数仍应作为最后一道保障：</p>
-
-  <pre><code>Node::~Node()
-{
-    stop_and_join();
-}
-
-void Node::stop_and_join()
-{
-    request_stop();
-    cv_.notify_all();
-
-    if (worker_.joinable())
-    {
-        worker_.join();
-    }
-}</code></pre>
-
-  <p><code>stop_and_join()</code> 应设计为<strong>幂等</strong>：调用一次或重复调用，最终状态相同，不会重复 join，也不会因线程已经停止而出错。这样正常的 <code>deactivate()</code> 和兜底的析构函数可以调用同一条停止路径。</p>
-
-  <h3>为什么析构开始后仍来得及 join</h3>
-
-  <p>进入析构函数函数体时，对象的成员尚未逐个销毁。因此析构函数可以先请求停止并 join。只有析构函数体执行完毕后，成员才进入销毁阶段。</p>
-
-  <pre><code>进入 ~Node() 函数体
-    ↓
-stop_and_join()：保证工作线程不再访问 this
-    ↓
-析构函数体结束
-    ↓
-成员按照析构顺序被销毁</code></pre>
-
-  <p>但这不表示“析构期间随便并发访问都安全”。正确做法是把析构函数体的首要任务限定为结束后台线程，不再启动新工作，也不先清理线程可能访问的成员。</p>
-
-  <h3>还要避免持锁 join</h3>
-
-  <p>如果主线程持有 <code>data_mutex_</code> 调用 <code>join()</code>，而工作线程退出前也需要取得 <code>data_mutex_</code>，双方会互相等待：</p>
-
-  <pre><code>主线程：持有 data_mutex_ → 等工作线程 join
-工作线程：等待 data_mutex_ → 才能执行完并返回</code></pre>
-
-  <p>所以停止协议通常要求：改变受保护状态后释放业务 mutex，执行 notify，然后在不持有工作线程退出所需 mutex 的情况下 join。</p>
-
-  <div class="project-note">
-    <strong>一句话版本：</strong>mutex 让一次访问不冲突；stop + notify + join 让后台线程结束；析构函数确保成员销毁前这套停止流程至少成功执行一次。
-  </div>
-
-  <h2 id="project">10. 放回当前项目</h2>
-
-  <p>项目中至少有两类锁：</p>
-
-  <table>
-    <thead><tr><th>mutex</th><th>从现有代码可见的职责</th></tr></thead>
-    <tbody>
-      <tr><td><code>data_mutex_</code></td><td>围绕姿态/球轨迹等共享数据的读取、处理或清理建立互斥区</td></tr>
-      <tr><td><code>param_mutex_</code></td><td>与参数到达状态及 <code>param_cv_</code> 的等待协议配合</td></tr>
-    </tbody>
-  </table>
-
-  <p>判断一段代码是否安全时，不要只搜索“有没有 lock”。要问：</p>
-
-  <ol>
-    <li>哪些成员构成同一份共享状态？</li>
-    <li>所有读写路径是否都使用同一把 mutex？</li>
-    <li>锁的作用域是否包含不必要的慢操作？</li>
-    <li>线程停止和对象析构是否另有明确协议？</li>
-  </ol>
-
-  <section class="quiz" data-quiz data-correct="all-paths"
-    data-correct-feedback="正确。mutex 只有在所有并发访问路径都遵守同一把锁时，才能建立互斥协议。"
-    data-wrong-feedback="mutex 不会自动绑定 data；没有加锁的 reader 仍能绕过这扇门。">
-    <h2 id="exercise">本课唯一练习</h2>
-
-    <pre><code>std::mutex mutex;
-std::vector&lt;int&gt; data;
-
-void writer()
-{
-    std::lock_guard&lt;std::mutex&gt; lock(mutex);
-    data.push_back(1);
-}
-
-std::size_t reader()
-{
-    return data.size();
-}</code></pre>
-
-    <p>为什么这段代码仍然不安全？</p>
-
-    <div class="quiz-options">
-      <button type="button" data-answer="all-paths" aria-pressed="false">reader 绕过了同一把 mutex</button>
-      <button type="button" data-answer="one-lock" aria-pressed="false">writer 已加锁，所以全部安全</button>
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">直白说</span>
+      <p><strong>数据竞争（Data Race）</strong>就像两个人同时在一块小黑板上算账：一个人刚擦掉旧数准备写新数，另一个人同时读走半个残影或者直接覆盖上去。结果谁也说不准黑板上最后剩什么鬼画符。</p>
     </div>
-    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+    <div class="layer-pro">
+      <span class="layer-tag">专业说</span>
+      <p>当两个或多个线程在没有同步约束的情况下并发访问同一非原子内存位置，且至少一方执行写操作时，即构成<strong>数据竞争（Data Race）</strong>。根据 C++ 标准 [intro.races]，任何包含数据竞争的程序均触发<strong>未定义行为（Undefined Behavior, UB）</strong>——编译器可做出任何假设，后果远不止“少加一次”。</p>
+    </div>
+  </div>
+  <p class="source">标准依据：<a href="https://eel.is/c++draft/intro.races">C++ Working Draft [intro.races]</a>。</p>
+
+  <h2 id="mutex-gate">2. <code>std::mutex</code>：一扇不锁门把手的房间门</h2>
+
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">直白说</span>
+      <p><code>mutex</code> 就是小黑板外面那间小屋的<strong>门锁</strong>，里面只放得下一个人。A 进屋前把门反锁（<code>lock</code>），算完账再开门出来（<code>unlock</code>）。B 来的时候发现门锁着，就老老实实在门口排队。<br>
+      ⚠️ <strong>关键漏洞：</strong>这把锁<strong>只管门，不管窗户</strong>！如果写数据的人老实走门锁了，读数据的人却直接从窗户探头看（不加锁直接读），锁照样挡不住撞车！</p>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业说</span>
+      <p><code>std::mutex</code> 提供互斥（mutual exclusion）原语，确保同一时刻至多只有一个线程能成功持有该锁并进入受其保护的<strong>临界区（critical section）</strong>。<code>mutex</code> 与它保护的数据之间<strong>不存在语法级别的自动绑定</strong>；线程安全的前提是：所有并发访问该共享状态的读写路径，都必须约定持有同一把 <code>mutex</code>。</p>
+    </div>
+  </div>
+
+  <pre><code>// ❌ 常见漏洞：写的时候锁了，读的时候忘了锁（走窗户绕开了门）
+std::mutex mtx;
+std::vector&lt;int&gt; scores;
+
+void add_score(int s) {
+    std::lock_guard&lt;std::mutex&gt; lock(mtx); // 走了门
+    scores.push_back(s);
+}
+
+size_t count_scores() {
+    return scores.size(); // ❌ 没加锁！边 push_back 边 size() 一样是数据竞争 UB
+}</code></pre>
+
+  <h2 id="raii">3. 为什么不手写 <code>lock()</code> / <code>unlock()</code>，而用局部锁对象？</h2>
+  <p>手写 <code>mtx.lock()</code> 最怕中途遇到 <code>if (err) return;</code> 或者抛出异常，忘了调 <code>mtx.unlock()</code>，结果门永远焊死，其他线程全卡死在门口。</p>
+  <p>C++ 用<strong>“进括号自动锁门，出括号自动开门”</strong>的对象来兜底（专业叫法是 <strong>RAII</strong>：资源获取即初始化）：</p>
+  <table>
+    <thead><tr><th>锁管家</th><th>性格特点</th><th>什么时候用</th></tr></thead>
+    <tbody>
+      <tr><td><code>std::lock_guard&lt;std::mutex&gt;</code></td><td>死心眼：构造必锁，出作用域必解；中途不能手动解锁</td><td>绝大部分普通临界区（简单、不易出错）</td></tr>
+      <tr><td><code>std::unique_lock&lt;std::mutex&gt;</code></td><td>更灵活：允许中途手动 <code>unlock()</code>、再 <code>lock()</code></td><td>配合下节课的 <code>condition_variable</code> 等待时必须用它</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>把锁的范围（作用域）缩到最小：</strong>别把“读文件”“网络请求”“复杂算法”全关在锁门里面，正确姿势是——锁门 → 快速把共享数据抄一份到本地局部变量 → 关门解锁 → 慢慢处理本地副本：</p>
+  <pre><code>std::vector&lt;int&gt; snapshot;
+{
+    std::lock_guard&lt;std::mutex&gt; lock(mtx);
+    snapshot = shared_scores; // 只在抄数据的几微秒里锁门
+} // 离开花括号，自动 unlock
+
+analyze_slowly(snapshot); // 慢操作在门外做，不堵别人</code></pre>
+
+  <h2 id="not-stop">4. 两个必须避开的坑：混淆停机边界 + 持锁 <code>join()</code> 死锁</h2>
+
+  <h3>坑一：拿锁清数据 ≠ 线程停了</h3>
+  <p>就算主线程抢到 <code>mtx</code> 把 <code>shared_scores.clear()</code> 清空了，只要工作线程没停止并 <code>join()</code>，下一毫秒工作线程依然可以再抢到 <code>mtx</code> 继续往里面塞数据，甚至在对象析构时发生悬空访问。<strong><code>mutex</code> 保护单次访问不撞车，<code>stop + join()</code> 才负责结束线程的一生。</strong></p>
+
+  <h3>坑二：最经典的停机死锁——锁着门等里面的人出来</h3>
+  <pre><code>void stop_and_join_DEADLOCK()
+{
+    std::lock_guard&lt;std::mutex&gt; lock(mtx); // 1. 主线程把门反锁了
+    stop_requested = true;
+    worker_.join(); // 2. 💀 主线程攥着钥匙在门外等 worker 退出
+}
+// 而 worker 在退出前刚好也要执行 lock_guard(mtx) 拿一次数据才能结束！
+// 主线程等 worker 返回才解锁；worker 等主线程解锁才能返回 —— 双方死锁！</code></pre>
+
+  <div class="callout">
+    <strong>停机与析构的安全顺序：</strong><br>
+    1. 锁内设置停止条件（如果需要），然后<strong>立刻离开锁作用域释放 <code>mtx</code></strong>；<br>
+    2. 唤醒等待中的线程（下节课）；<br>
+    3. <strong>在不持有任何业务锁的情况下</strong>调用 <code>worker_.join()</code>；<br>
+    4. <code>join()</code> 返回后，再安全地清理共享成员与析构对象。<br>
+    在类的析构函数体里放一个<strong>幂等</strong>（调一次和调多次效果一样安全）的 <code>stop_and_join()</code>，能保证在成员变量开始逐个销毁前，后台线程已经彻底退出。
+  </div>
+
+  <p class="source">标准依据：<a href="https://eel.is/c++draft/thread.mutex">C++ Working Draft [thread.mutex]</a>。</p>
+
+  <section class="quiz" data-quiz data-correct="deadlock"
+    data-correct-feedback="抓得非常准！这就是典型的“持锁 join 死锁”：shutdown() 拿着 log_mutex_ 等后台线程退出，而后台线程跑完前也要拿 log_mutex_。"
+    data-wrong-feedback="顺着两边的锁走一遍：shutdown() 在大括号结束前一直拿着 log_mutex_，而后台线程想退出 while 循环前也要先 lock(log_mutex_)。">
+    <span class="exercise-badge">练习类型：泛化迁移（排查死锁）</span>
+    <h2 id="exercise">本课练习</h2>
+    <p>下面这段日志器代码在调用 <code>shutdown()</code> 时经常直接卡死不动。请问卡死的根本原因是什么？</p>
+    <pre><code>class AsyncLogger {
+public:
+    void shutdown() {
+        std::lock_guard&lt;std::mutex&gt; lock(log_mutex_);
+        stop_ = true;
+        if (worker_.joinable()) {
+            worker_.join();
+        }
+    }
+private:
+    void loop() {
+        while (true) {
+            std::lock_guard&lt;std::mutex&gt; lock(log_mutex_);
+            if (stop_) break;
+            flush_pending_logs();
+        }
+    }
+    std::mutex log_mutex_;
+    bool stop_ = false;
+    std::thread worker_;
+};</code></pre>
+    <div class="quiz-options">
+      <button type="button" data-answer="deadlock" aria-pressed="false"><code>shutdown()</code> 持有 <code>log_mutex_</code> 调用 <code>join()</code>，导致工作线程拿不到锁去检查 <code>stop_</code></button>
+      <button type="button" data-answer="missing-atomic" aria-pressed="false"><code>stop_</code> 没有声明成 <code>std::atomic&lt;bool&gt;</code>，导致读不到最新值</button>
+      <button type="button" data-answer="lock-guard-wrong" aria-pressed="false"><code>loop()</code> 里不应该用 <code>lock_guard</code>，必须换成 <code>unique_lock</code> 才能退出</button>
+      <button type="button" data-answer="joinable-false" aria-pressed="false"><code>worker_.joinable()</code> 永远是 <code>false</code>，所以其实跳过了 <code>join()</code></button>
+    </div>
+    <p class="quiz-feedback" data-feedback aria-live="polite">先在脑子里模拟一下两个线程各自拿锁的先后顺序。</p>
+    <details class="solution-reveal">
+      <summary>点击查看推理过程（建议先作答）</summary>
+      <ul>
+        <li><code>stop_</code> 的读写都在 <code>log_mutex_</code> 保护下，所以这里并不缺 <code>atomic</code>。</li>
+        <li>问题出在 <code>shutdown()</code> 把 <code>worker_.join()</code> 写在了 <code>lock_guard</code> 的作用域里：主线程拿着 <code>log_mutex_</code> 等 <code>loop()</code> 退出；可 <code>loop()</code> 每次循环想检查 <code>if (stop_) break;</code> 都必须先拿到 <code>log_mutex_</code>。谁也不松手，彻底死锁。</li>
+        <li><strong>改法：</strong>把 <code>stop_ = true;</code> 用一对单独的小花括号包起来，出了括号让锁释放后，再调 <code>worker_.join()</code>。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助核对思路，不等同于已验证泛化能力。</p>
+    </details>
   </section>
 
-  <h2 id="checkpoint">完成标准</h2>
-  <p>不看上文，能解释：</p>
-  <ol>
-    <li>为什么 <code>counter++</code> 不是不可分割的一步？</li>
-    <li>为什么所有访问路径必须使用同一把 mutex？</li>
-    <li>mutex 为什么不能证明工作线程已经退出？</li>
-  </ol>
-
   <footer>
-    <a href="0003-stop-request-is-cooperation.html">上一课</a> ·
-    <a href="0005-condition-variable-wakeup.html">下一课：condition_variable 如何等待状态变化</a><br>
-    有不清楚的地方，向教师指出具体小节，不要带着模糊感进入下一课。
+    <a href="0003-stop-request-is-cooperation.html">← 上一课：停止请求是协作</a> ·
+    <a href="0005-condition-variable-wakeup.html">下一课：<code>condition_variable</code> 如何等待与唤醒 →</a>
   </footer>
 </main>
 </body>
 </html>
-

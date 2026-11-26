@@ -26,11 +26,15 @@
     lessons: [
       { file: "0001-thread-object-vs-execution.html", title: "第 1 课 · 线程对象与执行流" },
       { file: "0002-join-vs-detach.html", title: "第 2 课 · join 与 detach" },
-      { file: "0003-stop-request-is-cooperation.html", title: "第 3 课 · 停止请求需要协作" },
+      { file: "0003-stop-request-is-cooperation.html", title: "第 3 课 · 停止请求是协作，不是强杀" },
       { file: "0004-mutex-protects-shared-state.html", title: "第 4 课 · mutex 保护共享状态" },
-      { file: "0005-condition-variable-wakeup.html", title: "第 5 课 · condition_variable 等待状态" },
-      { file: "0006-complete-std-thread-stop-protocol.html", title: "第 6 课 · 完整的 std::thread 停止协议" },
-      { file: "0007-jthread-automatic-cleanup-needs-cooperation.html", title: "第 7 课 · jthread 自动收尾需要协作" }
+      { file: "0005-condition-variable-wakeup.html", title: "第 5 课 · condition_variable 等待与唤醒" },
+      { file: "0006-complete-std-thread-stop-protocol.html", title: "第 6 课 · 完整的 std::thread 停机协议" },
+      { file: "0007-jthread-automatic-cleanup-needs-cooperation.html", title: "第 7 课 · jthread 自动收尾仍需协作" },
+      { file: "0008-stop-aware-condition-wait.html", title: "第 8 课 · 支持停止唤醒的 wait" },
+      { file: "0009-jthread-destructor-vs-explicit-join.html", title: "第 9 课 · jthread 析构与显式 join 的边界" },
+      { file: "0010-stop-aware-wait-boundaries.html", title: "第 10 课 · stop-aware wait 的能力边界" },
+      { file: "0011-reconstruct-thread-stop-protocol.html", title: "第 11 课 · 实战审计：修复陌生线程停机协议" }
     ]
   };
   const fileName = decodeURIComponent(window.location.pathname).split(/[\\/]/).pop();

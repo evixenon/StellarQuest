@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 6 课：组合完整的 std::thread 停止协议</title>
+  <title>第 6 课：组合完整的 std::thread 停机协议</title>
   <link rel="stylesheet" href="../assets/course.css">
   <link rel="stylesheet" href="../assets/course-nav.css">
   <script src="../assets/course-nav.js" defer></script>
@@ -12,251 +12,150 @@
 <body>
 <main>
   <header>
-    <div class="eyebrow">Lesson 0006 · 约 18 分钟</div>
-    <h1>组合完整的 <code>std::thread</code> 停止协议</h1>
-    <p class="lead">前五课分别讲了线程对象、join、停止请求、mutex 和 condition variable。本课把它们拼成一条可以反复 activate/deactivate 的最小协议。</p>
+    <div class="eyebrow">Lesson 0006 · 组装完整协议</div>
+    <h1>拼出完整的 <code>std::thread</code> 可重复启停协议</h1>
+    <p class="lead">前五课分别拆开了线程对象、<code>join</code>、协作停止、<code>mutex</code> 和条件变量。这节课不学新 API，而是把这 5 块积木严丝合缝地拼成一个“能随时启动、停止、再重启、析构还不崩”的完整 C++ 类。</p>
   </header>
 
-  <div class="callout">
-    <strong>本课的唯一成果：</strong><br>
-    能写出并解释 <code>stop flag → notify → join → clear</code>，并保证下一轮启动前上一轮线程已经结束。
+  <div class="scenario">
+    <strong>真实工程里最常出事的场景：反复“启动 → 停止 → 再启动”</strong><br>
+    很多模块不是程序一跑就开一个线程直到进程结束——比如“开始录制 / 停止录制 / 再次开始录制”，或者“连接服务 / 断开 / 重连”。<br>
+    如果上一轮的后台线程还没彻底停稳，你就直接给 <code>worker_</code> 赋一个新线程、或者直接清空缓存，轻则上轮线程触发 <code>std::terminate()</code>，重则新旧两个线程同时读写同一块缓存把数据踩烂。
   </div>
 
-  <h2 id="pieces">1. 先找回已经学过的四块拼图</h2>
+  <div class="callout">
+    <strong>本课唯一成果：</strong><br>
+    写得清并讲得出这套通用协议：<code>停新入口 → 设停止信号 → notify 叫醒 → 不持锁 join() → 清理数据</code>，并且能让 <code>start()</code>、<code>stop()</code>、析构函数安全复用同一套停机逻辑。
+  </div>
 
+  <h2 id="pieces">1. 先摆出四块拼图，谁干什么、谁不干什么</h2>
   <table>
-    <thead><tr><th>工具</th><th>负责什么</th><th>不负责什么</th></tr></thead>
+    <thead><tr><th>成员变量</th><th>职责（只干这一件事）</th><th>绝不替谁干活</th></tr></thead>
     <tbody>
-      <tr><td><code>stop_requested_</code></td><td>记录“工作线程应该退出”</td><td>不会自动唤醒或终止线程</td></tr>
-      <tr><td><code>condition_variable</code></td><td>唤醒等待者重新检查条件</td><td>不会证明线程已经返回</td></tr>
-      <tr><td><code>join()</code></td><td>等待并确认线程已经返回</td><td>不会主动发出停止请求</td></tr>
-      <tr><td><code>data_mutex_</code></td><td>保护一次共享数据访问</td><td>不会结束线程生命周期</td></tr>
+      <tr><td><code>std::thread worker_</code></td><td>直接作为成员保存，负责收尾等待（无需多余套一层 <code>shared_ptr</code>）</td><td>不会自己喊线程停下来</td></tr>
+      <tr><td><code>bool stop_requested_</code>（由 <code>mtx_</code> 保护）</td><td>记录“是不是该收工了”的账本</td><td>不会自动叫醒睡着的线程</td></tr>
+      <tr><td><code>std::mutex mtx_</code></td><td>协调“检查状态并睡下”与“改状态”不撞车</td><td>不能代替 <code>join()</code> 结束生命周期</td></tr>
+      <tr><td><code>std::condition_variable cv_</code></td><td>睡着等活时用来被秒叫醒，替代死睡</td><td>不保存停止状态，也不管 <code>join()</code></td></tr>
     </tbody>
   </table>
 
-  <p>完整协议不是从四个工具中选一个，而是让它们按正确顺序各做一件事。</p>
+  <h2 id="code">2. 完整可运行的最小协议模板</h2>
+  <p>请从上到下顺着每一行读一次：</p>
+  <pre><code>class BackgroundSampler {
+public:
+    void start() {
+        stop_and_join(); // ① 关键！开新线程前，先确保上一轮已经彻底停稳并结账
 
-  <h2 id="members">2. 最小成员状态</h2>
-
-  <pre><code>std::thread worker_;
-std::atomic&lt;bool&gt; stop_requested_{false};
-std::mutex wait_mutex_;
-std::condition_variable wait_cv_;</code></pre>
-
-  <p>每个成员的角色：</p>
-
-  <ul>
-    <li><code>worker_</code>：线程对象，owner 通过它执行 join。</li>
-    <li><code>stop_requested_</code>：工作线程可以在循环中读取的停止状态。</li>
-    <li><code>wait_mutex_</code>：协调“检查条件”和“进入等待”的边界。</li>
-    <li><code>wait_cv_</code>：替代不可唤醒的长时间 <code>sleep_for()</code>。</li>
-  </ul>
-
-  <p>这里直接把线程对象作为成员，不使用 <code>shared_ptr&lt;thread&gt;</code>。当前只有节点对象负责它的启动、停止和等待，没有第二个合理的线程 owner。</p>
-
-  <h2 id="run">3. 工作线程：检查停止，也允许被提前唤醒</h2>
-
-  <pre><code>void run()
-{
-    while (!stop_requested_.load())
-    {
-        do_one_piece_of_work();
-
-        std::unique_lock&lt;std::mutex&gt; lock(wait_mutex_);
-        wait_cv_.wait_for(lock, std::chrono::seconds(1), [this] {
-            return stop_requested_.load();
-        });
+        {
+            std::lock_guard&lt;std::mutex&gt; lock(mtx_);
+            stop_requested_ = false; // ② 上一轮已死绝，此时清零状态才安全
+        }
+        worker_ = std::thread([this] { run(); }); // ③ 唯一的新工作线程上岗
     }
-}</code></pre>
 
-  <p>逐步读取：</p>
+    void stop() {
+        stop_and_join();
+        // ④ 只有确认后台线程彻底退出后，才安全清理本轮共享缓存
+        samples_.clear();
+    }
 
-  <ol>
-    <li>循环顶部检查是否已经请求停止。</li>
-    <li>只执行一块有边界的工作，而不是永远不返回的任务。</li>
-    <li>使用 <code>wait_for</code> 代替固定 <code>sleep_for</code>。</li>
-    <li>正常情况下最多等待一秒；停止时可以被 notify 提前唤醒。</li>
-    <li>醒来后重新检查停止状态，再决定是否进入下一轮。</li>
-  </ol>
+    ~BackgroundSampler() {
+        stop_and_join(); // ⑤ 兜底保障：就算调用方忘了调 stop()，成员销毁前也必须先停线程
+    }
+
+private:
+    void stop_and_join() {
+        {
+            std::lock_guard&lt;std::mutex&gt; lock(mtx_);
+            stop_requested_ = true; // 阶段 A：在等待协议的同一把锁下改停止标记
+        }                           // 离开括号立刻解锁！
+        cv_.notify_all();           // 阶段 B：门外按铃叫醒等待者
+
+        if (worker_.joinable()) {   // 阶段 C：不持任何锁地 join()，且只 join 一次
+            worker_.join();
+        }
+    }
+
+    void run() {
+        while (true) {
+            {
+                std::unique_lock&lt;std::mutex&gt; lock(mtx_);
+                cv_.wait_for(lock, std::chrono::seconds(1), [this] {
+                    return stop_requested_;
+                });
+                if (stop_requested_) {
+                    return; // 看到停止信号，立刻体面退出
+                }
+            }
+            sample_once(); // 只做一小块工作；注意这里没拿着 mtx_
+        }
+    }
+
+    std::mutex mtx_;
+    std::condition_variable cv_;
+    bool stop_requested_ = false;
+    std::vector&lt;double&gt; samples_;
+    std::thread worker_;
+};</code></pre>
+
+  <h2 id="why-three-phases">3. 为什么这套协议能扛住“连续调用两次 stop()”？</h2>
+
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">直白说</span>
+      <p>如果一个人先叫了 <code>stop()</code>，对象离开作用域时析构函数又叫了一次 <code>stop_and_join()</code>，会不会出错？<br>
+      <strong>不会！</strong>就像关灯开关按成“关”之后，出门前再顺手按一次“确保已关”：<br>
+      • 第一次调用：挂牌子 → 按铃 → <code>join()</code> 等人出来（此时 <code>joinable()</code> 变成 <code>false</code>）；<br>
+      • 第二次调用：牌子本来就是关 → 按铃没人等 → <code>if (worker_.joinable())</code> 为假直接跳过，不会傻傻重复 <code>join()</code> 崩掉。</p>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业说</span>
+      <p>这叫操作设计的<strong>幂等性（idempotence）</strong>：对同一对象连续执行一次或多次 <code>stop_and_join()</code>，外部可观测终态完全一致且无副作用。同时需要注意 <code>start()</code> 的顺序不可调换：若先覆盖 <code>worker_ = std::thread(...)</code> 再去停旧线程，不仅当旧线程仍 <code>joinable</code> 时移动赋值会直接调用 <code>std::terminate()</code>，新旧线程还会同时读写 <code>stop_requested_</code> 与 <code>samples_</code>。</p>
+    </div>
+  </div>
 
   <div class="project-note">
-    <strong>仍然存在的现实上限：</strong>如果 <code>do_one_piece_of_work()</code> 本身耗时很长且不支持取消，停止请求只能等它返回后才会被再次观察。condition variable 只能唤醒 wait，不能中断任意推理或 I/O。
+    <strong>仍然存在的现实边界：</strong>如果在 <code>sample_once()</code> 内部有一段耗时 10 秒且不可取消的操作，<code>stop_and_join()</code> 依然要等那 10 秒做完、回到循环顶部检查 <code>stop_requested_</code> 才能返回。<code>condition_variable</code> 只负责叫醒正在 <code>wait</code> 的部分，无法强行打断正在运行的普通函数。
   </div>
 
-  <h2 id="stop">4. owner：请求、唤醒、等待</h2>
-
-  <pre><code>void stop_and_join()
-{
-    {
-        std::lock_guard&lt;std::mutex&gt; lock(wait_mutex_);
-        stop_requested_.store(true);
-    }
-
-    wait_cv_.notify_all();
-
-    if (worker_.joinable())
-    {
-        worker_.join();
-    }
-}</code></pre>
-
-  <p>这里故意分成三个阶段。</p>
-
-  <h3>阶段一：在等待协议的 mutex 下设置状态</h3>
-
-  <pre><code>{
-    std::lock_guard&lt;std::mutex&gt; lock(wait_mutex_);
-    stop_requested_.store(true);
-}</code></pre>
-
-  <p><code>atomic</code> 保证停止标志本身可以并发读写；这里仍取得 <code>wait_mutex_</code>，是为了把“检查停止条件并准备睡眠”与“设置停止条件”纳入同一个等待协议，避免线程正在进入 wait 时错过停止边界。</p>
-
-  <h3>阶段二：释放 mutex 后通知</h3>
-
-  <pre><code>wait_cv_.notify_all();</code></pre>
-
-  <p>释放锁后通知，让醒来的工作线程可以取得 <code>wait_mutex_</code> 并检查最新状态。</p>
-
-  <h3>阶段三：不持有业务 mutex 地 join</h3>
-
-  <pre><code>if (worker_.joinable())
-{
-    worker_.join();
-}</code></pre>
-
-  <p>join 位于锁作用域之外。否则工作线程如果需要同一把锁才能结束，就会产生：</p>
-
-  <pre><code>主线程持锁等待 worker
-worker 等锁才能返回</code></pre>
-
-  <h2 id="idempotent">5. 为什么这条停止路径可以重复调用</h2>
-
-  <p>第一次调用：</p>
-
-  <pre><code>stop = true → notify → worker 返回 → join</code></pre>
-
-  <p>第二次调用：</p>
-
-  <pre><code>stop 仍为 true → notify 没有等待者 → worker 不再 joinable</code></pre>
-
-  <p><code>if (worker_.joinable())</code> 阻止了重复 join。因此 <code>stop_and_join()</code> 可以同时被：</p>
-
-  <ul>
-    <li><code>handle_deactivate()</code> 调用；</li>
-    <li>下一次 <code>handle_activate()</code> 启动前调用；</li>
-    <li>析构函数作为最后保障调用。</li>
-  </ul>
-
-  <p>这种“调用一次或多次，最终状态相同”的性质叫<strong>幂等</strong>。</p>
-
-  <h2 id="start">6. 新一轮启动前，先证明上一轮不存在</h2>
-
-  <pre><code>void start()
-{
-    stop_and_join();
-    stop_requested_.store(false);
-    worker_ = std::thread([this] {
-        run();
-    });
-}</code></pre>
-
-  <p>顺序不能交换：</p>
-
-  <pre><code>先 stop_and_join 上一轮
-    ↓
-上一轮线程已经返回
-    ↓
-清除停止状态
-    ↓
-创建唯一的新工作线程</code></pre>
-
-  <p>如果先覆盖 <code>worker_</code>，而旧对象仍 joinable，程序可能终止；如果旧线程已经 detach，覆盖对象也不能证明旧执行流不存在。</p>
-
-  <h2 id="lifecycle">7. 放进 lifecycle 的三个入口</h2>
-
-  <pre><code>int handle_activate()
-{
-    start();
-    return 0;
-}
-
-int handle_deactivate()
-{
-    stop_and_join();
-    node_reset();
-    return 0;
-}
-
-~Node()
-{
-    stop_and_join();
-}</code></pre>
-
-  <p>三个入口形成同一个不变量：</p>
-
-  <table>
-    <thead><tr><th>入口</th><th>必须证明什么</th></tr></thead>
-    <tbody>
-      <tr><td><code>activate</code></td><td>创建新线程前，上一轮线程已经不存在</td></tr>
-      <tr><td><code>deactivate</code></td><td>清理本轮数据前，工作线程已经返回</td></tr>
-      <tr><td>析构函数</td><td>成员销毁前，没有线程继续访问 <code>this</code></td></tr>
-    </tbody>
-  </table>
-
-  <h2 id="project">8. 与当前 <code>PoseSynth</code> 路径对照</h2>
-
-  <table>
-    <thead><tr><th>当前路径</th><th>缺少的证明</th><th>协议目标</th></tr></thead>
-    <tbody>
-      <tr><td><code>msg_process_thread_.reset()</code></td><td>没有证明上一轮执行流已经结束</td><td>新建前先 stop + notify + join</td></tr>
-      <tr><td><code>detach()</code></td><td>放弃了等待能力</td><td>保留 owner，并 join</td></tr>
-      <tr><td><code>detach(); node_reset();</code></td><td>没有证明线程不再访问共享数据</td><td><code>join(); node_reset();</code></td></tr>
-      <tr><td>空析构函数</td><td>没有最后的线程退出保障</td><td>析构中调用幂等 stop_and_join</td></tr>
-    </tbody>
-  </table>
-
-  <p>这是代码层面的生命周期风险判断。它仍不能单独证明现场 OOM 的唯一根因；因果链需要真实环境中的线程数量、退出时间和内存观测。</p>
-
-  <h2 id="invariant">9. 最终需要背下来的顺序</h2>
-
-  <pre><code>禁止或结束新工作入口
-→ 设置停止状态
-→ notify 唤醒等待线程
-→ join 确认线程函数返回
-→ 清理线程访问的数据
-→ 销毁依赖资源或节点对象</code></pre>
-
-  <p><a href="../reference/safe-stop-checklist.html">打开可打印的安全停止检查表</a></p>
+  <h2 id="invariant">4. 把这条黄金顺序刻在脑子里</h2>
+  <pre><code>1. 停掉或禁止新的任务入口（如果还有外部生产者）
+2. 持协议锁设置停止状态
+3. 释放锁后 notify_all() 叫醒等待线程
+4. 不持锁调用 join() 确认线程真正返回
+5. 清理线程曾访问的共享数据
+6. 允许成员与宿主对象析构</code></pre>
+  <p><a href="../reference/safe-stop-checklist.html">打开安全停机检查表</a></p>
 
   <section class="quiz" data-quiz data-correct="stop-notify-join-clear"
-    data-correct-feedback="正确。先让线程有退出条件和观察机会，再 join 证明退出，最后才能清理共享数据。"
-    data-wrong-feedback="node_reset 不能排在 join 前面；设置停止状态也不能代替线程已经返回。">
-    <h2 id="exercise">本课唯一练习</h2>
-
-    <p><code>handle_deactivate()</code> 应采用哪一种顺序？</p>
-
+    data-correct-feedback="完全正确！先保证线程能看到停止信号并从睡眠中醒来，再用 join 拿回“线程已退出”的证明，最后才清理共享缓存。"
+    data-wrong-feedback="按因果链倒推一遍：在线程还没退出前，谁都不能去 clear() 它还在读写的 samples_；而在不通知它起床前，join() 可能会一直卡住。">
+    <span class="exercise-badge">练习类型：模型建构（排序与排错）</span>
+    <h2 id="exercise">本课练习</h2>
+    <p>某同学在重写一个传感器采样器的 <code>stop()</code> 时，把步骤顺序搞混了。下面哪个选项是<strong>唯一安全</strong>的停机与清理顺序？</p>
     <div class="quiz-options">
-      <button type="button" data-answer="stop-notify-join-clear" aria-pressed="false">stop → notify → join → node_reset</button>
-      <button type="button" data-answer="clear-detach" aria-pressed="false">node_reset → stop → detach → notify</button>
+      <button type="button" data-answer="stop-notify-join-clear" aria-pressed="false">持锁设 <code>stop=true</code> → 解锁并 <code>notify_all</code> → <code>join</code> → <code>samples.clear()</code></button>
+      <button type="button" data-answer="stop-clear-notify-join" aria-pressed="false">持锁设 <code>stop=true</code> → <code>samples.clear()</code> → <code>notify_all</code> → <code>join</code></button>
+      <button type="button" data-answer="lock-stop-join-unlock" aria-pressed="false">持锁设 <code>stop=true</code> → <code>notify_all</code> → 持锁 <code>join</code> → 解锁并 <code>clear()</code></button>
+      <button type="button" data-answer="join-stop-notify-clear" aria-pressed="false"><code>join</code> → 持锁设 <code>stop=true</code> → <code>notify_all</code> → <code>samples.clear()</code></button>
     </div>
-    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+    <p class="quiz-feedback" data-feedback aria-live="polite">仔细排查四个选项里分别藏着什么经典错误（过早清理 / 持锁死锁 / 顺序颠倒）。</p>
+    <details class="solution-reveal">
+      <summary>点击查看推理过程（建议先作答）</summary>
+      <ul>
+        <li>选项 2 错在 <code>join()</code> 前就 <code>samples.clear()</code>：后台线程可能正在跑最后一轮采样，直接踩空内存。</li>
+        <li>选项 3 错在“持锁 <code>join</code>”：后台线程被叫醒后，要重新拿到同一把 <code>mtx_</code> 才能退出 <code>wait</code>，主线程拿着锁等它等于死锁。</li>
+        <li>选项 4 错在先 <code>join</code> 后发停止请求：没人叫它停，<code>join()</code> 直接原地死等。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助核对思路，不等同于已验证泛化能力。</p>
+    </details>
   </section>
 
-  <h2 id="checkpoint">完成标准</h2>
-  <p>能分别回答：</p>
-  <ol>
-    <li>为什么停止标志、notify 和 join 缺一不可？</li>
-    <li>为什么 join 前不能持有工作线程退出所需的 mutex？</li>
-    <li>为什么 activate、deactivate 和析构必须复用同一条幂等停止路径？</li>
-  </ol>
-
   <footer>
-    <a href="0005-condition-variable-wakeup.html">上一课</a> ·
-    <a href="../reference/safe-stop-checklist.html">安全停止检查表</a><br>
-    <a href="0007-jthread-automatic-cleanup-needs-cooperation.html">下一课：<code>std::jthread</code> 自动完成了什么、仍没有完成什么</a>。<br>
-    有不清楚的地方，向教师指出具体小节，不要带着模糊感进入下一课。
+    <a href="0005-condition-variable-wakeup.html">← 上一课：condition_variable 等待与唤醒</a> ·
+    <a href="../reference/safe-stop-checklist.html">安全停机检查表</a> ·
+    <a href="0007-jthread-automatic-cleanup-needs-cooperation.html">下一课：<code>std::jthread</code> 自动收尾仍需协作 →</a>
   </footer>
 </main>
 </body>
 </html>
-

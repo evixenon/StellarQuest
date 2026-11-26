@@ -3,50 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 11 课：从一段陌生代码恢复线程停止协议</title>
+  <title>第 11 课：实战审计——修复陌生线程的停机协议</title>
   <link rel="stylesheet" href="../assets/course.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <script src="../assets/course-nav.js" defer></script>
   <script src="../assets/quiz.js" defer></script>
 </head>
 <body>
 <main>
   <header>
-    <div class="eyebrow">Lesson 0011 · 约 18 分钟</div>
-    <h1>从一段陌生代码恢复线程停止协议</h1>
-    <p class="lead">前十课分别讲了线程对象、停止请求、mutex、condition variable、join 和 stop-aware wait。本课不再引入新 API，而是把这些概念合起来，练习阅读一段陌生的纯 C++ 代码。</p>
+    <div class="eyebrow">Lesson 0011 · 终章实战审计</div>
+    <h1>实战审计：从一段陌生代码里挖出所有停机漏洞</h1>
+    <p class="lead">前十课把所有拼图都交到你手里了。这最后一课不学任何新 API，而是把你丢进真实的 Code Review 现场：面对一个看起来“用了 <code>jthread</code> 好像很安全”的陌生线程类，怎么不靠猜，一步步把漏洞全拎出来并修干净？</p>
   </header>
 
-  <div class="callout">
-    <strong>本课的唯一成果：</strong><br>
-    面对一个线程类，能沿着“谁启动、线程等什么、谁唤醒、谁请求停止、谁确认返回、何时清理”这条线，找出协议缺口，而不是只看某个 API 名字。
-  </div>
-
-  <h2 id="problem">1. 先看一段看起来合理的代码</h2>
-
-  <pre><code>class QueueWorker {
+  <div class="scenario">
+    <strong>审查目标：一个“看似很现代，其实漏洞百出”的队列工作器</strong><br>
+    假设同事发来这段代码请你 Review（为聚焦单次启停，暂且假设 <code>start()</code> 只调一次，外部生产者加入任务后会 <code>cv_.notify_one()</code>）。别看它用了 C++20 的 <code>std::jthread</code>，其实藏着好几个致命坑：
+    <pre><code>class QueueWorker {
 public:
-    // 简化示例：start 只调用一次；不与 stop 并发调用。
-    void start()
-    {
-        worker_ = std::jthread([this](std::stop_token token) {
-            run(token);
-        });
+    void start() {
+        worker_ = std::jthread([this](std::stop_token token) { run(token); });
     }
 
-    void stop()
-    {
+    void stop() {
         worker_.request_stop();
         jobs_.clear();
         worker_.join();
     }
 
 private:
-    void run(std::stop_token token)
-    {
+    void run(std::stop_token token) {
         while (!token.stop_requested()) {
-            std::unique_lock lock(mutex_);
-            cv_.wait(lock, [&amp;] {
-                return !jobs_.empty();
-            });
+            std::unique_lock&lt;std::mutex&gt; lock(mutex_);
+            cv_.wait(lock, [&amp;] { return !jobs_.empty(); });
 
             auto job = jobs_.front();
             jobs_.pop();
@@ -55,112 +45,153 @@ private:
         }
     }
 
+    std::jthread worker_;           // ⚠️ 坑点提示：看着它的位置！
     std::mutex mutex_;
     std::condition_variable cv_;
     std::queue&lt;Job&gt; jobs_;
-    std::jthread worker_;
 };</code></pre>
-
-  <p>这是故意保留缺陷的示例：只讨论一次启动和一次停止，假设生产者会在加入任务后通知。不要先凭直觉说“这里用了 <code>jthread</code>，所以应该安全”。先按照时间线追踪。</p>
-
-  <h2 id="trace">2. 沿六个问题走一遍</h2>
-
-  <h3>问题一：线程访问了哪些共享状态？</h3>
-  <p><code>run()</code> 会访问 <code>jobs_</code>，并通过 <code>mutex_</code> 保护取出任务。停止路径也调用了 <code>jobs_.clear()</code>，所以停止路径同样必须遵守这把锁的保护。</p>
-
-  <h3>问题二：线程在没有任务时等什么？</h3>
-  <p>它在等待谓词 <code>!jobs_.empty()</code>。这个谓词只描述“有工作”，没有描述“有人请求停止”。</p>
-
-  <h3>问题三：谁让这个条件变成真，谁负责通知？</h3>
-  <p>生产者应该在持锁加入任务后调用 <code>cv_.notify_one()</code>。但停止路径没有通知 <code>cv_</code>。如果 worker 正在等待空队列，<code>request_stop()</code> 不会自动唤醒普通 <code>condition_variable</code>。</p>
-
-  <h3>问题四：停止请求发生后，线程能否从等待中出来？</h3>
-  <p>不一定。它虽然会在下一次循环开头检查 token，但可能永远到不了下一次循环，因为当前的 <code>cv_.wait()</code> 没有停止通知。于是 <code>stop()</code> 里的 <code>join()</code> 可能一直等。</p>
-
-  <h3>问题五：停止路径清理数据的时机对吗？</h3>
-  <p>不对。<code>jobs_.clear()</code> 发生在 <code>join()</code> 之前，worker 仍可能正在读取或弹出队列。即使加上 mutex 可以消除这一次访问的数据竞争，也没有先完成“线程不再访问队列”的生命周期边界；是否丢弃未处理任务还必须由业务策略决定。</p>
-
-  <h3>问题六：<code>jthread</code> 的析构能自动修好这些问题吗？</h3>
-  <p>不能。析构可以代替遗漏的 <code>request_stop() + join()</code> 收尾动作，但它不会替普通 CV 增加停止唤醒，也不会把过早的共享状态清理移动到正确位置。</p>
-
-  <h2 id="repair">3. 把缺失的环节补上</h2>
-
-  <p>先不换 API，继续用普通 <code>condition_variable</code>。让 <code>stopping_</code> 和队列一样受 <code>mutex_</code> 保护；停止时先修改它，再通知等待者。<code>wait</code> 醒来后先判断停止，本例选择<strong>丢弃未处理任务</strong>：</p>
-  <pre><code>// 新增成员（初值为 false）
-bool stopping_ = false;
-
-// run() 中，原来的 wait 和取任务改为：
-cv_.wait(lock, [&amp;] {
-    return stopping_ || !jobs_.empty();
-});
-if (stopping_) {
-    return; // lock 在离开作用域时自动释放
-}
-auto job = jobs_.front();
-jobs_.pop();
-lock.unlock();
-execute(job);</code></pre>
-
-  <p>停止路径要先让谓词变真，再通知，最后等待线程返回。这里 <code>join()</code> 期间<strong>不能持有</strong> worker 需要取得的 <code>mutex_</code>：</p>
-  <pre><code>void stop()
-{
-    {
-        std::lock_guard lock(mutex_);
-        stopping_ = true;
-    }
-    worker_.request_stop();
-    cv_.notify_all();
-    if (worker_.joinable()) {
-        worker_.join();
-    }
-    // 现在 worker 不再访问 jobs_；假设生产者也已经停止提交。
-    // 此处再丢弃剩余任务（队列清理的具体写法取决于容器）。
-}</code></pre>
-
-  <p>如果生产者仍能提交任务，还必须先禁止新提交，否则 <code>join()</code> 只能证明 worker 不再访问队列，不能证明其他线程不再访问它。这是本例的边界。另一种方案是把 CV 改成 <code>condition_variable_any</code> 并使用接收 token 的 <code>wait</code>；那会省掉仅用于停止唤醒的 <code>stopping_</code> 和通知，但不会省掉生产者通知、退出策略或 <code>join()</code>。</p>
-  <div class="timeline">
-    <div><strong>启动</strong>建立线程对象，并明确工作函数如何观察停止请求。</div>
-    <div><strong>运行</strong>共享状态用 mutex 保护；业务变化由生产者通知。</div>
-    <div><strong>停止</strong>让线程有退出条件，并确保当前等待能被唤醒。</div>
-    <div><strong>确认</strong><code>join()</code> 返回，才说明线程不再访问共享状态。</div>
-    <div><strong>清理</strong>最后清理队列、上下文和线程依赖的资源。</div>
   </div>
 
-  <h2 id="method">4. 一套可以迁移的阅读方法</h2>
+  <div class="callout">
+    <strong>带走一套可迁移到任何项目的“六步审计法”：</strong><br>
+    拿到任何陌生线程代码，别急着看 API 时髦不时髦，按顺序追问下面 6 个问题：
+  </div>
 
-  <ol>
-    <li><strong>画出线程访问的数据：</strong>哪些成员会被工作线程读写？</li>
-    <li><strong>找每个阻塞点：</strong>它在等条件变量、睡眠、锁，还是外部 I/O？</li>
-    <li><strong>找停止路径：</strong>停止请求通过什么状态到达工作函数？</li>
-    <li><strong>找唤醒路径：</strong>停止发生时，当前阻塞点能否被唤醒？</li>
-    <li><strong>找生命周期证据：</strong>哪里通过 <code>join()</code> 或等价机制证明线程已经返回？</li>
-    <li><strong>最后看清理：</strong>清理是否发生在这份证据之后？</li>
-  </ol>
+  <h2 id="six-questions">1. 沿着“六问检查链”把上面代码拍个 X 光</h2>
 
-  <p>这套方法比“看到 <code>jthread</code> 就认为安全”更可靠，因为安全性来自完整协议，而不是某一个类型名称。</p>
-
-  <section class="quiz" data-quiz data-correct="notify-join-clear"
-    data-correct-feedback="正确。普通 CV 需要停止路径提供唤醒；join 证明线程已返回；之后才可清理线程访问的数据。"
-    data-wrong-feedback="请按时间线检查：线程如何知道要停？正在 wait 时谁唤醒它？谁证明它已经返回？清理发生在证明之后吗？">
-    <h2 id="exercise">本课唯一练习</h2>
-    <p>对上面的 <code>QueueWorker::stop()</code>，哪一种修改顺序最符合完整停止协议？</p>
-    <div class="quiz-options">
-      <button type="button" data-answer="notify-join-clear" aria-pressed="false">请求停止/设置停止状态 → 唤醒 CV → join → 清理队列</button>
-      <button type="button" data-answer="clear-join-notify" aria-pressed="false">清理队列 → join → 唤醒 CV → 请求停止</button>
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">直白说（六句大白话灵魂拷问）</span>
+      <ol>
+        <li><strong>谁在碰同一块菜板？</strong>（共享状态）</li>
+        <li><strong>没菜切时厨师蹲哪儿歇着？</strong>（阻塞点）</li>
+        <li><strong>来新菜了谁按门铃？</strong>（业务唤醒）</li>
+        <li><strong>老板喊打烊，睡着的厨师能被叫醒吗？</strong>（停止唤醒）</li>
+        <li><strong>怎么确认厨师已经走出厨房门了？</strong>（退出证明）</li>
+        <li><strong>是不是等人走了才砸锅拆灶？</strong>（清理与成员析构顺序）</li>
+      </ol>
     </div>
-    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+    <div class="layer-pro">
+      <span class="layer-tag">专业说（对应到上面的代码缺陷）</span>
+      <ol>
+        <li><strong>共享数据路径不一致：</strong><code>run()</code> 持 <code>mutex_</code> 读 <code>jobs_</code>，而 <code>stop()</code> 竟无锁直接调 <code>jobs_.clear()</code> —— 构成数据竞争（UB）。</li>
+        <li><strong>等待条件缺失停止分支：</strong><code>cv_.wait</code> 谓词只有 <code>!jobs_.empty()</code>，空队列时无法因停机跳出。</li>
+        <li><strong>普通 CV 无人通知停止：</strong><code>stop()</code> 只调了 <code>request_stop()</code>，但普通 <code>std::condition_variable</code> 听不见 token，也无人 <code>notify_all()</code>，<code>join()</code> 会死等。</li>
+        <li><strong>过早清理共享状态：</strong><code>jobs_.clear()</code> 竟然排在 <code>worker_.join()</code> 之前——线程还没退出就把队列清空了。</li>
+        <li><strong>成员析构顺序反转：</strong><code>worker_</code> 声明在 <code>mutex_</code>/<code>cv_</code>/<code>jobs_</code> <strong>最上面</strong>！若调用方不调 <code>stop()</code> 直接销毁 <code>QueueWorker</code>，<code>jobs_</code>、<code>cv_</code>、<code>mutex_</code> 会先销毁，最后才轮到 <code>worker_</code> 析构去停线程（析构期 UAF）。</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2 id="two-fixes">2. 两种合法修法，以及各自的取舍</h2>
+
+  <h3>修法 A：继续用普通 <code>condition_variable</code>（手写停止标记 + 通知）</h3>
+  <pre><code>class QueueWorker {
+public:
+    void stop() {
+        {
+            std::lock_guard&lt;std::mutex&gt; lock(mutex_);
+            stopping_ = true;       // ① 持协议锁改停止状态
+        }                           // ② 离开括号先释放锁！
+        worker_.request_stop();
+        cv_.notify_all();           // ③ 叫醒正在普通 cv 上睡觉的线程
+        if (worker_.joinable()) {
+            worker_.join();         // ④ 不持锁等待确认退出
+        }
+        // ⑤ 确认已停稳后再清理剩余任务（假设外部生产者也已停止提交）
+        std::queue&lt;Job&gt; empty;
+        std::swap(jobs_, empty);
+    }
+
+    ~QueueWorker() { stop(); }
+
+private:
+    void run(std::stop_token) {
+        while (true) {
+            std::unique_lock&lt;std::mutex&gt; lock(mutex_);
+            cv_.wait(lock, [&amp;] { return stopping_ || !jobs_.empty(); });
+            if (stopping_) return;  // 本例策略：丢弃未处理任务，立刻退出
+            auto job = std::move(jobs_.front());
+            jobs_.pop();
+            lock.unlock();
+            execute(job);
+        }
+    }
+
+    std::mutex mutex_;
+    std::condition_variable cv_;
+    bool stopping_ = false;
+    std::queue&lt;Job&gt; jobs_;
+    std::jthread worker_; // ⑥ 必须放在最末尾！
+};</code></pre>
+
+  <h3>修法 B：升级为 C++20 <code>condition_variable_any</code>（省掉手写 <code>stopping_</code>）</h3>
+  <p>如果项目支持 C++20，可以把 <code>cv_</code> 换成 <code>std::condition_variable_any</code>，用 <code>cv_.wait(lock, token, [&amp;] { return !jobs_.empty(); });</code> 并在返回后先检查 <code>if (token.stop_requested()) return;</code>。这样可以省掉仅用于叫醒睡眠的 <code>stopping_</code> 和 <code>notify_all()</code>；但<strong>不能省掉</strong>生产者投递任务时的 <code>notify_one()</code>、<code>join()</code> 之后再清理队列的顺序，以及把 <code>worker_</code> 放在成员最末尾的规则。</p>
+
+  <div class="project-note">
+    <strong>额外提醒一个系统级边界：</strong>上面第 ⑤ 步之所以安全，还隐藏了一个前提——<strong>外部生产者此时也已经停止往 <code>jobs_</code> 里塞新任务</strong>。<code>worker_.join()</code> 只能证明后台消费者不再碰 <code>jobs_</code>，管不住外面还有其他线程在调 <code>push_job()</code>。如果还有活跃生产者，必须先在第一步关闭入口。
+  </div>
+
+  <p><a href="../reference/safe-stop-checklist.html">保存或打印：安全停机检查表</a></p>
+
+  <section class="quiz" data-quiz data-correct="all-three-bugs"
+    data-correct-feedback="漂亮！全部十一课的逻辑已经真正串起来了：你能一眼看出“没设停止唤醒 + 先清后 join + 成员析构顺序写反”三个叠在一起的漏洞。"
+    data-wrong-feedback="用本课的“六步审计法”逐行看一遍：1) stop() 里谁负责叫醒等在 cv_ 上的线程？2) active_tasks_ 在谁之前被清掉？3) 如果不调 stop() 直接销毁对象，成员先拆谁？">
+    <span class="exercise-badge">练习类型：终极综合审计（全新陌生类）</span>
+    <h2 id="exercise">本课（全课程）终极练习</h2>
+    <p>下面是一段全新的后台日志刷盘器代码（假设只 <code>start()</code> 一次，且没有其他生产者再写 <code>pending_</code>）。请用“六步审计法”找出这段代码存在哪些停机风险：</p>
+    <pre><code>class DiskFlusher {
+public:
+    void start() {
+        flusher_ = std::jthread([this](std::stop_token st) {
+            while (!st.stop_requested()) {
+                std::unique_lock&lt;std::mutex&gt; lk(mtx_);
+                cv_.wait(lk, [&amp;] { return !pending_.empty(); });
+                auto batch = std::move(pending_);
+                lk.unlock();
+                write_to_disk(batch);
+            }
+        });
+    }
+
+    void stop() {
+        flusher_.request_stop();
+        {
+            std::lock_guard&lt;std::mutex&gt; lk(mtx_);
+            pending_.clear();
+        }
+        if (flusher_.joinable()) flusher_.join();
+    }
+
+private:
+    std::jthread flusher_;
+    std::mutex mtx_;
+    std::condition_variable cv_;
+    std::vector&lt;std::string&gt; pending_;
+};</code></pre>
+    <div class="quiz-options">
+      <button type="button" data-answer="all-three-bugs" aria-pressed="false">同时存在三处漏洞：① <code>cv_</code> 缺停止条件与唤醒会死等；② 在 <code>join()</code> 前清理了 <code>pending_</code>；③ <code>flusher_</code> 声明在最前面导致析构顺序反转</button>
+      <button type="button" data-answer="only-clear" aria-pressed="false">因为 <code>pending_.clear()</code> 加了锁，<code>flusher_</code> 又是 <code>jthread</code>，所以只有析构顺序算小瑕疵，其余完全安全</button>
+      <button type="button" data-answer="only-cv" aria-pressed="false">唯一的问题是忘了 <code>cv_.notify_all()</code>；只要加上通知，<code>pending_.clear()</code> 和成员顺序都无需调整</button>
+      <button type="button" data-answer="no-bug" aria-pressed="false">没有漏洞：<code>jthread</code> 自带 <code>stop_token</code> 会自动打断普通 <code>std::condition_variable::wait</code></button>
+    </div>
+    <p class="quiz-feedback" data-feedback aria-live="polite">把前面十课学的每一块边界都套进去检查一遍。</p>
+    <details class="solution-reveal">
+      <summary>点击查看完整审计报告（建议先自己诊断完再展开）</summary>
+      <ol>
+        <li><strong>停止唤醒缺失：</strong>普通 <code>std::condition_variable</code> 既不认识 <code>stop_token</code>，谓词里也没写停止标记，<code>stop()</code> 里也没有 <code>notify_all()</code>——如果 <code>pending_</code> 为空，<code>flusher_.join()</code> 会永远卡死。</li>
+        <li><strong>过早清理（生命周期边界错误）：</strong>即使给 <code>pending_.clear()</code> 加了锁，它依然发生在 <code>flusher_.join()</code> 之前——虽然单次访问没有数据竞争，但违背了“先确认线程退出，再清理/丢弃业务状态”的生命周期原则（若线程刚醒来抢在清理前或清理后如何处理将变得混乱）。</li>
+        <li><strong>成员析构顺序反转：</strong>如果调用方忘了调 <code>stop()</code> 就直接销毁 <code>DiskFlusher</code>，排在后面的 <code>pending_</code>、<code>cv_</code>、<code>mtx_</code> 会先销毁，最后才轮到 <code>flusher_</code> 析构去停线程，构成析构期 Use-After-Free。</li>
+      </ol>
+      <p class="self-check-note">恭喜走完全部 11 课！如果你想真正检验自己是否形成了可迁移的模型，可以贴一段你自己项目或开源库里的线程代码给我，我们来一起实战审计一次。</p>
+    </details>
   </section>
 
-  <h2 id="checkpoint">带走一个判断法</h2>
-  <p>线程安全停机不是一个 API 调用，而是一条可追踪的因果链：<strong>停止意图到达线程，阻塞点被唤醒，线程函数返回，owner 取得返回证据，最后才清理共享状态。</strong></p>
-
-  <p class="source">首要来源：<a href="https://eel.is/c++draft/thread.jthread.class">C++ Working Draft：<code>jthread</code> 析构和 <code>join</code></a>；<a href="https://eel.is/c++draft/thread.condition.condvar">C++ Working Draft：condition variable</a>。</p>
   <footer>
-    <a href="0010-stop-aware-wait-boundaries.html">上一课：stop-aware wait 的能力边界</a> ·
-    课程阶段性总结（即将建立）<br>
-    有不清楚的地方，向教师指出具体小节；不要带着模糊感进入下一阶段。
+    <a href="0010-stop-aware-wait-boundaries.html">← 上一课：stop-aware wait 的能力边界</a> ·
+    <a href="../reference/safe-stop-checklist.html">安全停机检查表</a> ·
+    <a href="../reference/thread-lifecycle-glossary.html">术语速查表</a>
   </footer>
 </main>
 </body>
 </html>
-

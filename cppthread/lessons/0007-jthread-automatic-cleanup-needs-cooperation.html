@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 7 课：jthread 自动收尾，但不会强制停止</title>
+  <title>第 7 课：jthread 自动收尾仍需协作</title>
   <link rel="stylesheet" href="../assets/course.css">
   <link rel="stylesheet" href="../assets/course-nav.css">
   <script src="../assets/course-nav.js" defer></script>
@@ -12,237 +12,119 @@
 <body>
 <main>
   <header>
-    <div class="eyebrow">Lesson 0007 · 约 16 分钟</div>
-    <h1><code>std::jthread</code> 自动收尾，但不会强制停止</h1>
-    <p class="lead">上一课由 owner 手写 stop、notify、join。本课只改变一件事：让线程对象自带停止请求通道，并在析构时负责 request_stop 与 join。</p>
+    <div class="eyebrow">Lesson 0007 · C++20 现代线程</div>
+    <h1><code>std::jthread</code>：自带收尾的线程，但不会替你强制停机</h1>
+    <p class="lead">第 6 课里我们为了用 <code>std::thread</code>，手写了一堆 <code>stop_requested_</code>、<code>~析构函数</code> 兜底 <code>join()</code>。C++20 引入的 <code>std::jthread</code> 就是来替你省掉这些样板代码的——但它只替你“递牌子、等出门”，绝不替你“强制停工”。</p>
   </header>
 
+  <div class="scenario">
+    <strong>旧写法的两个手滑痛点：</strong><br>
+    用 <code>std::thread</code> 时，只要稍微写复杂点，两条路就容易漏一条：<br>
+    1. 每个带线程的类都要自己额外配一个 <code>atomic&lt;bool&gt; stop_</code> 成员变量，代码重复；<br>
+    2. 函数中间提前 <code>return</code>、或者某人写类时忘了在析构里写 <code>join()</code>，直接触发 <code>std::terminate()</code> 崩掉。<br>
+    于是 C++20 造了 <code>std::jthread</code>（<em>j</em> 代表 <strong>joining</strong>）：把“带停止通道”和“析构自动收尾”直接绑在了线程对象自己身上。
+  </div>
+
   <div class="callout">
-    <strong>本课的唯一成果：</strong><br>
-    能解释为什么 <code>std::jthread</code> 减少 owner 遗漏，却仍要求工作函数主动观察停止请求。
+    <strong>本课核心结论：</strong><br>
+    1. <code>std::jthread</code> 替你做了两件事：自带一套现成的停止信号通道（<code>stop_token</code>），且<strong>析构时自动帮你调 <code>request_stop()</code> + <code>join()</code></strong>。<br>
+    2. 它<strong>没有解决</strong>的事：如果工作函数不主动看 <code>stop_token</code>，或者卡在普通 <code>condition_variable</code> 上睡大觉，<code>jthread</code> 照样卡死在析构的 <code>join()</code> 里。
   </div>
 
-  <h2 id="recall">1. 从上一课已经知道的协议开始</h2>
+  <h2 id="channel">1. <code>std::jthread</code> 与 <code>std::stop_token</code> 怎么配合？</h2>
 
-  <pre><code>设置停止状态
-→ notify 唤醒阻塞线程
-→ join 等待线程函数返回
-→ clear 共享数据</code></pre>
-
-  <p><code>std::thread</code> 只提供线程对象和 <code>join()</code>。停止标志由我们另外创建，析构前也必须记得主动停止并 join。</p>
-
-  <p>这里有两个容易遗漏的动作：</p>
-  <ul>
-    <li>忘记发出停止请求，工作循环可能一直不返回。</li>
-    <li>忘记 join，joinable 的 <code>std::thread</code> 被析构时会终止程序。</li>
-  </ul>
-
-  <p><code>std::jthread</code> 的目的，就是把这两个动作纳入线程对象自己的收尾职责。</p>
-
-  <h2 id="what">2. <code>jthread</code> 是什么</h2>
-
-  <p><code>std::jthread</code> 是 C++20 标准库中的线程类型，定义在 <code>&lt;thread&gt;</code>。名字中的 <em>j</em> 可以理解为 joining：对象销毁时，如果仍然 joinable，它会先请求停止，再 join。</p>
-
-  <div class="timeline">
-    <div><strong>普通运行</strong>线程函数执行工作。</div>
-    <div><strong>jthread 析构</strong>调用 <code>request_stop()</code>。</div>
-    <div><strong>随后</strong>调用 <code>join()</code>，等待线程函数真正返回。</div>
-    <div><strong>最后</strong>线程对象完成析构。</div>
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">直白说</span>
+      <p>以前用 <code>std::thread</code>，就像买了部不带对讲机的单机版工具，你还得自己另买一块“打烊告示牌”（<code>atomic&lt;bool&gt;</code>）传给厨师，下班时自己记得去门口等。<br>
+      <code>std::jthread</code> 相当于出厂就给你配好了“专属对讲机通道”：<br>
+      • 老板手里的 <code>jthread</code> 掌握发话权（调用 <code>request_stop()</code> 喊“打烊啦”）；<br>
+      • 只要工作函数参数里接了 <code>std::stop_token</code>，就等于厨师腰上自动别了这台对讲机的<strong>只读听筒</strong>——只能听见 <code>token.stop_requested()</code>，不能篡改信号；<br>
+      • 老板一离开房间（对象析构），门卫自动帮你按住对讲机喊一次“打烊”，然后站在门口 <code>join()</code> 等厨师走出来。</p>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业说</span>
+      <p><code>std::jthread</code> 在内部持有一个共享停止状态（<code>std::stop_source</code>）。若线程入口函数的首个形参为 <code>std::stop_token</code>，<code>jthread</code> 构造时会自动注入关联的只读令牌。在 <code>jthread</code> 析构（或执行移动赋值覆盖一个仍 <code>joinable()</code> 的对象）时，若其仍 <code>joinable()</code>，标准规定它依次执行 <code>request_stop()</code> 与 <code>join()</code>，从而消除因遗漏 <code>join()</code> 导致的 <code>std::terminate()</code>。</p>
+    </div>
   </div>
-
-  <p>因此，直接把 <code>jthread</code> 作为成员时，owner 至少不会因为遗漏 join 而直接析构一个 joinable 线程对象。</p>
-
-  <pre><code>class Worker {
-public:
-    ~Worker() = default; // worker_ 自己执行 request_stop + join
-
-private:
-    std::jthread worker_;
-};</code></pre>
-
-  <h2 id="channel">3. 停止请求如何到达工作函数</h2>
-
-  <p><code>jthread</code> 内部拥有一个停止状态。可以把它理解成一块共享的“小告示牌”：</p>
-
-  <table>
-    <thead><tr><th>角色</th><th>动作</th></tr></thead>
-    <tbody>
-      <tr><td><code>jthread</code> / <code>stop_source</code></td><td>通过 <code>request_stop()</code> 把告示牌改成“请求停止”</td></tr>
-      <tr><td><code>stop_token</code></td><td>让工作函数读取告示牌，但不能改写它</td></tr>
-      <tr><td>工作函数</td><td>观察 <code>stop_requested()</code>，然后自行返回</td></tr>
-    </tbody>
-  </table>
-
-  <p>如果线程入口函数能够接收 <code>std::stop_token</code>，<code>jthread</code> 会把自己的 token 传给它：</p>
 
   <pre><code>#include &lt;stop_token&gt;
 #include &lt;thread&gt;
 
-std::jthread worker_;
+class HeartbeatMonitor {
+public:
+    void start() {
+        // 如果之前已经有一个在跑的 jthread，移动赋值会先自动 request_stop() + join() 旧线程！
+        worker_ = std::jthread([this](std::stop_token token) {
+            run(token);
+        });
+    }
 
-void start()
+    ~HeartbeatMonitor() = default; // 不再需要手写防 terminate 的析构函数
+
+private:
+    void run(std::stop_token token) {
+        while (!token.stop_requested()) { // 工作函数必须主动读取 token！
+            send_heartbeat();
+        }
+    }
+
+    std::jthread worker_;
+};</code></pre>
+
+  <h2 id="limits">2. <code>std::jthread</code> 没替你解决的两个坑</h2>
+
+  <h3>坑一：函数压根不收、或不查 <code>stop_token</code></h3>
+  <pre><code>std::jthread bad_worker([] {
+    while (true) {
+        do_work(); // 既没接 stop_token，也没任何退出条件
+    }
+}); // 离开作用域时：析构发出 request_stop() → 线程压根不知道 → 析构死等在 join()！</code></pre>
+
+  <h3>坑二：用了 <code>jthread</code>，却又手滑调了 <code>detach()</code></h3>
+  <p>和第 2 课一模一样：一旦你调用 <code>worker_.detach()</code>，<code>worker_.joinable()</code> 就变成了 <code>false</code>。等 <code>worker_</code> 析构时，它发现自己已经没有关联线程了，<strong>既不会等待也不会管那条放飞的执行流</strong>——把 <code>jthread</code> 最核心的自动安全收尾能力亲手废掉了。</p>
+
+  <h3>坑三：普通 <code>std::condition_variable</code> 听不见 <code>request_stop()</code></h3>
+  <p>如果工作线程正在睡普通 <code>std::condition_variable::wait()</code>，光靠 <code>jthread</code> 自己调用 <code>request_stop()</code> <strong>不会叫醒它</strong>。怎么让条件等待直接听懂 <code>stop_token</code>，就是下一课的主角。</p>
+
+  <p class="source">标准依据：<a href="https://eel.is/c++draft/thread.jthread.class">C++ Working Draft [thread.jthread.class]</a> 与 <a href="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/p0660r10.pdf">WG21 P0660R10</a>。</p>
+
+  <section class="quiz" data-quiz data-correct="hang-in-dtor"
+    data-correct-feedback="判断非常清醒！jthread 析构的本质只是自动执行 request_stop() + join()；工作函数自己是个不看 token 的死循环，析构就会死卡在 join()。"
+    data-wrong-feedback="记住：jthread 不是强杀工具。worker 构造时传的 lambda 连 stop_token 参数都没写，while(true) 永远不会自己 return。">
+    <span class="exercise-badge">练习类型：边界测试（非协作线程 + jthread）</span>
+    <h2 id="exercise">本课练习</h2>
+    <p>下面这段程序运行到 <code>launch_task()</code> 结束的右大括号 <code>}</code> 时，实际会发生什么？</p>
+    <pre><code>void launch_task()
 {
-    worker_ = std::jthread([this](std::stop_token token) {
-        run(token);
+    std::jthread worker([] {
+        while (true) {
+            poll_sensor();
+        }
     });
-}
-
-void run(std::stop_token token)
-{
-    while (!token.stop_requested() &amp;&amp; rclcpp::ok())
-    {
-        do_one_piece_of_work();
-    }
-}</code></pre>
-
-  <p>这仍然是协作式停止：<code>request_stop()</code> 只修改停止状态，不会中断正在执行的代码。</p>
-
-  <h2 id="noncooperative">4. 不检查 token，会发生什么</h2>
-
-  <pre><code>std::jthread worker([] {
-    while (true)
-    {
-        do_work();
-    }
-});</code></pre>
-
-  <p>这段线程函数没有取得或检查 <code>stop_token</code>。当 <code>worker</code> 析构时：</p>
-
-  <ol>
-    <li>析构函数发出停止请求。</li>
-    <li>工作线程不知道，也不返回。</li>
-    <li>析构函数随后 join，于是一直等待。</li>
-  </ol>
-
-  <div class="project-note">
-    <strong>关键边界：</strong><br>
-    <code>jthread</code> 能自动“请求并等待”，不能自动让任意线程函数服从请求。线程函数仍必须设置停止响应点。
-  </div>
-
-  <h2 id="blocked">5. token 也不会自动唤醒普通 condition variable</h2>
-
-  <p>若工作线程正等待普通 <code>std::condition_variable</code>，仅调用 <code>request_stop()</code> 不会让这次 wait 自动返回。上一课的 notify 仍然有职责：</p>
-
-  <pre><code>void stop_and_join()
-{
-    worker_.request_stop();
-    wait_cv_.notify_all();
-
-    if (worker_.joinable())
-    {
-        worker_.join();
-    }
-}</code></pre>
-
-  <p>显式写出 <code>stop_and_join()</code> 仍然有价值，因为我们需要控制顺序：</p>
-
-  <pre><code>stop_and_join();  // request_stop → notify → join
-node_reset();     // 在线程退出后再清理共享数据</code></pre>
-
-  <p>析构自动 join 是最后保险；它不能替代 deactivate 中“先停线程，再清数据”的业务边界。</p>
-
-  <h2 id="detach">6. 为什么对 <code>jthread</code> 调用 detach 会丢掉主要优势</h2>
-
-  <p><code>detach()</code> 后，线程对象不再 joinable。随后销毁这个 <code>jthread</code> 时，它已经没有可 join 的关联线程，因此不会替 owner 等待那条执行流结束。</p>
-
-  <pre><code>worker.detach();
-// 从这里开始，owner 无法再通过 worker 等待原执行流</code></pre>
-
-  <p>执行流仍可能继续运行，但对象已经失去了等待它的通道。这和第 2 课中 <code>std::thread::detach()</code> 的问题相同。</p>
-
-  <h2 id="project">7. 映射到项目中的 <code>BallptSynth</code></h2>
-
-  <p>当前代码创建线程时没有让入口函数接收 token：</p>
-
-  <pre><code>msg_process_thread_ = std::make_shared&lt;std::jthread&gt;(
-    std::bind(&amp;BallptSynth::exec_loop_pub, this));</code></pre>
-
-  <p><code>exec_loop_pub()</code> 没有 <code>std::stop_token</code> 参数，因此它无法观察 <code>jthread</code> 内部的停止请求。</p>
-
-  <p>停用路径又执行：</p>
-
-  <pre><code>msg_process_thread_-&gt;detach();
-node_reset();</code></pre>
-
-  <table>
-    <thead><tr><th>代码事实</th><th>生命周期含义</th></tr></thead>
-    <tbody>
-      <tr><td>类型是 <code>jthread</code></td><td>本来具备自动 request_stop 与 join 的能力</td></tr>
-      <tr><td>入口不接收 token</td><td>工作循环没有使用这条停止通道</td></tr>
-      <tr><td>deactivate 中 detach</td><td>主动放弃了析构时自动 join 的保障</td></tr>
-      <tr><td>随后 <code>node_reset()</code></td><td>没有先证明原执行流已停止</td></tr>
-    </tbody>
-  </table>
-
-  <p>这是确定的代码层面生命周期风险；仅凭这些代码，不能断言它就是现场 OOM 的唯一根因。</p>
-
-  <h2 id="minimal">8. 本课的最小正确形状</h2>
-
-  <pre><code>std::jthread worker_; // 直接作为 owner 的成员
-
-void start()
-{
-    stop_and_join();
-    worker_ = std::jthread([this](std::stop_token token) {
-        run(token);
-    });
-}
-
-void stop_and_join()
-{
-    worker_.request_stop();
-    wait_cv_.notify_all();
-
-    if (worker_.joinable())
-    {
-        worker_.join();
-    }
-}
-
-void run(std::stop_token token)
-{
-    while (!token.stop_requested() &amp;&amp; rclcpp::ok())
-    {
-        do_one_piece_of_work();
-    }
-}</code></pre>
-
-  <div class="callout">
-    <strong>一句话模型：</strong><br>
-    <code>jthread</code> 自动拥有停止通道并兜底 join；工作函数负责观察 token；阻塞等待仍必须能被唤醒。
-  </div>
-
-  <section class="quiz" data-quiz data-correct="cooperate"
-    data-correct-feedback="正确。jthread 负责请求与等待，工作函数仍要观察 token 并返回。"
-    data-wrong-feedback="request_stop 不会强杀执行流；detach 还会放弃 jthread 的自动 join 保障。">
-    <h2 id="exercise">本课唯一练习</h2>
-
-    <p>哪一种说法准确描述了 <code>std::jthread</code>？</p>
-
+} // 走到这里</code></pre>
     <div class="quiz-options">
-      <button type="button" data-answer="cooperate" aria-pressed="false">析构会请求并等待，线程仍需协作退出</button>
-      <button type="button" data-answer="force" aria-pressed="false">析构会强制终止，线程无需检查请求</button>
+      <button type="button" data-answer="hang-in-dtor" aria-pressed="false">程序会永远卡死在 <code>}</code> 处——<code>jthread</code> 析构发了停止请求并调用 <code>join()</code>，但 lambda 从不退出</button>
+      <button type="button" data-answer="force-kill" aria-pressed="false"><code>jthread</code> 会在 <code>}</code> 处自动强行中断 <code>while (true)</code> 循环，函数立刻安全返回</button>
+      <button type="button" data-answer="terminate" aria-pressed="false">因为没有手写 <code>worker.join()</code>，走到 <code>}</code> 会直接触发 <code>std::terminate()</code> 崩溃</button>
+      <button type="button" data-answer="auto-detach" aria-pressed="false">因为没收 <code>stop_token</code>，<code>jthread</code> 析构会自动退化成 <code>detach()</code> 放飞线程</button>
     </div>
-    <p class="quiz-feedback" data-feedback aria-live="polite">选择一个答案，页面会立即反馈。</p>
+    <p class="quiz-feedback" data-feedback aria-live="polite">用“对讲机 + 门口等”的模型推一遍 <code>}</code> 处发生的事。</p>
+    <details class="solution-reveal">
+      <summary>点击查看推理过程（建议先作答）</summary>
+      <ul>
+        <li><code>std::jthread</code> 析构时发现自己仍然 <code>joinable()</code>，于是自动依次调用 <code>request_stop()</code> 和 <code>join()</code>——所以它不会像 <code>std::thread</code> 那样触发 <code>std::terminate()</code>，也不会自动 <code>detach()</code>。</li>
+        <li>但 lambda 压根没接收 <code>std::stop_token</code>，也没有任何跳出 <code>while (true)</code> 的条件。门外一直喊停、一直等门里走出来，门里压根听不见也永远不出来，结果主线程彻底卡死在析构函数里。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助核对思路，不等同于已验证泛化能力。</p>
+    </details>
   </section>
 
-  <h2 id="checkpoint">完成标准</h2>
-  <p>能分别回答：</p>
-  <ol>
-    <li><code>jthread</code> 析构时自动做哪两个动作？</li>
-    <li>为什么不检查 <code>stop_token</code> 的工作函数仍可能让析构一直等待？</li>
-    <li>为什么 <code>jthread::detach()</code> 会丢掉它最重要的生命周期保障？</li>
-  </ol>
-
-  <p class="source">首要规范来源：<a href="https://eel.is/c++draft/thread.jthread.class">C++ Working Draft: Class jthread</a>；设计来源：<a href="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/p0660r10.pdf">WG21 P0660R10: Stop Token and Joining Thread</a>。</p>
-
   <footer>
-    <a href="0006-complete-std-thread-stop-protocol.html">上一课</a> ·
-    <a href="../reference/thread-lifecycle-glossary.html">线程生命周期术语速查</a><br>
-    <a href="0008-stop-aware-condition-wait.html">下一课：让等待响应 <code>stop_token</code></a>。<br>
-    有不清楚的地方，向教师指出具体小节，不要带着模糊感进入下一课。
+    <a href="0006-complete-std-thread-stop-protocol.html">← 上一课：完整的 std::thread 停机协议</a> ·
+    <a href="../reference/thread-lifecycle-glossary.html">术语速查表</a> ·
+    <a href="0008-stop-aware-condition-wait.html">下一课：支持停止唤醒的 <code>wait</code> →</a>
   </footer>
 </main>
 </body>
 </html>
-

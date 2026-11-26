@@ -8,7 +8,7 @@ document.querySelectorAll("[data-quiz]").forEach((quiz) => {
       feedback.textContent = correct
         ? quiz.dataset.correctFeedback
         : quiz.dataset.wrongFeedback;
-      feedback.style.color = correct ? "#0e6b5c" : "#8b4513";
+      feedback.style.color = correct ? "var(--accent)" : "var(--warn)";
     });
   });
 });

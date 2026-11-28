@@ -21,8 +21,9 @@
 
 ## Lesson theme
 
-- All lesson subprojects use the repository-level `assets/theme.js` and `assets/theme-toggle.css` light/dark toggle.
-- Keep the toggle visually and behaviorally consistent with `NativeEnglishReader`: a fixed circular sun/moon button in the top-right corner, dark by default, with one shared persisted preference.
+- All lesson subprojects share the repository-level design foundation: `assets/lesson-base.css`, `assets/course-nav-base.css`, `assets/fonts/` (LXGW WenKai Mono GB), `assets/theme.js`, and `assets/theme-toggle.css`.
+- Each subproject's stylesheet (`assets/lesson.css`, `assets/course.css`, or `assets/style.css`) imports `../../assets/lesson-base.css` and overrides only its subproject `--accent` / `--accent-soft` theme colors (plus any course-specific components); each subproject's `assets/course-nav.css` imports `../../assets/course-nav-base.css`.
+- Keep the light/dark toggle visually and behaviorally consistent with `NativeEnglishReader`: a fixed circular sun/moon button in the top-right corner, dark by default, with one shared persisted preference.
 - New subprojects must load these shared assets through their required `assets/course-nav.js` and `assets/course-nav.css`; do not create a project-specific theme toggle or font-size control.
 
 ## Project navigation

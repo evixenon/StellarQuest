@@ -38,7 +38,7 @@
     ]
   };
   const fileName = decodeURIComponent(window.location.pathname).split(/[\\/]/).pop();
-  const host = document.querySelector(".wrap, article") || document.body;
+  const host = document.querySelector(".wrap, article, main") || document.body;
   if (!host || host.querySelector(".course-nav")) return;
   const currentIndex = course.lessons.findIndex((lesson) => lesson.file === fileName);
   const makeNavigation = () => {

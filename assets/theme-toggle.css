@@ -9,17 +9,17 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--border, var(--rule, #2d2d38));
+  border: 1px solid var(--border, #2d2d38);
   border-radius: 50%;
-  background: var(--toggle-bg, var(--card, var(--surface, #1a1a22)));
-  color: var(--toggle-icon, var(--toggle-ink, var(--ink, var(--text, #e8e6e3))));
+  background: var(--surface, #1a1a22);
+  color: var(--text, #e8e6e3);
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   transition: background 0.15s, border-color 0.15s, transform 0.15s;
 }
 
 .theme-toggle:hover {
-  background: var(--surface-hover, var(--soft, var(--accent-soft, #2a2a36)));
+  background: var(--surface-hover, #2a2a36);
   transform: scale(1.05);
 }
 
@@ -42,6 +42,13 @@
 .theme-toggle .icon-moon { display: none; }
 html[data-theme="light"] .theme-toggle .icon-sun { display: none; }
 html[data-theme="light"] .theme-toggle .icon-moon { display: block; }
+
+@media (max-width: 640px) {
+  .theme-toggle {
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+}
 
 @media print {
   .theme-toggle { display: none !important; }

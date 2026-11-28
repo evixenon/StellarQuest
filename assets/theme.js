@@ -15,7 +15,6 @@
       var navScript = document.createElement("script");
       navScript.id = "stellarquest-project-nav-script";
       navScript.src = new URL("project-nav.js", shared).href;
-      navScript.defer = true;
       document.head.appendChild(navScript);
     }
   }

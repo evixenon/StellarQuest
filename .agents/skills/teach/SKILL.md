@@ -68,6 +68,8 @@ Seek useful additions through historical cases and failures, cross-domain connec
 
 “Non-trivial” is relative to the learner. Expert-obvious steps may be missing foundations; do not omit them for concision. Avoid explaining one new concept entirely through other unexplained concepts. Use analogies only when the source is familiar and identify consequential limits.
 
+When introducing a new concept or technical distinction, pair two layers of explanation: a **plain-language layer** that conveys the core idea in direct, everyday words (using concrete, familiar imagery and stating where any analogy stops holding), and a **precise technical layer** that states the concept rigorously with standard domain terminology, semantics and boundaries. Use this pairing for substantive new concepts rather than turning trivial remarks into mechanical boilerplate.
+
 Use enough concrete and contrasting cases to connect explanations to situations, distinguishing essential from incidental features. Later-course ideas must not silently carry the explanation. When the learner is confused, identify the missing relation or prerequisite and supplement it rather than repeating the same abstraction at greater length.
 
 ## Purposeful practice and strict assessment

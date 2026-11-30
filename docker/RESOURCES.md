@@ -2,26 +2,19 @@
 
 ## Knowledge
 
-- [Docker CLI reference — container ls](https://docs.docker.com/reference/cli/docker/container/ls/)
-  官方容器列表命令说明。Use for: 区分运行中与全部容器、过滤与格式化输出。
-- [Docker CLI reference — container inspect](https://docs.docker.com/reference/cli/docker/container/inspect/)
-  官方完整配置与状态查看说明。Use for: 查端口、挂载、环境和运行状态的精确信息。
-- [Docker CLI reference — container logs](https://docs.docker.com/reference/cli/docker/container/logs/)
-  官方日志查看说明。Use for: 快速判断容器在输出什么、最近是否异常。
-- [Docker CLI reference — container exec](https://docs.docker.com/reference/cli/docker/container/exec/)
-  官方在运行中容器内执行命令的说明。Use for: 进入 shell 或运行一次性排查命令。
-- [Docker Get Started](https://docs.docker.com/get-started/)
-  Docker 官方入门路径。Use for: 后续补足镜像、网络、卷和 Compose 的系统知识。
+- [Docker Overview | Docker Docs](https://docs.docker.com/get-started/docker-overview/)
+  官方全景介绍：解释 Docker 架构（Client / Daemon / Registry）、镜像与容器的关系以及主要生产用途。
 - [What is a container? | Docker Docs](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/)
-  Docker 对容器、镜像、隔离与可移植性的官方基础说明。Use for: 解释容器为什么存在，以及容器与镜像、虚拟机的边界。
-
-## Wisdom (Communities)
-
-- [Docker Community Forums](https://forums.docker.com/)
-  官方社区论坛。Use for: Docker Desktop、平台差异和具体报错的讨论。
-- [Stack Overflow — docker tag](https://stackoverflow.com/questions/tagged/docker)
-  可检索的命令与运行时问题库。Use for: 先查精确报错，再带上最小复现提问。
+  官方核心概念说明：容器是什么、与镜像和虚拟机的关键区别、隔离与可移植性。
+- [Docker CLI Reference](https://docs.docker.com/reference/cli/docker/)
+  Docker 官方命令行参考手册。Use for: 查询任意子命令与参数的精确语义。
+- [Persist container data (Volumes) | Docker Docs](https://docs.docker.com/get-started/docker-concepts/running-containers/persisting-container-data/)
+  官方持久化存储说明：理解为什么容器可写层数据易失，以及何时使用 Volume / Bind Mount。
+- [Dockerfile Best Practices | Docker Docs](https://docs.docker.com/build/building/best-practices/)
+  生产级镜像构建最佳实践（层缓存、多阶段构建、最小镜像）。
+- [Docker Compose Documentation](https://docs.docker.com/compose/)
+  多容器本地与生产化编排的官方主参考。
 
 ## Gaps
 
-- 还不知道用户现有容器由 Docker Compose、单条 `docker run` 还是其他工具创建；首次真实练习后再选择下一课。
+- 尚未收集学习者在生产中具体接触的 Docker 形态（单机 `docker run`、Compose 还是 CI/CD 构建镜像），将在第 1 课反馈后补充针对性案例。

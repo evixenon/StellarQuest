@@ -43,13 +43,13 @@ cv.wait(lock, token, pred); // C++20 三参重载：返回 bool，pred() 为 tru
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p>以前你在宿舍睡觉等快递（普通 <code>cv</code>），必须屋里另放一块“要搬家了”的黑板（手动 <code>stopping</code> 变量），有人搬家得专门跑来改黑板再按门铃。<br>
       现在换成智能门铃（<code>condition_variable_any</code> 的三参 <code>wait</code>）：你躺下睡觉前把腰上的对讲机听筒（<code>stop_token</code>）直接插在智能门铃底座上——只要老板对着对讲机喊一声 <code>request_stop()</code>，智能门铃会<strong>自动替你响起把你叫醒</strong>，哪怕睡觉前那一微秒刚喊停，它也不会让你睡下去。</p>
       <div class="analogy-limit"><strong>比喻边界：</strong>智能门铃只管两件事：“你有没有按停止对讲机”和“快递员按了门铃吗”。它<strong>不会替快递员按门铃</strong>——真的来活了（业务条件变真），生产者照样要自己调 <code>cv.notify_one()</code>！</div>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>std::condition_variable_any::wait(Lock&amp; lock, std::stop_token stoken, Predicate pred)</code> 在等待期间内部注册一个临时的 <code>std::stop_callback</code>。若等待前已请求停止，它求值一次 <code>pred()</code> 后直接返回；若进入阻塞后收到 <code>request_stop()</code>，回调会安全地唤醒等待者并重新获取 <code>lock</code>、再次求值 <code>pred()</code> 后返回 <code>bool</code>。从而免除了仅为唤醒停止而手写的额外停止标志与通知胶水。</p>
     </div>
   </div>

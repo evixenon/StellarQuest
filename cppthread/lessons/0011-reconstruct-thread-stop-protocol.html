@@ -61,7 +61,7 @@ private:
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说（六句大白话灵魂拷问）</span>
+      <span class="layer-tag">小白版（六句大白话灵魂拷问）</span>
       <ol>
         <li><strong>谁在碰同一块菜板？</strong>（共享状态）</li>
         <li><strong>没菜切时厨师蹲哪儿歇着？</strong>（阻塞点）</li>
@@ -72,7 +72,7 @@ private:
       </ol>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说（对应到上面的代码缺陷）</span>
+      <span class="layer-tag">专业版（对应到上面的代码缺陷）</span>
       <ol>
         <li><strong>共享数据路径不一致：</strong><code>run()</code> 持 <code>mutex_</code> 读 <code>jobs_</code>，而 <code>stop()</code> 竟无锁直接调 <code>jobs_.clear()</code> —— 构成数据竞争（UB）。</li>
         <li><strong>等待条件缺失停止分支：</strong><code>cv_.wait</code> 谓词只有 <code>!jobs_.empty()</code>，空队列时无法因停机跳出。</li>

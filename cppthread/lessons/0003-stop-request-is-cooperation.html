@@ -49,11 +49,11 @@ worker.join();    // 第 2 步：等它看到信号、把当前这一小步收�
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p><strong>协作式停止</strong>就像餐厅打烊：老板不能冲进厨房直接拉电闸（厨师手里还端着热油锅呢）。老板只能在厨房门口把牌子翻成<strong>“准备打烊”</strong>（<code>stop = true</code>），厨师每炒完手头这一盘菜，就抬头看一眼牌子；看见翻牌了，把灶台关掉、自己走出厨房（<code>return</code>）；老板在门口看到人走出来了（<code>join()</code> 返回），这才安心锁门。</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><strong>协作式取消（cooperative cancellation）</strong>由请求方修改共享取消状态，由工作线程在可控的安全点（cancellation / polling points）主动轮询该状态并沿着正常控制流清理局部资源、返回入口函数，最终由宿主通过 <code>join()</code> 完成同步确认。</p>
     </div>
   </div>

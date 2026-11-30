@@ -47,13 +47,13 @@ cv.wait(lock, [&amp;] {
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p>如果一个人拿着屋门钥匙锁上门在里面睡大觉，外面送快递的根本进不来放件，那里面的人永远等不到快递！<br>
       所以 <code>cv.wait()</code> 干了一件特别聪明的事：它先看一眼纸条（谓词）发现没货，就<strong>一边把门锁打开把钥匙放回门口，一边原地躺下睡觉</strong>（这两个动作无缝衔接，不会让你刚开门还没躺下就漏掉门铃）；等别人按门铃叫醒它后，它<strong>第一时间重新抢回钥匙锁上门</strong>，再看一眼纸条确认真有货了，才继续往下走。</p>
       <div class="analogy-limit"><strong>比喻边界：</strong>门铃响了不代表桌上一定还有快递——可能另一位室友动作更快抢先拿走了，也可能系统偶尔“误响门铃”（虚假唤醒）。所以醒来后必须<strong>再看一眼纸条</strong>！</div>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>cv.wait(lock, pred)</code> 等价于 <code>while (!pred()) { cv.wait(lock); }</code>。当谓词返回 <code>false</code> 时，<code>wait()</code> <strong>原子地</strong>执行“释放 <code>lock</code> 并将当前线程置于阻塞队列等待”（避免解锁与休眠之间发生唤醒丢失）；收到通知或发生<strong>虚假唤醒（spurious wakeup）</strong>后，线程会先重新获取 <code>lock</code>，再在持锁状态下重新求值 <code>pred()</code>，直到返回 <code>true</code> 才从 <code>wait()</code> 返回。</p>
     </div>
   </div>

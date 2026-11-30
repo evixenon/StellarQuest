@@ -102,14 +102,14 @@ private:
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p>如果一个人先叫了 <code>stop()</code>，对象离开作用域时析构函数又叫了一次 <code>stop_and_join()</code>，会不会出错？<br>
       <strong>不会！</strong>就像关灯开关按成“关”之后，出门前再顺手按一次“确保已关”：<br>
       • 第一次调用：挂牌子 → 按铃 → <code>join()</code> 等人出来（此时 <code>joinable()</code> 变成 <code>false</code>）；<br>
       • 第二次调用：牌子本来就是关 → 按铃没人等 → <code>if (worker_.joinable())</code> 为假直接跳过，不会傻傻重复 <code>join()</code> 崩掉。</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p>这叫操作设计的<strong>幂等性（idempotence）</strong>：对同一对象连续执行一次或多次 <code>stop_and_join()</code>，外部可观测终态完全一致且无副作用。同时需要注意 <code>start()</code> 的顺序不可调换：若先覆盖 <code>worker_ = std::thread(...)</code> 再去停旧线程，不仅当旧线程仍 <code>joinable</code> 时移动赋值会直接调用 <code>std::terminate()</code>，新旧线程还会同时读写 <code>stop_requested_</code> 与 <code>samples_</code>。</p>
     </div>
   </div>

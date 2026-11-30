@@ -45,11 +45,11 @@
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p><strong>执行流</strong>就是“当前正在照着代码清单往下走的那个干活的人”。普通程序从头到尾只有这一个人，我们平时叫他<strong>主线程</strong>。</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><strong>执行流（thread of execution）</strong>是程序指令按顺序推进的独立控制路径；进程启动时由运行时创建并进入 <code>main()</code> 的那条初始执行流，称为<strong>主线程（main thread）</strong>。</p>
     </div>
   </div>
@@ -83,12 +83,12 @@ int main()
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p><strong>线程对象</strong>好比你手里攥着的一张“派工单”，而<strong>执行流</strong>才是真正在厨房里炒菜的“厨师”。派工单在主线程手里，厨师在后台独立干活——<strong>派工单不是厨师本人</strong>，把派工单撕掉，不会让厨师瞬间停手。</p>
       <div class="analogy-limit"><strong>比喻边界：</strong>在现实里撕掉派工单顶多没人记账；在 C++ 里，如果手里还攥着一张“没结账的派工单”（<code>joinable() == true</code>）就直接销毁它，C++ 标准规定会直接拉响警报终止整个程序。</div>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>std::thread</code> 对象是管理线程生命周期的 C++ 句柄（handle），而非执行流本身。构造带可调用对象的 <code>std::thread</code> 后，对象与操作系统调度的新执行线程建立关联；两者并发推进，没有固定的相对执行顺序保证。</p>
     </div>
   </div>
@@ -98,12 +98,12 @@ int main()
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p><code>joinable()</code> 问的是：<strong>“这张派工单，有没有办完结账手续？”</strong><br>
       哪怕厨师已经把菜炒完坐着歇着了，只要你还没去跟他确认交接（没调 <code>join()</code>，也没调 <code>detach()</code>），这张派工单就依然处于“未结账（<code>true</code>）”状态。</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>std::thread::joinable()</code> 用于判断该 <code>std::thread</code> 对象当前是否<strong>关联着一条尚未被收尾（既未 <code>join()</code> 也未 <code>detach()</code>）的执行线程</strong>。注意：线程入口函数执行完毕并退出，并不会改变宿主 <code>std::thread</code> 对象的 <code>joinable()</code> 返回值。</p>
     </div>
   </div>
@@ -122,13 +122,13 @@ int main()
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p><code>worker.join()</code> 就是主线程走到这一行时停下来，跟后台厨师说：<strong>“我就在这儿站着等你把活干完、走出厨房，咱俩核对完我再往下走。”</strong><br>
       如果厨师早就炒完出来了，主线程核对一下直接走，一秒都不用等；如果还在炒，主线程就原地死等，直到他自己走出来为止。</p>
       <div class="analogy-limit"><strong>比喻边界：</strong><code>join()</code> 只是“站在门口等”，它<strong>不会</strong>冲进厨房喊“停火别炒了”。怎么让厨师停下来，是第 3 课要解决的事。</div>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>join()</code> 会阻塞当前调用线程，直到与该 <code>std::thread</code> 关联的执行线程运行结束。<code>join()</code> 返回后建立两项确定保证：第一，目标线程的返回与 <code>join()</code> 的返回之间构成 <strong>synchronizes-with（同步）</strong> 关系，后续代码可安全观察线程退出前的全部写入并清理共享数据；第二，该 <code>std::thread</code> 对象的 <code>joinable()</code> 变为 <code>false</code>。</p>
     </div>
   </div>

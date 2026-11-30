@@ -34,14 +34,14 @@
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p>同样是“处理掉手里那张未结账的派工单”：<br>
       • <code>join()</code> 是<strong>站在原地等厨师炒完菜走出来，当面核对收工</strong>，然后把派工单归档。<br>
       • <code>detach()</code> 是<strong>把派工单直接扔进碎纸机，扭头走出大门</strong>。碎纸机把单子销毁了，不代表厨房里的厨师停止炒菜了——他还在里面接着用锅碗瓢盆呢！</p>
       <div class="analogy-limit"><strong>比喻边界：</strong>这里假设了程序进程本身还没退出。如果 <code>main()</code> 都直接返回结束了，整个进程被操作系统回收，被 <code>detach</code> 的线程也会被强行连锅端掉（可能写出一半的脏文件）。</div>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>join()</code> 与 <code>detach()</code> 都会解除 <code>std::thread</code> 对象与底层执行线程的关联（使 <code>joinable()</code> 变为 <code>false</code>），且对同一个线程对象二者只能择一调用一次。区别在于：<code>join()</code> 阻塞等待目标线程退出并建立同步边界；<code>detach()</code> 不等待线程退出，将其转为后台独立运行状态（daemon-like），原对象从此丧失等待或控制该执行流的途径。</p>
     </div>
   </div>
@@ -95,11 +95,11 @@ private:
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p><code>detach()</code> <strong>根本不是“停止按钮”</strong>，它只是一个“捂住耳朵不看按钮”。后台厨师还在案板上切菜，你把派工单一撕，转头就把案板和菜全收走了（<code>buffer_.clear()</code> 或整个对象析构），厨师一刀切下去砍在空气上，程序当场崩溃。</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>detach()</code> 不向执行流传递任何停止意图，也不提供任何线程退出的同步点（synchronization point）。若工作线程捕获了 <code>this</code>、局部引用或指针，而宿主随后清理成员或离开作用域，后台线程将发生<strong>悬空指针解引用（Use-After-Free）</strong>及数据竞争，属于 C++ 未定义行为（UB）。</p>
     </div>
   </div>

@@ -39,12 +39,12 @@
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p>第 8 课讲的智能门铃底座（<code>condition_variable_any</code> 的三参 <code>wait</code>），是因为门铃厂专门给你的对讲机留了插孔，所以对讲机一响它就跟着响。<br>
       但像 <code>sleep_for(10s)</code>（戴着耳塞睡午觉）、普通 <code>condition_variable</code>（老式门铃没插孔）、或者 <code>socket.read()</code>（死盯着电话线等对面开口），它们压根没接你的对讲机——你在外面把对讲机按烂了，里面睡午觉的照样睡满 10 秒才睁眼！</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p>C++20 的取消唤醒机制基于<strong>显式订阅回调（<code>stop_callback</code>）</strong>，并非信号中断（signal/APC）。只有内部接收 <code>std::stop_token</code> 并向其注册唤醒回调的阻塞原语（如 <code>condition_variable_any</code> 的可中断等待重载），才能在 <code>request_stop()</code> 调用时解除阻塞；其余标准库休眠及第三方/系统底层阻塞 I/O 均不受 <code>stop_token</code> 直接影响。</p>
     </div>
   </div>
@@ -78,12 +78,12 @@ void sync_loop(std::stop_token token) {
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p><strong>停止响应时间</strong>就是：老板按住对讲机喊“停！”开始算，到厨师真正把锅放下、走出厨房门（<code>join()</code> 返回）为止，一共花了多长时间。<br>
       换成智能门铃后，只能说“厨师闲着等活时，不会再傻睡满 10 秒了”；但如果喊停的那一秒，厨师<strong>正在炒一盘需要 3 秒才能出锅的菜（<code>sync_once()</code>）</strong>，或者门锁正被别人占着，那他依然要等手头这盘菜炒完、再抢到锁，才能出门。所以绝对不能吹牛说“用了 stop-aware wait 就能保证 1 毫秒内必停”。</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p>可中断条件等待仅消除“在该条件等待点上无限期或长超时阻塞”的延迟，而非提供硬实时（hard real-time）退出保证。整体停机延迟仍受制于：① 当前不可中断工作单元的执行耗时；② 醒来后重新获取互斥锁的竞争等待；③ 操作系统线程调度延时。</p>
     </div>
   </div>

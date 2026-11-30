@@ -42,11 +42,11 @@
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p><strong>数据竞争（Data Race）</strong>就像两个人同时在一块小黑板上算账：一个人刚擦掉旧数准备写新数，另一个人同时读走半个残影或者直接覆盖上去。结果谁也说不准黑板上最后剩什么鬼画符。</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p>当两个或多个线程在没有同步约束的情况下并发访问同一非原子内存位置，且至少一方执行写操作时，即构成<strong>数据竞争（Data Race）</strong>。根据 C++ 标准 [intro.races]，任何包含数据竞争的程序均触发<strong>未定义行为（Undefined Behavior, UB）</strong>——编译器可做出任何假设，后果远不止“少加一次”。</p>
     </div>
   </div>
@@ -56,12 +56,12 @@
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p><code>mutex</code> 就是小黑板外面那间小屋的<strong>门锁</strong>，里面只放得下一个人。A 进屋前把门反锁（<code>lock</code>），算完账再开门出来（<code>unlock</code>）。B 来的时候发现门锁着，就老老实实在门口排队。<br>
       ⚠️ <strong>关键漏洞：</strong>这把锁<strong>只管门，不管窗户</strong>！如果写数据的人老实走门锁了，读数据的人却直接从窗户探头看（不加锁直接读），锁照样挡不住撞车！</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>std::mutex</code> 提供互斥（mutual exclusion）原语，确保同一时刻至多只有一个线程能成功持有该锁并进入受其保护的<strong>临界区（critical section）</strong>。<code>mutex</code> 与它保护的数据之间<strong>不存在语法级别的自动绑定</strong>；线程安全的前提是：所有并发访问该共享状态的读写路径，都必须约定持有同一把 <code>mutex</code>。</p>
     </div>
   </div>

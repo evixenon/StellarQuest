@@ -35,7 +35,7 @@
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p>以前用 <code>std::thread</code>，就像买了部不带对讲机的单机版工具，你还得自己另买一块“打烊告示牌”（<code>atomic&lt;bool&gt;</code>）传给厨师，下班时自己记得去门口等。<br>
       <code>std::jthread</code> 相当于出厂就给你配好了“专属对讲机通道”：<br>
       • 老板手里的 <code>jthread</code> 掌握发话权（调用 <code>request_stop()</code> 喊“打烊啦”）；<br>
@@ -43,7 +43,7 @@
       • 老板一离开房间（对象析构），门卫自动帮你按住对讲机喊一次“打烊”，然后站在门口 <code>join()</code> 等厨师走出来。</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>std::jthread</code> 在内部持有一个共享停止状态（<code>std::stop_source</code>）。若线程入口函数的首个形参为 <code>std::stop_token</code>，<code>jthread</code> 构造时会自动注入关联的只读令牌。在 <code>jthread</code> 析构（或执行移动赋值覆盖一个仍 <code>joinable()</code> 的对象）时，若其仍 <code>joinable()</code>，标准规定它依次执行 <code>request_stop()</code> 与 <code>join()</code>，从而消除因遗漏 <code>join()</code> 导致的 <code>std::terminate()</code>。</p>
     </div>
   </div>

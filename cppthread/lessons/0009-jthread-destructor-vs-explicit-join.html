@@ -41,14 +41,14 @@ public:
 
   <div class="dual-layer">
     <div class="layer-plain">
-      <span class="layer-tag">直白说</span>
+      <span class="layer-tag">小白版</span>
       <p>把关店拆成三个独立动作：<br>
       1. <strong><code>request_stop()</code></strong>：喊一声“打烊了”；<br>
       2. <strong><code>join()</code></strong>：站在门口等厨师自己走出来（⚠️ 光站着等不会自动喊打烊！）；<br>
       3. <strong><code>~jthread()</code> 析构</strong>：店都要拆墙了，<code>jthread</code> 在自己被拆之前，替你补喊一次“打烊”并等到人出来——但如果前面已经有人先把锅碗瓢盆砸了（成员顺序写反或提前 <code>clear()</code>），厨师在里面照样受伤。</p>
     </div>
     <div class="layer-pro">
-      <span class="layer-tag">专业说</span>
+      <span class="layer-tag">专业版</span>
       <p><code>std::jthread::~jthread()</code> 在 <code>joinable()</code> 为真时依次执行 <code>request_stop()</code> 与 <code>join()</code>。单独显式调用 <code>worker_.join()</code> <strong>不会</strong>隐式触发 <code>request_stop()</code>。依据 C++ 类成员析构逆序规则（与声明顺序相反），若工作线程通过 <code>this</code> 访问其他成员，<code>jthread</code> 必须晚于那些成员构造、早于那些成员析构——即在类定义中置于最后。</p>
     </div>
   </div>

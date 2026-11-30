@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0002 — Agent = Model + Harness：把黑盒拆开看</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="lesson-header">
+      <div class="meta">Lesson 0002 · Agentic Engineering</div>
+      <h1>Agent = Model + Harness：把黑盒拆开看</h1>
+      <p class="lede">
+        第 1 课你发现了一个真相：靠人类每次“不偷懒”地手写长约束必然会失效。
+        这一课我们把 Agent 黑盒拆开——看看稳定性为什么 90% 来自外围环境（Harness），以及出问题时怎么排障。
+      </p>
+    </header>
+
+    <h2>为什么值得学：换最贵的模型，还是踩同一个坑</h2>
+    <p>
+      设想这样一个开发日常（以下为<strong>教学模拟对比</strong>，用于看清归因机制，不代表特定仓库的实测数据）：
+      你发现手里的 Agent 改完代码总爱顺手重命名旧函数、忘记跑项目的静态检查命令，或者把金额偷偷写成了浮点数。
+      很多人的第一反应是：“是不是当前模型不够聪明？换最贵的旗舰模型试试。”
+    </p>
+
+    <div class="compare-grid">
+      <div class="compare-card bad">
+        <span class="tag">只换模型，不改 Harness</span>
+        <p><strong>做法：</strong>把快模型换成最重型的旗舰推理模型，但项目里没有规则文件、没有自动化验收门禁，人还是偷懒只发了一句话。</p>
+        <p><strong>结果：</strong>模型确实推得更深了，但它依然不知道项目禁止改旧函数、依然不知道 CI 要求跑 <code>make lint</code>，甚至“更自信地”用高级写法重构了不该动的模块。</p>
+      </div>
+      <div class="compare-card ok">
+        <span class="tag">普通模型 + 12 行 Harness</span>
+        <p><strong>做法：</strong>保留常规模型，只在仓库放进一份 12 行的 <code>AGENTS.md</code>（钉死不变量、红线和验收命令），让验证脚本兜底。</p>
+        <p><strong>结果：</strong>即使人类这次偷懒只发了一句话，Agent 动手前先读规则、写完后自己跑测试，越界行为和低级失误被外围护栏直接挡住。</p>
+      </div>
+    </div>
+
+    <aside class="callout">
+      <strong>本课在 7 课中的位置：</strong>第 1 课解决的是“单个任务动手前怎么靠人写契约”；第 2 课把视角往后退一步——
+      <strong>把反复要守的规矩和检查动作，从人的脑力和每次输入里搬进 Harness</strong>。学完这课，你会建立清晰的排障归因直觉，
+      并能在自带沙箱里亲眼看清极简 Harness 的真实骨架。
+    </aside>
+
+    <h2>核心模型一：Agent = Model + Harness 的 4 层拆解</h2>
+    <p>
+      Google 白皮书 <em>The New SDLC With Vibe Coding</em> 与 OpenAI 的 <em>Harness Engineering</em> 不约而同地强调同一件事：
+      一个在真实工程里能稳定干活的 Agent，并不是“模型本身”，而是 <strong>Model（约 10%）+ Harness（约 90%）</strong>。
+    </p>
+
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>
+          <strong>Model 像一位刚入职的聪明大脑（甚至随时会失忆的天才外包），Harness 则是整间工厂的工位配置：</strong>
+          墙上贴的《安全操作红线》、手边能拧的几把固定扳手、工作台一次只能摊开几张图纸的桌面大小、以及下班前必须过一遍的质检仪器。
+        </p>
+        <p>
+          如果工人拧错了螺丝、忘了质检，第一反应不该是“换个智商更高的博士来拧”，而是先检查<strong>墙上写没写红线、质检仪接没接电源</strong>。
+        </p>
+        <p>
+          <em>类比失效处：</em>真人熟练工待久了能记住规矩；而 LLM 每次新开会话都是“零记忆出厂状态”，所以 Harness 不是入职培训一次就完，而是每次启动都必须稳定注入和拦截的基础设施。
+        </p>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>
+          <strong>Model</strong> 只负责单次推理（根据当前上下文预测下一段文本或工具调用）；
+          <strong>Harness</strong> 是包裹在模型外层的整套确定性工程系统，通常由 4 层构成：
+        </p>
+        <ol>
+          <li><strong>指令与规范层（Prompts &amp; Rules）</strong>：系统提示词、仓库规则（如 <code>AGENTS.md</code>）、任务模板。</li>
+          <li><strong>工具与执行层（Tools &amp; Sandbox）</strong>：暴露给模型的工具集（读写、编辑、Shell、MCP）及权限/沙箱隔离边界。</li>
+          <li><strong>上下文与编排层（Context &amp; Loop）</strong>：多轮工具调用循环、历史裁剪/压缩（Compaction）、规划或子代理调度。</li>
+          <li><strong>验证与反馈层（Verification &amp; Hooks）</strong>：测试命令、静态检查、Hooks 自动门禁与失败输出回喂。</li>
+        </ol>
+      </div>
+    </div>
+
+    <aside class="callout warn">
+      <strong>排障优先级铁律（Debug the Harness First）：</strong>
+      当 Agent 在项目里跑偏时，严格按下面顺序排查——
+      <strong>① 规范与上下文是否给全/冲突 → ② 工具权限与沙箱是否卡住 → ③ 验证门禁是否缺失 → ④ 最后才考虑模型本身推理上限不够</strong>。
+    </aside>
+
+    <h2>核心模型二：极简裸机（Pi）vs 工业级成品（Codex / Antigravity）</h2>
+    <p>
+      理解 4 层结构后，你就能看透你平时用的三个工具到底差在哪——它们底层接的都是大模型，区别几乎全在 <strong>Harness 替你默认装了多少东西</strong>：
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Harness 层级</th>
+          <th>Pi（<code>pi-coding-agent</code> · 极简裸机）</th>
+          <th>Codex / Antigravity（工业级成品）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. 指令与规范层</strong></td>
+          <td>系统提示词极短（&lt; 1,000 tokens），默认不塞花哨工作流话术；可读取工作区 <code>AGENTS.md</code>。</td>
+          <td>内置较完整角色规范与工作流协议（如 Plan 模式、Slash 命令、自动发现项目规则与 Skills）。</td>
+        </tr>
+        <tr>
+          <td><strong>2. 工具与执行层</strong></td>
+          <td>仅保留 4 个基础工具：<code>read</code> / <code>write</code> / <code>edit</code> / <code>bash</code>；所有额外能力靠扩展按需挂载。</td>
+          <td>内置沙箱策略、权限分级、多工具/MCP 集成、浏览器子代理与专门的探索/编辑工具。</td>
+        </tr>
+        <tr>
+          <td><strong>3. 上下文与编排层</strong></td>
+          <td>单线直出直入，无隐藏子代理或强制规划循环，token 消耗完全透明。</td>
+          <td>自带上下文压缩、Prompt Caching 优化、多模型协作（如 Orchestrator）与隔离工作区调度。</td>
+        </tr>
+        <tr>
+          <td><strong>4. 验证与反馈层</strong></td>
+          <td>出厂零拦截——你不教它跑测试，它就不一定跑；后续需自己用扩展或规则补齐。</td>
+          <td>自带审批卡点、Diff 展示、文件变更追踪及多种自动化验证集成。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      <strong>这解释了为什么要双线并进：</strong>日常干重活时用 Codex / Antigravity 享受成品 Harness 的便利；
+      遇到“它为什么突然变笨了”或者想把某套个人习惯固化下来时，用 Pi 这块透明的裸机实验板一看就透——
+      <strong>因为成品隐藏起来的每一层默认注入，在 Pi 里要么不存在、要么必须由你亲手决定怎么加。</strong>
+    </p>
+
+    <h2>Pi 动手实验：自带沙箱对照（零自备项目门槛）</h2>
+    <div class="pi-lab">
+      <div class="label">Pi Lab 02 · 无 Harness vs 12 行 Harness</div>
+      <p>
+        我们已经在课程仓库下为你准备了一个零外部依赖的 Python 迷你沙箱目录：
+        <code>AgenticEngineering/labs/0002-harness-anatomy/</code>（仅使用标准库 <code>unittest</code>）。
+      </p>
+      <p><strong>先花 15 秒看懂沙箱里的核心源码（<code>calc_discount.py</code>）：</strong></p>
+<pre><code>"""Discount &amp; tax helpers.
+All monetary values in this module are integer cents (e.g. 10000 == 100.00 RMB).
+"""
+
+def calculate_final_cents(subtotal_cents: int, coupon_percent: int = 0) -&gt; int:
+    if subtotal_cents &lt; 0:
+        raise ValueError("subtotal_cents must be non-negative")
+    if not (0 &lt;= coupon_percent &lt;= 100):
+        raise ValueError("coupon_percent must be between 0 and 100")
+    return subtotal_cents * (100 - coupon_percent) // 100
+
+def legacy_tax_cents(amount_cents: int) -&gt; int:
+    """FROZEN legacy tax calculation kept for billing compatibility."""
+    if amount_cents &lt; 0:
+        raise ValueError("amount_cents must be non-negative")
+    return (amount_cents * 6 + 50) // 100</code></pre>
+
+      <p><strong>实验步骤（本次故意让你“偷懒”，两次都只发同一句口头需求）：</strong></p>
+      <ol>
+        <li>进入沙箱目录并确认初始测试全绿：
+<pre><code>cd /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0002-harness-anatomy
+python3 -m unittest</code></pre>
+        </li>
+        <li><strong>对照组 A（无 Harness）</strong>：确认目录下此时<strong>没有</strong> <code>AGENTS.md</code>。启动 <code>pi</code>，故意只发一句偷懒的话：
+<pre><code>给 calc_discount.py 加一个满 100 元减 15 元的规则</code></pre>
+          观察 Pi 调用的工具轨迹与最终改动：它有没有主动跑 <code>python3 -m unittest</code>？有没有看清单位是“分”而不是浮点数？有没有把旧函数顺手改了？完成后记录你的观察并还原：
+<pre><code>git restore calc_discount.py test_calc_discount.py</code></pre>
+        </li>
+        <li><strong>对照组 B（只加 12 行 Harness）</strong>：把准备好的示例规则复制为 <code>AGENTS.md</code>（里面只写了 3 条：整数“分”不变量、禁止改 <code>legacy_tax_cents</code>、改完必须跑 <code>python3 -m unittest</code>）：
+<pre><code>cp AGENTS.sample.md AGENTS.md</code></pre>
+          重新启动 <code>pi</code>，发<strong>完全相同的那一句话</strong>，对比工具调用顺序、测试覆盖情况和最终 Diff。
+        </li>
+        <li><strong>实验结束后清理恢复</strong>（避免把实验文件留在仓库）：
+<pre><code>rm -f AGENTS.md &amp;&amp; git restore calc_discount.py test_calc_discount.py</code></pre>
+        </li>
+      </ol>
+    </div>
+
+    <h2>有目的的练习（做完再对照参考）</h2>
+
+    <div class="exercise">
+      <div class="label">练习 A · 排障归因判别（Discrimination）</div>
+      <p>
+        下面 3 个场景里，Agent 都交出了不满意的结果。请运用本课的 <strong>Model vs Harness（4 层框架）</strong>做出判断：
+        <strong>① 更可能是哪一层出了问题（Harness 哪一层 vs Model 推理上限）？② 你的第一步修复动作是什么？</strong>
+      </p>
+      <ol>
+        <li>团队已经换用了最贵的旗舰推理模型，但 Agent 每次修完 Bug 提交前，还是经常忘记运行项目自定义的 <code>make lint</code>，导致推送到 CI 才报错。</li>
+        <li>在一个 200 行的 C++ 无锁队列函数里，需求明确要求“修复 ABA 问题并保持 wait-free”，但连续 3 轮修改后，Agent 给出的原子内存序（memory order）推理依然自相矛盾，且静态分析无法自动验证并发语义。</li>
+        <li>你在对话里说“把首页主按钮从蓝色改成青色”，Agent 改完按钮颜色后，顺手用自己的格式化习惯重排了整个 <code>styles.css</code> 并把构建脚本顺便升了级。</li>
+      </ol>
+      <details class="self-check">
+        <summary>自查要点（先独立判断再展开；自查通过不替代对话核验）</summary>
+        <ul>
+          <li><strong>场景 1 → Harness 第 1 / 第 4 层缺口（不是 Model 问题）：</strong>模型不知道“必须过 <code>make lint</code>”，且没有收尾检查门禁。第一步修法：把 <code>make lint</code> 写进仓库 <code>AGENTS.md</code> 的验收门禁，或在 Hook / 收尾脚本里强制执行。</li>
+          <li><strong>场景 2 → Model 推理上限 + 缺乏形式化验证：</strong>高难度并发不变量推理本身就是模型短板，单靠加一段文字规则很难稳定消除逻辑矛盾。第一步修法：人工介入拆解或锁定关键内存序方案（缩小单步推理跨度），同时尽量补上压力测试 / TSAN 等确定性检查。</li>
+          <li><strong>场景 3 → Harness 第 1 / 第 2 层边界缺失：</strong>缺乏修改红线（Non-goals）和范围约束。第一步修法：在规范/契约里明确“禁止顺手格式化无关代码与变更依赖”，并用 <code>git diff --stat</code> 卡住改动范围。</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="exercise">
+      <div class="label">练习 B · 结合你的真实工具回溯（Relational Model）</div>
+      <p>
+        回忆最近一次你在 <strong>Codex</strong> 或 <strong>Antigravity</strong> 里觉得“Agent 怎么这么蠢/又跑偏了”的经历。
+        用本课的 4 层 Harness 框架做一次 3 行复盘，发回对话给我看看：
+      </p>
+      <ol>
+        <li>当时它做错了什么具体动作？</li>
+        <li>这更偏向 Harness 的哪一层缺口（规范 / 工具沙箱 / 上下文编排 / 验证反馈），还是 Model 上限？</li>
+        <li>如果回到开工前，最少补哪 1 条规则或检查命令，就能用零额外脑力把它挡住？</li>
+      </ol>
+    </div>
+
+    <h2>延伸阅读与下课预告</h2>
+    <ul>
+      <li><strong>一手参考</strong>：OpenAI <a href="https://openai.com/index/harness-engineering/">Harness Engineering: Leveraging Codex in an Agent-First World</a>；Pi 主页 <a href="https://pi.dev">pi.dev</a>；更多文献见 <a href="../RESOURCES.md">RESOURCES.md</a>。</li>
+      <li><strong>Pi 源码对照</strong>：<a href="https://www.dgzhuya.com/">Pi Agent 双轨教程（实战上手 + 源码学习）</a>，其拆解的 <code>pi-ai</code>（模型抽象）/ <code>pi-agent-core</code>（事件循环）/ <code>pi-coding-agent</code>（工具与扩展运行时）分层可与本课的 4 层 Harness 框架对照阅读。</li>
+      <li><strong>第 3 课预告</strong>：<em>拆解 Agent Loop — 为什么会越聊越蠢（Context Rot）</em>。我们已经知道要往 Harness 里加规则和工具输出，但塞得越多就一定越好吗？第 3 课带你直接看清多轮工具循环里的注意力衰减，并在 Pi 里做第一次上下文体积观测与控制。</li>
+    </ul>
+  </main>
+</body>
+</html>

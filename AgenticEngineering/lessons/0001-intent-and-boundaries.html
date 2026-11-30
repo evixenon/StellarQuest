@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0001 — 意图、边界与验收契约</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="lesson-header">
+      <div class="meta">Lesson 0001 · Agentic Engineering</div>
+      <h1>意图、边界与验收契约</h1>
+      <p class="lede">
+        把一句模糊的 User Story 变成精确、可验证的四件套任务契约——用开工前 2 分钟的结构化约束，
+        换掉开工后 30 分钟的人肉 Diff 返工。
+      </p>
+    </header>
+
+    <h2>为什么值得学：同一句话，两种代价</h2>
+    <p>
+      设想这样一个日常工作场景（以下为<strong>教学模拟对比</strong>，用于看清差异机制，不代表特定仓库的实测统计）：
+      你手里有一个已上线的小型配置工具，想加一个功能——<em>“给它加上 JSON 导出功能”</em>。
+    </p>
+
+    <div class="compare-grid">
+      <div class="compare-card bad">
+        <span class="tag">直接开写（模糊提示）</span>
+        <p><strong>输入：</strong>“帮我给配置工具加一个 JSON 导出功能。”</p>
+        <p><strong>结果：</strong>Agent 为了“把事做漂亮”，顺手把原来的文本格式器也重构成新抽象、改了 CLI 默认参数名、新增了一个未批准的第三方依赖，最后只口头回复“已完成，支持导出”。</p>
+        <p><strong>你的代价：</strong>你要花 30 分钟翻 5 个文件的 Diff，不敢确定有没有破坏旧调用方，最后推倒重来。</p>
+      </div>
+      <div class="compare-card ok">
+        <span class="tag">先立契约（Agentic Engineering）</span>
+        <p><strong>输入：</strong>8 行四件套契约——明确目标子命令、参考既有格式器、禁止修改旧默认行为与依赖、给出测试验收命令。</p>
+        <p><strong>结果：</strong>Agent 只改了 2 个文件并补齐单元测试，所有既有测试与新测试跑绿后才收工。</p>
+        <p><strong>你的代价：</strong>你只花了 2 分钟写契约 + 3 分钟看核心接口与 <code>git diff --stat</code>，掌控感清晰。</p>
+      </div>
+    </div>
+
+    <aside class="callout">
+      <strong>7 课终局与本课位置：</strong>整套课程的目标是让你能用最小人类注意力代价掌控从“想法”到“可维护代码”的全链路，
+      并在 <strong>Pi</strong>（<code>pi-coding-agent</code>）上组装一套自己的 v1 个人 Harness。
+      这一课只解决最上游的第一道闸门：<strong>怎么在 Agent 动手前把“做什么、不准碰什么、怎么算做完”钉死。</strong>
+    </aside>
+
+    <h2>核心模型一：Vibe Coding vs Agentic Engineering</h2>
+    <p>
+      很多人在 AI 编程里感到累，往往是因为用错了工作模式：把只适合快速搭原型的 <strong>Vibe Coding</strong>，
+      直接搬进了需要长期维护的存量工程里。Google 工程团队的白皮书
+      <em>The New SDLC With Vibe Coding</em> 对这两者做了明确划界：代码生成本身的成本已经降到很低，
+      真正稀缺的是<strong>工程判断、边界定义与验证体系</strong>。
+    </p>
+
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>
+          <strong>Vibe Coding 像用铅笔随手画草图：</strong>想到哪画到哪，画歪了直接整张纸揉掉重来，重点是 10 分钟内看到大概长什么样。
+        </p>
+        <p>
+          <strong>Agentic Engineering 像照着施工图纸改造精装房：</strong>承重墙不能砸、水电管线要留检修口、改完必须通水通电验收。
+        </p>
+        <p>
+          <em>类比失效处：</em>纸上的草图之间没有隐藏依赖；但代码库哪怕只有几千行，函数签名、配置文件和历史数据之间也存在隐性契约，改错一处就会悄悄拖垮别处。
+        </p>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>
+          两种模式的本质差异在于<strong>变更爆炸半径（Blast Radius）</strong>与<strong>不变量验证成本</strong>：
+        </p>
+        <ul>
+          <li><strong>Vibe Coding</strong>：以低成本试错为核心，依赖人工感官快速验证可行性，允许跳过长期结构约束。</li>
+          <li><strong>Agentic Engineering</strong>：将人类角色从“编写语法”上移至“定义意图规格（Spec）、约束修改边界与设计确定性验收门禁（Tests / Checks）”，通过可重复验证控制回归风险。</li>
+        </ul>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>场景特征</th>
+          <th>Vibe Coding（更合适）</th>
+          <th>Agentic Engineering（必须切换）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>代码生命周期</td>
+          <td>一次性脚本、概念验证原型、用完即扔的调研 Demo</td>
+          <td>需要持续迭代、被其他模块依赖、或要进主干的代码</td>
+        </tr>
+        <tr>
+          <td>既有约束</td>
+          <td>几乎没有外部调用方和历史兼容包袱</td>
+          <td>存在既有 API 契约、配置格式、并发/安全边界</td>
+        </tr>
+        <tr>
+          <td>注意力分配</td>
+          <td>跑通演示即可，不追求内部结构</td>
+          <td>重点守住接口边界、非目标限制与自动化测试通过</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>核心模型二：四件套任务契约（防止“自由发挥”的最小结构）</h2>
+    <p>
+      从一句模糊的 User Story 到精确代码，中间缺的不是“更有礼貌的语气”或“更长的夸奖”，
+      而是<strong>把人脑里默认没说出口的四类决策显性化</strong>。OpenAI 的 Codex 工程实践指南与业界通用实践都收敛到同一套最小结构：
+      <strong>Goal / Context / Constraints / Done-When</strong>。
+    </p>
+
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>把派给 Agent 的任务想象成一张 4 格派工单，少一格就给它留了一个“自己瞎猜”的空位：</p>
+        <ul>
+          <li><strong>Goal（做哪件事）</strong>：只填这一单要交付的唯一结果。</li>
+          <li><strong>Context（看哪几份资料）</strong>：告诉它先读哪几个文件、按谁的写法来，别在仓库里乱翻。</li>
+          <li><strong>Constraints（红线在哪）</strong>：明确哪些文件不能改、哪些做法禁止用。</li>
+          <li><strong>Done-When（怎么算验收）</strong>：给出一条能跑通的命令或检查动作，不接受“我觉得好了”。</li>
+        </ul>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>四件套分别对应阻断四类经典 Agent 失效模式：</p>
+        <ul>
+          <li><strong>Goal（目标对齐）</strong>：锁定输入输出行为与可观测变化，消除需求歧义。</li>
+          <li><strong>Context（最小锚点）</strong>：提供入口文件、相关接口与既有惯例（Convention），降低检索噪声与风格漂移。</li>
+          <li><strong>Constraints / Non-goals（边界护栏）</strong>：显式声明禁止修改的模块、禁止引入的依赖与兼容性不变量，收敛 Diff 范围。</li>
+          <li><strong>Done-When（确定性验收谓词）</strong>：用测试命令、静态检查或边界用例替代模型的自评自信。</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>看一个可直接套用的紧凑模板（通常 8–15 行就够了，重点在信息密度，不在篇幅）：</p>
+
+<pre><code>## Goal
+为 config-cli 新增 `export --format json` 子参数，将当前解析后的配置以 JSON 输出到 stdout。
+
+## Context
+- 参数解析入口：`src/cli/parse.ts`
+- 既有文本输出实现：`src/format/text.ts`（请保持同样的错误处理与退出码风格）
+
+## Constraints (Non-goals)
+- 不要修改 `export` 不带 `--format` 时的默认文本输出与既有字段顺序
+- 不要改动 `src/core/loader.ts` 中的解析逻辑
+- 不要新增第三方依赖
+
+## Done-When
+- `npm test` 全部通过，且至少新增 2 个测试：标准配置 JSON 导出、缺少必填项时返回非零退出码
+- 修改范围仅限 `src/cli/`、`src/format/` 与对应测试文件</code></pre>
+
+    <aside class="callout">
+      <strong>不知道漏了哪些隐含边界？</strong>开工前不需要硬背，直接对照
+      <a href="../reference/hidden-decisions-checklist.html">隐含决策速查表（6 维扫描清单）</a>
+      花 30 秒扫一遍，或者把里面的“反问模板”丢给 Agent 让它先帮你挑出最关键的 3–5 个待拍板决策。
+    </aside>
+
+    <h3>成品对照：Codex 与 Antigravity 里的同一套逻辑</h3>
+    <ul>
+      <li><strong>Codex</strong>：官方工程指南建议把高确定性任务写成结构化的 Goal + Context + Constraints + Verification 提示，这正是四件套契约的直接落地。</li>
+      <li><strong>Antigravity</strong>：当你还不确定自己漏了哪些边界时，可以用 <code>/grill-me</code> 让系统连续追问把隐含决策逼出来，再用 <code>/plan</code> 先审步骤再放行修改——它们本质上是在<strong>帮你把口头想法补全成一份四件套契约</strong>。</li>
+    </ul>
+
+    <h2>Pi 动手实验：在裸机上亲眼看清“契约的杠杆”</h2>
+    <div class="pi-lab">
+      <div class="label">Pi Lab 01 · 极简 Harness 对照实验</div>
+      <p>
+        <code>pi-coding-agent</code>（Pi）默认只给模型 4 个基础工具（<code>read</code>、<code>write</code>、<code>edit</code>、<code>bash</code>）和不到千 token 的极短系统提示词，
+        没有任何隐藏的 Plan 模式或花哨拦截。这恰恰让它成了最好的放大镜——<strong>输入契约差一点，改动结果就会立刻暴露出来</strong>。
+      </p>
+      <p><strong>实验步骤（选一个带 Git 追踪的练习小仓库，或开一个临时分支）：</strong></p>
+      <ol>
+        <li>挑一个真实小功能（或者在临时练习目录里放 3 个互相调用的简单脚本）。</li>
+        <li><strong>对照组 A（模糊输入）</strong>：运行 <code>pi</code>，只发一句口头 User Story（例如“给它加个导出 JSON 功能”）。完成后先别看具体代码逻辑，执行：
+          <pre><code>git status
+git diff --stat</code></pre>
+          记下两个数字：<strong>改了几个文件？有几个“你没要求但模型擅自做的决定”？</strong>
+        </li>
+        <li><strong>彻底回滚</strong>（注意先确认工作区没有其他未保存改动再执行）：
+          <pre><code>git restore .
+git clean -fd</code></pre>
+        </li>
+        <li><strong>对照组 B（四件套契约）</strong>：新开一次 <code>pi</code> 会话，用上面的四件套模板把 Goal / Context / Constraints / Done-When 填实后发出。完成后再次执行 <code>git diff --stat</code>，对比两组的改动文件数与你审查 Diff 所花的注意力时间。</li>
+        <li><strong>沉淀你的第 1 块 Harness 砖块</strong>：把刚才顺手的四件套结构保存成你自己的 <code>spec-template.md</code>（后面课程我们会把它变成可复用的个人模板与自动化检查钩子）。</li>
+      </ol>
+    </div>
+
+    <h2>有目的的练习（做完再对照参考）</h2>
+
+    <div class="exercise">
+      <div class="label">练习 A · 判别练习（Discrimination）</div>
+      <p>判断下面 3 个未曾见过的真实场景分别更适合 <strong>Vibe Coding</strong> 还是 <strong>Agentic Engineering</strong>；并各写一句话说明：<strong>如果选错了，最容易在哪一步翻车？</strong></p>
+      <ol>
+        <li>你拿到一份导出错乱的 50MB 临时 CSV 日志，想在 15 分钟内写个一次性的 Python 脚本统计各错误码分布，跑完出图就删。</li>
+        <li>你要给公司内部正在跑的核心网关加一个请求头校验逻辑，如果校验失败直接返回 <code>401</code>，已有 40 多个集成测试依赖这套认证流程。</li>
+        <li>你要为你个人常用的开源小工具加一个新子命令，功能不大，但你希望下个月回头加第二个子命令时别把原来的配置解析弄崩。</li>
+      </ol>
+      <details class="self-check">
+        <summary>自查要点（先独立作答再展开；自查通过不替代对话中的真实核验）</summary>
+        <ul>
+          <li><strong>场景 1 → Vibe Coding：</strong>一次性工具、无外部依赖，用重契约反而拖慢探索；只要核对几行样本统计口径即可。</li>
+          <li><strong>场景 2 → Agentic Engineering：</strong>爆炸半径高、存在严格不变量与现有测试契约；用 Vibe Coding 最容易破坏既有 40 个测试的隐含假设或放过边界用例（如大小写、缺失头）。</li>
+          <li><strong>场景 3 → Agentic Engineering（轻量契约）：</strong>虽然代码量小，但有“下个月继续演进”的维护周期；不划边界容易让新子命令和老解析逻辑耦合死。</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="exercise">
+      <div class="label">练习 B · 边界补全与契约改写（Boundary Testing）</div>
+      <p>
+        有人给了你一句需求：<em>“给我们的配置加载器加上环境变量覆盖功能。”</em><br />
+        请将它改写成一份完整的 <strong>Goal / Context / Constraints / Done-When</strong> 四件套契约（假设入口文件为 <code>src/config/load.ts</code>，测试命令为 <code>npm test</code>）。
+        <strong>要求：</strong>在 <code>Constraints</code> 与 <code>Done-When</code> 里，你必须主动补全至少 <strong>3 个原始需求里没写、但写代码时必然要拍板的隐含边界</strong>
+        （允许并鼓励直接对照 <a href="../reference/hidden-decisions-checklist.html">隐含决策速查表</a> 逐维排查）。
+      </p>
+      <details class="self-check">
+        <summary>核对清单（写完后对照检查你补出了哪几类隐含决策）</summary>
+        <p>优秀的契约通常会主动钉死下面至少 3 项（不必全部相同，但不能留空让 Agent 猜）：</p>
+        <ul>
+          <li><strong>优先级顺序</strong>：环境变量与配置文件字段冲突时谁覆盖谁？（通常环境变量优先，CLI 参数更高）</li>
+          <li><strong>空值语义</strong>：环境变量设为空字符串 <code>FOO=""</code> 时，是覆盖成空串，还是视为未设置？</li>
+          <li><strong>前缀与命名映射</strong>：是否需要固定前缀（如 <code>APP_</code>）以及嵌套字段如何映射（如 <code>db.port</code> → <code>APP_DB_PORT</code>）？</li>
+          <li><strong>类型转换与失败行为</strong>：端口或布尔值环境变量格式非法时直接报错退出，还是静默忽略？</li>
+          <li><strong>兼容性与安全边界</strong>：不修改 <code>loadConfig()</code> 原有函数签名；错误日志不得打印敏感字段（如 <code>API_KEY</code>）明文。</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="exercise">
+      <div class="label">练习 C · 迁移到真实项目（Final Application）</div>
+      <p>
+        从你本周真实要写的一个小功能（哪怕只有几十行改动）出发，<strong>在打开输入框让 Agent 写代码前，先花 2 分钟写出它的四件套契约</strong>，并用 Pi（或 Codex / Antigravity）跑一次。
+      </p>
+      <p>完成后把以下两样东西直接贴回我们的对话里，我会帮你一起评估并决定第 2 课的切入点：</p>
+      <ol>
+        <li>你写的<strong>四件套契约原文</strong>；</li>
+        <li>跑完后的 <strong><code>git diff --stat</code></strong>，以及“Agent 还是擅自猜了哪件事（如果有的话）”。</li>
+      </ol>
+    </div>
+
+    <h2>延伸阅读与下课预告</h2>
+    <ul>
+      <li><strong>一手参考</strong>：OpenAI <a href="https://openai.com/index/harness-engineering/">Harness Engineering: Leveraging Codex in an Agent-First World</a>；Pi 极简框架主页 <a href="https://pi.dev">pi.dev</a>；更多背景见本子项目 <a href="../RESOURCES.md">RESOURCES.md</a>。</li>
+      <li><strong>第 2 课预告</strong>：<em>Agent = Model + Harness — 把黑盒拆开看</em>。我们会把视角从“怎么写好这一单的任务契约”推进到“为什么 Agent 跑偏时 90% 的问题出在 Harness 而不是模型”，并直接解剖 Pi 的极简内核。</li>
+    </ul>
+  </main>
+</body>
+</html>

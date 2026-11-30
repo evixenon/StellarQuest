@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reference: 隐含决策速查表</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../../assets/theme-toggle.css" />
+  <script src="../../assets/theme.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="lesson-header">
+      <div class="meta">Reference · Lesson 0001</div>
+      <h1>隐含决策速查表（开工前扫描 6 维度）</h1>
+      <p class="lede">
+        人脑构思功能时天然只盯着“正常跑通的主路径（Happy Path）”，而 Agent 写代码时必须拍板每一个分支。
+        这张表不是用来背的，而是开工前花 30 秒按维度扫一遍的<strong>外置检查单</strong>。
+      </p>
+    </header>
+
+    <h2>使用原则：只写最痛的 3–5 条</h2>
+    <p>
+      千万不要试图把下面 6 个维度的所有问题都写进提示词——那样会把 10 行契约写成 100 行八股文，反而稀释模型注意力。
+      正确用法是：<strong>快速扫一遍 6 个维度，只挑出“如果 Agent 猜错了、我返工最痛”的 3–5 个决策</strong>，
+      钉进四件套契约的 <code>Constraints</code> 和 <code>Done-When</code> 里。
+    </p>
+
+    <h2>6 维扫描清单</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>维度</th>
+          <th>开工前追问（看一眼就够）</th>
+          <th>Agent 最常擅自乱猜的坑</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. 输入与边界值</strong><br /><code>Inputs &amp; Edge Cases</code></td>
+          <td>缺失 vs 空值（<code>null</code> / <code>""</code> / <code>0</code>）怎么区分？非法类型、超大集合、空白、大小写、编码与时区如何处理？</td>
+          <td>把空字符串 <code>""</code> 当成未设置而跳过；遇到非法数字静默取默认值；只测了标准 ASCII 英文输入。</td>
+        </tr>
+        <tr>
+          <td><strong>2. 优先级与冲突裁决</strong><br /><code>Precedence &amp; Conflict</code></td>
+          <td>多个来源同时存在（CLI 参数 / 环境变量 / 配置文件 / 默认值）谁覆盖谁？嵌套对象是深合并还是整块替换？重名项怎么处理？</td>
+          <td>覆盖顺序写反；深层配置合并时把未覆盖的同级字段整个抹掉；重复项直接后者静默覆盖前者而不提示。</td>
+        </tr>
+        <tr>
+          <td><strong>3. 失败与异常语义</strong><br /><code>Failure Semantics</code></td>
+          <td>出错时是立即抛错中止（Fail-fast）、跳过并记警告，还是回退默认？失败前产生的半成品文件或状态要不要回滚？退出码和错误格式对齐谁？</td>
+          <td>悄悄 <code>catch</code> 吞掉异常返回空对象；写了一半文件报错退出留下脏数据；自定义了和项目其余模块不一致的错误码。</td>
+        </tr>
+        <tr>
+          <td><strong>4. 兼容性与修改红线</strong><br /><code>Compatibility &amp; Non-goals</code></td>
+          <td>既有函数签名、CLI 默认参数、输出字段或历史数据格式是否必须 100% 兼容？哪些模块、依赖和代码风格绝对不能碰？</td>
+          <td>顺手重构了相邻文件；给现有必填参数改名；未经允许新装一个重型第三方库只为了省 10 行代码。</td>
+        </tr>
+        <tr>
+          <td><strong>5. 状态、顺序与副作用</strong><br /><code>State, Ordering &amp; Side Effects</code></td>
+          <td>同一命令连跑两次是否要求幂等？输出列表/JSON 键顺序是否要确定性排序？涉及文件读写、并发锁或网络超时怎么处理？</td>
+          <td>第二次执行重复写入或报错；遍历 Map 导致每次输出顺序漂移；文件覆盖不是原子写入、外部请求不设超时。</td>
+        </tr>
+        <tr>
+          <td><strong>6. 安全、隐私与可观测性</strong><br /><code>Security &amp; Observability</code></td>
+          <td>报错信息、日志或导出文件里会不会漏出 Token / 密码 / 个人敏感信息？外部传入的路径或参数是否需要防越权校验？日志级别用哪一档？</td>
+          <td>调试时直接把整份配置对象或原始请求头打进错误日志；拼接用户输入路径未做边界校验。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>最小注意力技巧：让 Agent 自己帮你找盲区</h2>
+    <p>
+      如果你赶时间、或者对目标模块还不熟，<strong>连表都不用自己硬凑</strong>——把找盲区的体力活先丢给 Agent，
+      让它只做选择题、你只做拍板：
+    </p>
+<pre><code>先不要修改任何代码。基于你对仓库的阅读，请从下面 6 个维度检查我的需求里有哪些“未拍板的隐含决策”：
+1. 输入与边界值  2. 优先级与冲突  3. 失败语义
+4. 兼容性与红线  5. 状态/顺序/副作用  6. 安全与日志
+
+只列出最关键的 3–5 个问题，每个问题给出你的默认建议方案，等我确认后再动手。</code></pre>
+    <p class="figcap">
+      提示：在 <strong>Antigravity</strong> 中也可以直接触发 <code>/grill-me</code> 达到类似效果；在 <strong>Pi</strong> 或 <strong>Codex</strong> 中把上面这段设为你的开工前固定开场白即可。
+    </p>
+
+    <h2>1 分钟实战样例：把清单用起来</h2>
+    <p>
+      回到练习 B 的需求：<em>“给配置加载器加上环境变量覆盖功能”</em>。顺着 6 个维度快速扫一遍，你只需要 1 分钟就能筛出 4 条高价值约束：
+    </p>
+    <ul>
+      <li><strong>维度 1（输入边界）</strong>：环境变量设为 <code>""</code> 视作显式空值还是未设置？→ 钉死“仅未定义时忽略，<code>""</code> 按空串覆盖”。</li>
+      <li><strong>维度 2（优先级）</strong>：环境变量与配置文件冲突谁赢？→ 钉死“环境变量覆盖配置文件，不覆盖更高层的 CLI 参数”。</li>
+      <li><strong>维度 3 &amp; 4（失败与兼容）</strong>：数值型变量格式非法怎么办？老调用方能改吗？→ 钉死“非法类型 Fail-fast 报错退出；不改 <code>loadConfig()</code> 原签名”。</li>
+      <li><strong>维度 6（安全）</strong>：报错时能打变量值吗？→ 钉死“错误日志只打环境变量名，禁止打印明文值”。</li>
+    </ul>
+    <p>（维度 5 暂时用不上，果断跳过——不为了填表而填表。）</p>
+
+    <footer class="course-footer">
+      <p><a href="../lessons/0001-intent-and-boundaries.html">← 返回 Lesson 0001：意图、边界与验收契约</a></p>
+    </footer>
+  </main>
+</body>
+</html>

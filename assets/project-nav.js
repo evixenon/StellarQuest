@@ -11,8 +11,9 @@
     ["CppMemorySafety", "C++ Memory Safety", "lessons/0001-descriptor-is-not-resource.html"],
     ["cppthread", "C++ Thread", "lessons/0001-thread-object-vs-execution.html"],
     ["GrokingCppEngineering", "Grokking C++ Engineering", "lessons/0001-design-seams-before-code.html"],
-    ["docker", "Docker", "lessons/0001-find-your-container.html"],
-    ["google-cpp-style", "Google C++ Style", "lessons/0001-self-contained-headers.html"]
+    ["docker", "Docker", "lessons/0001-why-docker.html"],
+    ["google-cpp-style", "Google C++ Style", "lessons/0001-self-contained-headers.html"],
+    ["AgenticEngineering", "Agentic Engineering", "lessons/0001-intent-and-boundaries.html"]
   ];
   var path = decodeURIComponent(window.location.pathname).toLowerCase();
   var storageKey = "stellarquest-project-nav";

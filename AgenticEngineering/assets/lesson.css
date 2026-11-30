@@ -1,0 +1,106 @@
+/* Agentic Engineering — inherits shared StellarQuest layout with Sky/Teal accent */
+@import url("../../assets/lesson-base.css");
+
+:root {
+  --accent: #38bdf8;
+  --accent-soft: #132a3a;
+  --btn-text: #0f172a;
+}
+
+html[data-theme="light"] {
+  --accent: #0284c7;
+  --accent-soft: #e0f2fe;
+  --btn-text: #ffffff;
+}
+
+.layer-pair,
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 1.15rem 0 1.35rem;
+}
+
+.layer-card,
+.compare-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.15rem;
+}
+
+.layer-card .tag,
+.compare-card .tag {
+  display: inline-block;
+  font-family: var(--font-heading);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.55rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.compare-card.bad .tag {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.compare-card.ok .tag {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.layer-card > :last-child,
+.compare-card > :last-child {
+  margin-bottom: 0;
+}
+
+.pi-lab {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 1.15rem 1.3rem;
+  margin: 1.4rem 0;
+}
+
+.pi-lab .label {
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.45rem;
+}
+
+details.self-check {
+  margin-top: 0.85rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+details.self-check > summary {
+  font-family: var(--font-heading);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+details.self-check[open] > summary {
+  margin-bottom: 0.65rem;
+}
+
+@media (max-width: 700px) {
+  .layer-pair,
+  .compare-grid {
+    grid-template-columns: 1fr;
+  }
+}

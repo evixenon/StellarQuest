@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0003 — 拆解 Agent Loop：为什么会越聊越蠢（Context Rot）</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="lesson-header">
+      <div class="meta">Lesson 0003 · Agentic Engineering</div>
+      <h1>拆解 Agent Loop：为什么会越聊越蠢（Context Rot）</h1>
+      <p class="lede">
+        第 2 课你在 55 行代码的第 1 轮里看到强模型表现得像个天才。
+        那为什么到了真实项目里，聊到第 15 轮它就开始忘掉开场红线、反复原地试错？答案藏在 Agent Loop 的数据结构里。
+      </p>
+    </header>
+
+    <h2>为什么值得学：第 1 轮的“天才”与第 15 轮的“健忘”</h2>
+    <p>
+      回顾第 2 课的真实实操：在只有 2 个文件、55 行代码、第 1 轮对话的 <code>/tmp/lab-0002</code> 里，
+      强模型（Luna 5.6）哪怕没有 <code>AGENTS.md</code> 也一次性守住了全部隐含约定——但你同时也注意到了，
+      哪怕隔离到 <code>/tmp/</code>，Pi 还是从全局目录里扫进了你不记得的 <code>ponytail</code> skill。
+    </p>
+    <p>
+      再看一个紧接着会发生的<strong>教学模拟场景</strong>（用于展示机制演化，不代表特定模型实测数据）：
+      把同一个模型放进一个真实项目，连续跑了 15 轮：中途读了 4 个大文件、运行 3 次各自吐出 400 行日志的测试、
+      又改了两次失败的补丁。到了第 16 轮，它开始突然改起前面明明说过“不准动”的接口，甚至把 3 轮前试过确认报错的改法又贴了一遍——
+      <strong>不是模型突然降智了，而是它的工作台已经被前面 15 轮的垃圾填满了。</strong>
+    </p>
+
+    <aside class="callout">
+      <strong>本课在 7 课中的位置：</strong>第 2 课拆出了 Harness 的 4 层外壳；这一课掀开第 3 层（<strong>Context &amp; Loop</strong>）的盖子——
+      看懂每一轮工具调用怎么把上下文撑爆、怎么触发 <strong>Context Rot（上下文腐化）</strong>，并在 Pi 沙箱里亲手截断最常见的一类噪声源。
+    </aside>
+
+    <h2>核心模型一：拆开 Agent Loop（无状态模型 + 全量历史滚雪球）</h2>
+    <p>
+      很多用户隐约觉得 Agent 像一个“边工作边在脑子里记笔记的同事”。但底层恰恰相反：
+      无论外面包了多复杂的 CLI 或 IDE，LLM 本身是<strong>无状态（Stateless）</strong>的——它不记得 10 秒前自己做过什么，
+      全靠外围 Harness 把一个不断变长的 <code>messages</code> 列表，在每一轮循环里<strong>整份重新塞给模型</strong>。
+    </p>
+
+    <div class="figure">
+      <svg viewBox="0 0 760 210" role="img" aria-label="Agent Loop 滚雪球示意图：每轮 Think、Tool Call、Observation 都会追加进 messages 并在下一轮全量重传">
+        <rect x="14" y="18" width="160" height="72" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" />
+        <text x="94" y="45" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">启动上下文（前缀）</text>
+        <text x="94" y="66" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="11">System + Rules + Global Skills</text>
+
+        <line x1="174" y1="54" x2="214" y2="54" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5" />
+        <polygon points="214,50 222,54 214,58" fill="currentColor" fill-opacity="0.7" />
+
+        <rect x="224" y="18" width="150" height="72" rx="8" fill="none" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="299" y="45" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">1. Think（模型推理）</text>
+        <text x="299" y="66" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="11">吞入全部历史 → 吐出动作</text>
+
+        <line x1="374" y1="54" x2="414" y2="54" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5" />
+        <polygon points="414,50 422,54 414,58" fill="currentColor" fill-opacity="0.7" />
+
+        <rect x="424" y="18" width="145" height="72" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.45" />
+        <text x="496" y="45" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">2. Tool Call（执行）</text>
+        <text x="496" y="66" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="11">read / edit / bash</text>
+
+        <line x1="569" y1="54" x2="609" y2="54" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5" />
+        <polygon points="609,50 617,54 609,58" fill="currentColor" fill-opacity="0.7" />
+
+        <rect x="619" y="18" width="128" height="72" rx="8" fill="none" stroke="#fbbf24" stroke-width="1.5" />
+        <text x="683" y="45" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="600">3. Observation</text>
+        <text x="683" y="66" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="11">400 行日志追加进历史</text>
+
+        <path d="M 683 90 L 683 145 L 299 145 L 299 98" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5,4" />
+        <polygon points="295,100 299,91 303,100" fill="#fbbf24" />
+        <text x="491" y="167" text-anchor="middle" fill="currentColor" font-size="12">messages 只增不减：第 N 轮输入 = 启动上下文 + 前 N-1 轮全部调用与输出</text>
+        <text x="491" y="188" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="11">Pi (pi-agent-core): turn_start → tool_call → tool_result → turn_end</text>
+      </svg>
+      <p class="figcap">Agent Loop 的雪球效应：每多跑一轮工具，下一轮模型就要在更大的文本堆里重新找一次重点。</p>
+    </div>
+
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>
+          <strong>Agent Loop 就像一个“只能看眼前这张桌子、每次干活完不能擦桌面”的工位：</strong>
+          第 1 轮桌子上只有 1 张需求单和 55 行代码，工人一眼就能抓住重点；
+          干到第 10 轮，桌子上堆满了前面 3 次编译报错的 1200 页草稿纸、拆错又丢在一边的旧零件、还有从隔壁借来忘归还的工具书（全局 Skill）。
+          你再问他一句“改一下第 3 行”，他得先从几千页纸里把有用的那几行翻出来——自然既慢又容易漏规矩。
+        </p>
+        <p>
+          <em>类比失效处：</em>人类看桌子乱了会闭眼不看废纸堆；但大模型对窗口里的所有 token 都会分配注意力权重，<strong>废纸不仅占地方，还会主动把模型注意力拽偏</strong>。
+        </p>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>
+          参考 OpenAI <em>Unrolling the Codex Agent Loop</em> 与 Pi 的 <code>pi-agent-core</code> 事件循环，单次会话的成本与准确率同时受两条约束支配：
+        </p>
+        <ul>
+          <li><strong>单调增长的 Context 成本</strong>：每轮 <code>tool_result</code> 追加进历史后，在后续所有轮次都会被重复输入（因此哪怕多出 400 行冗余日志，在 10 轮任务里实际相当于多吞 4,000 行）。</li>
+          <li><strong>Prompt Caching 的前缀稳定性</strong>：推理引擎只对“开头完全一致的稳定前缀”命中缓存；一旦中途去改早先的 System Prompt 或全局规则，缓存就会失效，延迟与成本一起飙升。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>核心模型二：Context Rot（上下文腐化）的 3 大元凶与早期信号</h2>
+    <p>
+      所谓 <strong>Context Rot（上下文腐化）</strong>，是指随着上下文窗口里的无关、冲突或低信噪比内容不断累积，
+      模型在同一个能力水平下的<strong>指令遵循率、定位精度与一次性改对率持续下降</strong>的现象。
+      把日常踩坑归一下类，90% 的 Context Rot 来自下面 3 个元凶：
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>元凶</th>
+          <th>真实长什么样</th>
+          <th>为什么会拖垮模型</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. 巨型工具输出</strong><br /><code>Verbose Tool Output</code></td>
+          <td>跑一次构建或测试直接往终端吐 400 行 <code>[INFO]</code>、或者 <code>cat</code> 整个 2000 行的锁文件。</td>
+          <td>真正有用的 5 行报错被夹在几千 token 噪声里，有效信号被严重稀释。</td>
+        </tr>
+        <tr>
+          <td><strong>2. 失败试错尸体</strong><br /><code>Dead-End Anchoring</code></td>
+          <td>连续 4 轮改错、回退、再按错假设打补丁，所有报错和错误尝试全留在历史里。</td>
+          <td>模型更容易顺着历史里已经出现过的错误模式继续联想（锚定效应），越绕越死。</td>
+        </tr>
+        <tr>
+          <td><strong>3. 隐形常驻税</strong><br /><code>Silent Baseline Tax</code></td>
+          <td>开局就加载了一堆没关的全局 Skills（例如刚发现的 <code>ponytail</code>）、几百行用不上的规则或几十个 MCP 工具描述。</td>
+          <td>还没干正事，窗口开头已经被几千 token 的无关背景与竞争指令占满。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>如何一眼认出“上下文已经开始腐化”？（4 个早期信号）</h3>
+    <ol>
+      <li><strong>忘红线</strong>：开始无视开场明确写过的约束（比如突然新建依赖或改动禁用目录）。</li>
+      <li><strong>原地鬼打墙</strong>：用 2 轮前已经证明会报错的方案换个变量名再试一次。</li>
+      <li><strong>过度发散</strong>：你只让改一个函数，它忽然顺手重写周边三个无关模块。</li>
+      <li><strong>敷衍收尾</strong>：没跑验证命令就声称“应该没问题了”，或只测了无关分支。</li>
+    </ol>
+    <p>
+      <strong>成品对照：</strong>Codex 会在后台自动触发 <strong>Context Compaction（上下文压缩）</strong>，把老旧的工具过程压成摘要；
+      Antigravity 则提供了 <code>/compact</code> 手动压缩与 <strong>子代理隔离</strong>（把大量试错/调研丢给子代理，不污染主会话窗口）。
+      但在进入第 4 课的“隔离与压缩”之前，我们先把最立竿见影的一刀砍在源头——<strong>控制工具输出体积</strong>。
+    </p>
+
+    <h2>Pi 动手实验：亲自测量并砍掉 95% 的工具噪声</h2>
+    <div class="pi-lab">
+      <div class="label">Pi Lab 03 · 观察与截断 400 行噪声测试器</div>
+      <p>
+        我们在 <code>AgenticEngineering/labs/0003-context-rot/</code> 准备了 3 个极简 Python 文件（照例拷贝到 <code>/tmp/lab-0003</code> 彻底隔离）。
+        先看清里面的核心源码——整个仓库只有几十行：
+      </p>
+<pre><code># parser.py
+def parse_kv_line(line: str) -&gt; tuple[str, str]:
+    stripped = line.strip()
+    if not stripped or "=" not in stripped:
+        raise ValueError(f"invalid kv line: {line!r}")
+    # BUG: 缺少 maxsplit=1，遇到 TOKEN=abc== 时会因切出多个 '=' 而崩溃
+    key, value = stripped.split("=")
+    return key.strip(), value.strip()</code></pre>
+<pre><code># noisy_runner.py（模拟真实项目里动辄吐出 400 行废话的测试脚本）
+def main() -&gt; int:
+    for i in range(1, 381):
+        print(f"[INFO] step={i:03d} cache=miss module=core.worker.{i % 12} ...")
+    suite = unittest.defaultTestLoader.discover(".", pattern="test_*.py")
+    result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
+    return 0 if result.wasSuccessful() else 1</code></pre>
+
+      <p><strong>实验步骤：</strong></p>
+      <ol>
+        <li>按隔离原则只拷贝 3 个代码文件到 <code>/tmp/lab-0003</code>，先亲手量一下原始噪声有多重：
+<pre><code>rm -rf /tmp/lab-0003 &amp;&amp; mkdir -p /tmp/lab-0003
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0003-context-rot/parser.py \
+   /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0003-context-rot/test_parser.py \
+   /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0003-context-rot/noisy_runner.py \
+   /tmp/lab-0003/
+cd /tmp/lab-0003 &amp;&amp; git init -q &amp;&amp; git add . &amp;&amp; git commit -qm "init"
+python3 noisy_runner.py | wc -l    # 看看一共多少行
+python3 noisy_runner.py | wc -c    # 看看一次 bash 往上下文里灌多少字节</code></pre>
+        </li>
+        <li><strong>对照组 A（直接把噪声命令喂给 Pi）</strong>：在 <code>/tmp/lab-0003</code> 启动 <code>pi</code>，让它用 <code>python3 noisy_runner.py</code> 排查并修好 <code>parser.py</code>。注意看每轮 <code>bash</code> 回传了多少屏幕的 <code>[INFO]</code> 废话（而在 5 轮任务里这些废话会在上下文里留到结束）。</li>
+        <li><strong>对照组 B（把“静默过滤”套在命令外面）</strong>：重置目录后，先用你在下面练习 B 里写好的短包装脚本（成功只打 1 行 <code>PASS</code>，失败只留最后 25 行），再让 Pi 跑那个干净命令修同一个 Bug——体会 Observation 体积锐减 95% 后整个循环的清爽感。</li>
+        <li><strong>清理实验目录：</strong><code>rm -rf /tmp/lab-0003</code></li>
+      </ol>
+    </div>
+
+    <h2>有目的的练习（做完再对照参考）</h2>
+
+    <div class="exercise">
+      <div class="label">练习 A · Context Rot 归因与止损判别（Discrimination）</div>
+      <p>
+        遇到下面 3 种真实多轮卡壳现场时，分别对应哪一类 Context Rot 元凶（<strong>巨型工具输出 / 失败试错尸体 / 隐形常驻税</strong>）？
+        下一步最省注意力的止损动作是什么（<strong>包装裁剪命令 / 执行 <code>/compact</code> / 保留结论直接开新会话</strong>）？
+      </p>
+      <ol>
+        <li>你在 <code>/tmp</code> 刚新建一个纯测试目录跑 Pi，第一句话还没发几句，日志里却显示模型正在按一个你半个月前装过的全局 <code>SKILL.md</code> 规矩在输出长篇模板。</li>
+        <li>一个编译报错修到第 6 轮，中间改了 4 次错误方向，现在模型开始反复把第 2 轮已经报错的方案拿回来重写一遍。</li>
+        <li>每次让 Agent 跑前端端到端测试，终端都会倒出 1200 行无用的 Webpack 打包模块清单，真正的断言失败只有最底下 8 行。</li>
+      </ol>
+      <details class="self-check">
+        <summary>自查要点（先独立判断再展开；自查通过不替代对话核验）</summary>
+        <ul>
+          <li><strong>场景 1 → 隐形常驻税：</strong>根因是全局目录里未停用的 Skill 注入了竞争指令。止损动作：在全局设置（如 <code>settings.json</code> 或 <code>disable-model-invocation: true</code>）关掉无关全局 Skill 再重开新会话，别在当前会话里用口头纠正跟启动提示词打架。</li>
+          <li><strong>场景 2 → 失败试错尸体（锚定效应）：</strong>历史里堆了 4 轮错路，<code>/compact</code> 也未必能洗干净错路锚点。止损动作：把已确认的事实和真实报错总结成 5 行，<strong>直接开一个干净的新会话</strong>重新切入（第 4 课会专门封装这个 Handoff 动作）。</li>
+          <li><strong>场景 3 → 巨型工具输出：</strong>核心症状是 Observation 信噪比太低。止损动作：在终端/脚本层做“成功静默、失败只取尾部或 grep 关键段落”的输出裁剪包装，不让 1200 行废话进上下文。</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="exercise">
+      <div class="label">练习 B · 写一个抗噪声验证包装（Model Construction &amp; Boundary Testing）</div>
+      <p>
+        针对上面 <code>/tmp/lab-0003/noisy_runner.py</code>，写一个不到 10 行的 Bash 命令或 <code>check.sh</code> 包装脚本，供 Agent 每次验证时调用。
+        <strong>硬性要求（缺一不可）：</strong>
+      </p>
+      <ol>
+        <li>所有测试通过时：只输出 1 行简洁状态（如 <code>PASS</code>），不输出那 380 行 <code>[INFO]</code>，且脚本退出码为 <code>0</code>；</li>
+        <li>测试失败时：只输出最后的错误段落（例如最后 25 行），不刷屏；</li>
+        <li><strong>关键边界陷阱：</strong>测试失败时，包装脚本的退出码<strong>必须仍然是非零</strong>（不能因为加了 <code>| tail -n 25</code> 而把退出码变成 <code>0</code>，否则 Agent 会误以为测试通过！）。</li>
+      </ol>
+      <details class="self-check">
+        <summary>参考写法与边界提示（先自己写完再对照）</summary>
+<pre><code>#!/usr/bin/env bash
+set -u
+out=$(python3 noisy_runner.py 2&gt;&amp;1)
+rc=$?
+if [ "$rc" -eq 0 ]; then
+  echo "PASS"
+else
+  printf '%s\n' "$out" | tail -n 25
+fi
+exit "$rc"</code></pre>
+        <p>
+          <strong>为什么不用直接管道 <code>python3 noisy_runner.py | tail -n 25</code>？</strong>
+          因为在默认 Bash 下，管道的退出码是最后一个命令（<code>tail</code>）的退出码 <code>0</code>，会直接把测试失败伪装成成功；
+          而捕获输出 + 保存 <code>rc=$?</code>（或用 <code>set -o pipefail</code>）才能同时做到“砍掉 95% 噪声”和“不丢失失败信号”。
+        </p>
+      </details>
+    </div>
+
+    <h2>延伸阅读与下课预告</h2>
+    <ul>
+      <li><strong>一手参考</strong>：OpenAI <a href="https://openai.com/index/unrolling-the-codex-agent-loop/">Unrolling the Codex Agent Loop</a>（重点看 Context Compaction 与 Prompt Caching 部分）；<a href="https://www.dgzhuya.com/">Pi Agent 双轨教程</a>中关于 <code>pi-agent-core</code> 循环与会话压缩的章节；更多文献见 <a href="../RESOURCES.md">RESOURCES.md</a>。</li>
+      <li><strong>第 4 课预告</strong>：<em>Context Engineering — 把注意力窗口当稀缺内存管</em>。学会了控制单次输出噪声，但如果一个任务天生就得“先做大量调研、再改代码”，一轮轮查下来窗口还是会满怎么办？第 4 课带你练会<strong>调研与实现隔离 + 跨会话交接（Handoff）</strong>。</li>
+    </ul>
+  </main>
+</body>
+</html>

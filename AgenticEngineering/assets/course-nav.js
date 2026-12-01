@@ -26,7 +26,8 @@
     countSuffix: "课",
     lessons: [
       { file: "0001-intent-and-boundaries.html", title: "Lesson 0001 · 意图、边界与验收契约" },
-      { file: "0002-model-and-harness.html", title: "Lesson 0002 · Agent = Model + Harness" }
+      { file: "0002-model-and-harness.html", title: "Lesson 0002 · Agent = Model + Harness" },
+      { file: "0003-agent-loop-and-context-rot.html", title: "Lesson 0003 · 拆解 Agent Loop 与 Context Rot" }
     ]
   };
 

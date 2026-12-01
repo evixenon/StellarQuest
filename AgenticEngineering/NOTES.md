@@ -9,7 +9,7 @@
 ## 暂定 7 课路线图（随学习反馈动态调整）
 1. **0001**：Vibe Coding vs Agentic Engineering — 意图、边界与验收契约（已生成）
 2. **0002**：Agent = Model + Harness — 把黑盒拆开看（已生成，附带 `labs/0002-harness-anatomy/`）
-3. **0003**：拆解 Agent Loop — 为什么会越聊越蠢（Context Rot + Pi 输出/上下文控制）
+3. **0003**：拆解 Agent Loop — 为什么会越聊越蠢（已生成，附带 `labs/0003-context-rot/`）
 4. **0004**：Context Engineering — 把注意力窗口当稀缺内存管（隔离 + 交接 Handoff）
 5. **0005**：Memory 分层与仓库可读性基建 — 写好 `AGENTS.md` 与 Skills
 6. **0006**：自动化验证闭环 — 最小注意力代价换最大掌控力

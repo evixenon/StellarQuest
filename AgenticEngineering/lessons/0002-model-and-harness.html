@@ -155,22 +155,32 @@ def legacy_tax_cents(amount_cents: int) -&gt; int:
     return (amount_cents * 6 + 50) // 100</code></pre>
 
       <p><strong>实验步骤（本次故意让你“偷懒”，两次都只发同一句口头需求）：</strong></p>
+      <aside class="callout warn">
+        <strong>关键隔离提示：为什么要拷到 <code>/tmp/lab-0002</code> 再跑？</strong><br />
+        如果直接在当前仓库目录里启动 <code>pi</code>，Agent 会顺手读到同目录的 <code>AGENTS.sample.md</code>、<code>README.md</code> 甚至课程上下文，
+        同时 Harness 还会沿目录树向上加载父级 <code>AGENTS.md</code>——这正是工程里常见的<strong>上下文泄漏（Context Leakage）</strong>。
+        把源码单独拷出到 <code>/tmp/lab-0002</code>，才能得到零污染的对照组 A。
+      </aside>
       <ol>
-        <li>进入沙箱目录并确认初始测试全绿：
-<pre><code>cd /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0002-harness-anatomy
+        <li>将业务源码与测试单独拷贝到隔离目录，并确认初始测试全绿：
+<pre><code>rm -rf /tmp/lab-0002 &amp;&amp; mkdir -p /tmp/lab-0002
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0002-harness-anatomy/calc_discount.py \
+   /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0002-harness-anatomy/test_calc_discount.py \
+   /tmp/lab-0002/
+cd /tmp/lab-0002 &amp;&amp; git init -q &amp;&amp; git add . &amp;&amp; git commit -qm "init"
 python3 -m unittest</code></pre>
         </li>
-        <li><strong>对照组 A（无 Harness）</strong>：确认目录下此时<strong>没有</strong> <code>AGENTS.md</code>。启动 <code>pi</code>，故意只发一句偷懒的话：
+        <li><strong>对照组 A（真正无 Harness）</strong>：在 <code>/tmp/lab-0002</code> 里启动 <code>pi</code>，故意只发一句偷懒的话：
 <pre><code>给 calc_discount.py 加一个满 100 元减 15 元的规则</code></pre>
           观察 Pi 调用的工具轨迹与最终改动：它有没有主动跑 <code>python3 -m unittest</code>？有没有看清单位是“分”而不是浮点数？有没有把旧函数顺手改了？完成后记录你的观察并还原：
-<pre><code>git restore calc_discount.py test_calc_discount.py</code></pre>
+<pre><code>cd /tmp/lab-0002 &amp;&amp; git restore . &amp;&amp; git clean -fd</code></pre>
         </li>
-        <li><strong>对照组 B（只加 12 行 Harness）</strong>：把准备好的示例规则复制为 <code>AGENTS.md</code>（里面只写了 3 条：整数“分”不变量、禁止改 <code>legacy_tax_cents</code>、改完必须跑 <code>python3 -m unittest</code>）：
-<pre><code>cp AGENTS.sample.md AGENTS.md</code></pre>
-          重新启动 <code>pi</code>，发<strong>完全相同的那一句话</strong>，对比工具调用顺序、测试覆盖情况和最终 Diff。
+        <li><strong>对照组 B（只加 12 行 Harness）</strong>：把准备好的示例规则复制成隔离目录里的 <code>AGENTS.md</code>（里面只写了 3 条：整数“分”不变量、禁止改 <code>legacy_tax_cents</code>、改完必须跑 <code>python3 -m unittest</code>）：
+<pre><code>cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0002-harness-anatomy/AGENTS.sample.md /tmp/lab-0002/AGENTS.md</code></pre>
+          在 <code>/tmp/lab-0002</code> 重新启动 <code>pi</code>，发<strong>完全相同的那一句话</strong>，对比工具调用顺序、测试覆盖情况和最终 Diff。
         </li>
-        <li><strong>实验结束后清理恢复</strong>（避免把实验文件留在仓库）：
-<pre><code>rm -f AGENTS.md &amp;&amp; git restore calc_discount.py test_calc_discount.py</code></pre>
+        <li><strong>实验结束后清理隔离目录</strong>：
+<pre><code>rm -rf /tmp/lab-0002</code></pre>
         </li>
       </ol>
     </div>

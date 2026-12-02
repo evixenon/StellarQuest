@@ -50,7 +50,67 @@
     }
   }
 
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch (error) {
+      // Local previews can lack access to the Clipboard API.
+    }
+
+    var focused = document.activeElement;
+    var field = document.createElement("textarea");
+    field.value = text;
+    field.readOnly = true;
+    field.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+    document.body.appendChild(field);
+    try {
+      field.select();
+      if (!document.execCommand("copy")) throw new Error("Copy failed");
+    } finally {
+      field.remove();
+      if (focused) focused.focus({ preventScroll: true });
+    }
+  }
+
+  function mountCopyButtons() {
+    document.querySelectorAll("pre, blockquote").forEach(function (block) {
+      if (block.parentElement.classList.contains("copyable-block")) return;
+
+      var wrapper = document.createElement("div");
+      wrapper.className = "copyable-block";
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy-block-button";
+      button.innerHTML =
+        '<svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>' +
+        '<svg class="icon-copy-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' +
+        '<svg class="icon-copy-error" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+      button.setAttribute("aria-label", "复制");
+      var resetLabel;
+      button.addEventListener("click", async function () {
+        var text = block.tagName === "PRE" ? block.textContent : block.innerText.trim();
+        try {
+          await copyText(text);
+          button.dataset.status = "success";
+          button.setAttribute("aria-label", "已复制");
+        } catch (error) {
+          button.dataset.status = "error";
+          button.setAttribute("aria-label", "复制失败");
+        }
+        clearTimeout(resetLabel);
+        resetLabel = setTimeout(function () {
+          delete button.dataset.status;
+          button.setAttribute("aria-label", "复制");
+        }, 2000);
+      });
+      block.before(wrapper);
+      wrapper.append(block, button);
+    });
+  }
+
   function mount() {
+    mountCopyButtons();
     if (document.getElementById("theme-toggle")) return;
     var button = document.createElement("button");
     button.type = "button";

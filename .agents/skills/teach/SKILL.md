@@ -52,6 +52,8 @@ Identify the intended capability: what situations or inputs should the learner h
 
 A new example can improve an existing model without introducing a new topic. Recognizing a term does not establish the prerequisite model. Identify the prerequisites of both the explanations and exercises before authoring.
 
+When a learner's goal spans multiple unfamiliar concepts, break the prerequisite path across a sequence of lessons and dedicate each lesson to 1–2 closely connected foundational models, clearly stating which step this lesson builds toward the larger destination.
+
 ## Show why it is worth learning
 
 Begin by making a desirable capability tangible: a compelling result, original video, real user's case, interactive demonstration, before/after workflow or puzzling phenomenon. Choose media that lets this learner feel “I want to do that”; generic statements of importance are insufficient.

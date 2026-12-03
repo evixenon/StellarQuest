@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 2 课 · 镜像是怎么“一层叠一层”的</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="lesson-head">
+    <p class="eyebrow">Lesson 0002 · 用 Dockerfile 改出新镜像（第 1 步 / 共 3 步）</p>
+    <h1>镜像是怎么“一层叠一层”的</h1>
+    <p class="lede">你想基于一个已有镜像，用 <code>Dockerfile</code> 改出自己的新镜像。在动笔写第一行指令之前，先把最核心的地基立住：<strong>已有镜像里面装的究竟是什么，“修改镜像”在磁盘上到底发生了什么，以及为什么工程里坚持用脚本清单而不是进容器手改。</strong></p>
+  </header>
+
+  <div class="scenario">
+    <strong>把大目标拆成稳扎稳打的 3 步：</strong>
+    <ol style="margin-bottom:0">
+      <li><strong>第 2 课（今天只搞透这一件事）：</strong>看清镜像“一层叠一层”的结构，明白“改出一个新镜像”本质是<strong>往只读底座上面叠新层</strong>，以及为什么要用 <code>Dockerfile</code> 而不是手动改容器再保存；</li>
+      <li><strong>第 3 课：</strong>动手写一份最精简的 3 行 <code>Dockerfile</code>，用 <code>docker build</code> 真正叠出属于你的新镜像；</li>
+      <li><strong>第 4 课：</strong>配置新镜像的默认启动命令和环境变量，并用行顺序优化构建速度。</li>
+    </ol>
+  </div>
+
+  <div class="callout">
+    <strong>读完本课，你能看透这 2 个真实问题：</strong><br>
+    1. 为什么在已有镜像的基础上删掉一个 300MB 的大文件，改出来的新镜像往往还是少了不掉那 300MB？<br>
+    2. 同事说“进容器 <code>apt install</code> 装好工具再 <code>docker commit</code> 保存成新镜像更快”，为什么团队规范偏偏不让这么干？
+  </div>
+
+  <h2>1. 看进镜像内部：只读层是怎么叠加的</h2>
+  <p>第 1 课说过“镜像是一份不可变的只读分层模板”。先把这句话落到真实机器上看看——如果你在终端里用 <code>docker history</code> 查看官方 <code>python:3.12-slim</code> 镜像的组成，看到的不是一团铁板一块的文件，而是一张自下而上按顺序叠起来的操作账单：</p>
+
+<pre><code># 查看 python:3.12-slim 内部的分层记录（时间由下往上递增，SIZE 是每一层新增的体积）
+$ docker history python:3.12-slim
+IMAGE          CREATED       CREATED BY                                      SIZE
+a1b2c3d4e5f6   2 weeks ago   CMD ["python3"]                                 0B
+&lt;missing&gt;      2 weeks ago   RUN /bin/sh -c set -eux; pip install ...        12.4MB
+&lt;missing&gt;      2 weeks ago   RUN /bin/sh -c set -eux; wget ... python.tar... 31.8MB
+&lt;missing&gt;      2 weeks ago   RUN /bin/sh -c apt-get update &amp;&amp; apt-get ...    18.5MB
+&lt;missing&gt;      2 weeks ago   ADD debian-bookworm-slim-rootfs.tar.xz /        74.8MB</code></pre>
+
+  <p>注意看每一行的 <code>SIZE</code>：最底层是一份精简版 Debian 根文件系统（74.8MB），上面一层装了系统依赖（18.5MB），再上面一层编译放进了 Python 3.12（31.8MB），再上面一层装了 <code>pip</code>（12.4MB），最顶上贴了一行启动配置（0B）。</p>
+
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">小白版</span>
+      <p>把一个镜像想成<strong>一摞叠在一起的透明胶片</strong>：最下面那张胶片画好了 Debian 系统，第二张胶片只在空白处多画了 Python，第三张胶片放了你的代码。从正上方往下看时，你看到的是所有胶片合起来的完整画面——如果上面那张胶片在同一个位置画了新文件，就会把下面胶片的旧文件“遮住”。</p>
+      <div class="analogy-limit"><strong>比喻边界：</strong>如果底下那张胶片占了 300MB、里面画着一个大安装包，你在上面新加一张胶片执行“删除这个文件”时，<strong>并不能把底下那张已封塑的胶片擦掉</strong>——上层胶片只是贴了一张“隐藏标记（whiteout）”把那个文件名遮住。最终成品里看不见那个文件了，但底下那 300MB 依然跟着这摞胶片一起存在。</div>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业版</span>
+      <p>Docker 镜像由一组有序的<strong>只读文件系统差异层（read-only diff layers）</strong>组成，由联合文件系统（如 OverlayFS）在挂载时合并为一个统一视图。</p>
+      <p>每一层都是内容寻址、不可变（immutable）的：基于已有镜像制作新镜像时，<strong>原有下层绝不会被原地修改</strong>，而是把文件系统的增量变化（新增、修改、或用于掩蔽下层文件的 whiteout 标记）保存为叠加在最顶部的新只读层。</p>
+    </div>
+  </div>
+
+  <h3>“基于一个镜像改出另一个镜像”，磁盘上到底发生了什么？</h3>
+  <p>假设你的团队已经有一个基础镜像 <code>python:3.12-slim</code>（总计约 137MB）。现在你要在它上面装一个 <code>curl</code>，改出新镜像 <code>my-python:with-curl</code>。磁盘上实际发生的事情是：</p>
+  <ol>
+    <li><strong>底座原封不动：</strong>原来那 4 个只读层（74.8MB + 18.5MB + 31.8MB + 12.4MB）一个字节都不会改。</li>
+    <li><strong>只新增最顶上的差异层：</strong>装 <code>curl</code> 带来的那 8MB 新文件，被单独压成第 5 层叠在顶部。</li>
+  </ol>
+
+  <p>这种“绝不改底座、只往上叠差异层”的机制，直接带来两个你在生产中立刻会碰到的现实结果：</p>
+  <ul>
+    <li><strong>好处 · 多份衍生镜像共用同一套底座，省磁盘也省拉取时间：</strong>如果一台服务器上同时放着 5 个不同的微服务镜像，它们都基于同一份 137MB 的 <code>python:3.12-slim</code>，每个服务各自只加了 10MB 业务代码——这 5 个镜像加起来在宿主机磁盘上只占 <code>137 + 5 × 10 = 187MB</code>，而不是 <code>5 × 147 = 735MB</code>；推拉镜像时，服务器已经有的底座层也会直接跳过不重复下载。</li>
+    <li><strong>反直觉的坑 · 分层删除不会缩小总体积：</strong>假如你在某一步先下载了一个 300MB 的 <code>sdk.tar.gz</code> 并打包进这一层，下一层再单独运行一条删除命令把 <code>sdk.tar.gz</code> 删掉——文件确实在最终镜像里“看不见”了，但上一层早就把那 300MB 固化了，总镜像体积一兆都不会少。所以清理临时安装包的动作必须和下载解压落在<strong>同一个构建层</strong>里，不要等叠完一层再另起一层去删。</li>
+  </ul>
+
+  <h2>2. 同样是往上叠新层：为什么不用手改后 <code>docker commit</code>，而要用 <code>Dockerfile</code>？</h2>
+  <p>知道“修改镜像就是往上面叠新只读层”之后，一个很自然的想法是：我直接用基础镜像起一个容器，<code>exec</code> 进去手动敲命令装好 <code>curl</code>、改完配置，再用 <code>docker commit</code> 把它的临时可写层保存成新镜像，不就完事了吗？为什么大家非要多写一个 <code>Dockerfile</code>？</p>
+
+  <p>把两种做法放在同一个半年后的维护现场里对比，高下立判：</p>
+
+  <table>
+    <thead><tr><th>对比维度</th><th>进容器手动修改 + <code>docker commit</code></th><th>编写 <code>Dockerfile</code> 交给引擎构建</th></tr></thead>
+    <tbody>
+      <tr><td><strong>做出来的镜像能看懂吗？</strong></td><td><strong>黑盒镜像。</strong>三个月后没人知道你当时进容器敲过哪 12 条命令、改过哪个隐蔽配置文件，也没法在 Git 里做代码评审。</td><td><strong>白盒配方。</strong>底座是谁、装了什么软件、改了哪几个文件，几行纯文本写得一清二楚，能直接进 Git 留档。</td></tr>
+      <tr><td><strong>出 Bug 要复制一份一样的？</strong></td><td>靠人回忆当时手敲过的步骤，很容易漏掉一个环境变量或权限设置，“这次做出来的跟上次不太一样”。</td><td>任何人拿到同一份 <code>Dockerfile</code> 重新构建，都能稳定复现出结构一致的镜像。</td></tr>
+      <tr><td><strong>基础镜像爆高危漏洞要升级？</strong></td><td>痛苦重来。<code>python:3.12-slim</code> 出安全补丁了，你得对照笔记重新起容器、手动重敲一遍全部安装操作再 <code>commit</code>。</td><td><strong>改一行底座版本号重新构建即可。</strong>只需把第一行的基础镜像标签换成新版本，后面的操作自动重跑叠上新底座。</td></tr>
+    </tbody>
+  </table>
+
+  <p>所以，<code>Dockerfile</code> 并没有发明什么魔法——它只是把“基于哪个基础镜像、按顺序往上叠哪些变更”写成了一份<strong>纯文本的可复现施工单</strong>。先瞄一眼它长什么样就够了（具体每条指令的写法和构建命令，下一课我们亲手从零跑通）：</p>
+
+<pre><code># 这就是一份最朴素的 Dockerfile 施工单：
+# 1. 指定站在哪一层底座之上
+FROM python:3.12-slim
+
+# 2. 在底座之上再叠一层：安装 curl 并清理临时缓存
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends curl &amp;&amp; rm -rf /var/lib/apt/lists/*</code></pre>
+
+  <p class="cite">官方参考：<a href="https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/" target="_blank" rel="noopener">What is an image? | Docker Docs</a> · <a href="https://docs.docker.com/get-started/docker-overview/" target="_blank" rel="noopener">Docker Overview | Docker Docs</a></p>
+
+  <h2>动手检验：把分层规则用到 3 个真实场景</h2>
+
+  <section class="quiz" data-answer="2"
+    data-ok="判断完全正确！上一层一旦提交成只读层，这 300MB 就已经被写死了；下一层执行 rm 只是在顶部新层贴了一张“隐藏标记”，无法把下层里的数据真正删掉。"
+    data-bad="提示：回顾第 1 节“透明胶片”的比喻边界——底下一张胶片已经固化了一个 300MB 的文件，你在上面再铺一张胶片执行 rm，能把底下那张胶片本身变薄吗？">
+    <span class="exercise-badge">情境判断 1</span>
+    <h3>1. 明明已经用 <code>rm</code> 删掉了 300MB 的临时安装包，为什么做出来的新镜像体积却一点没小？</h3>
+    <p>某同学为了给基础镜像装一个工具，先在上一层执行了下载并解压一个 300MB 的 <code>bundle.tar.gz</code>；接着为了给镜像瘦身，又在<strong>紧挨着的下一层</strong>单独执行了 <code>rm -f bundle.tar.gz</code>。结果起容器进去看确实找不到 <code>bundle.tar.gz</code> 了，但新镜像总体积还是整整大了 300MB。最根本的原因是什么？</p>
+    <div class="options">
+      <button class="option" data-i="0">因为 Docker 镜像把所有删除的文件自动移进了回收站层，需要手动清空回收站</button>
+      <button class="option" data-i="1">因为 <code>rm</code> 命令在容器构建期间压根不会执行，只会在容器启动时才运行</button>
+      <button class="option" data-i="2">因为每一层只读层一旦生成就不可变，下一层的 <code>rm</code> 只是在顶层加了隐藏标记遮住该文件，并没有缩减上一层已经固化的 300MB</button>
+      <button class="option" data-i="3">因为 Linux 文件系统在只读状态下不允许任何 <code>rm</code> 标记生效，所以磁盘里其实还能在容器内看到它</button>
+    </div>
+    <p class="feedback" hidden></p>
+    <details class="solution-reveal">
+      <summary>查看推理过程（建议先作答）</summary>
+      <ul>
+        <li>第 1 层提交时，<code>bundle.tar.gz</code> 已经作为不可变只读层写进了镜像；第 2 层是叠在它上面的全新差异层。</li>
+        <li>在联合文件系统里，跨层删除只能在顶层记录一条 whiteout 掩蔽记录（让最终合并视图看不见它），但镜像分发和存储时依然要带着第 1 层的全部内容。要真正不占体积，必须在文件还没落盘固化到该层之前（同一层结束前）就顺手删掉。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助你核对理解，欢迎把你的判断思路直接发给我。</p>
+    </details>
+  </section>
+
+  <section class="quiz" data-answer="1"
+    data-ok="算得很清楚！所有同源镜像共用同一份只读底座层，宿主机只存一份 150MB 底座再加上 5 份各自新增的 10MB 差异层，总共约 200MB。"
+    data-bad="提示：不要把 5 个镜像当成 5 个互相独立的压缩包去直接乘以 5——它们最底下那几层一模一样时，磁盘上会存几份？">
+    <span class="exercise-badge">存储推算 2</span>
+    <h3>2. 同一台服务器拉了 5 个业务镜像，每个单独看都标着 160MB，为什么宿主机磁盘只多占了约 200MB？</h3>
+    <p>公司 5 个微服务（<code>auth</code>、<code>order</code>、<code>pay</code>、<code>rec</code>、<code>notify</code>）全都是基于同一个 150MB 的团队基础镜像，各自往上只加了 10MB 的业务代码层，所以每个镜像单独查看大小时都显示 160MB。把这 5 个镜像全部拉到同一台生产服务器后，磁盘只消耗了大约 200MB 左右。最准确的原因是？</p>
+    <div class="options">
+      <button class="option" data-i="0">因为 Docker 在拉取第 2 个镜像时自动把业务代码压缩成了原来的十分之一</button>
+      <button class="option" data-i="1">因为这 5 个镜像共享完全相同的 150MB 只读基础层，宿主机只需保存 1 份基础层加上 5 份各自不同的 10MB 业务层</button>
+      <button class="option" data-i="2">因为一台机器上同时拉取的镜像，后面 4 个只会下载元数据而从不下载业务代码</button>
+      <button class="option" data-i="3">因为镜像在没启动成容器之前全部存在内存里，不占用磁盘空间</button>
+    </div>
+    <p class="feedback" hidden></p>
+    <details class="solution-reveal">
+      <summary>查看推理过程（建议先作答）</summary>
+      <ul>
+        <li>镜像的每一只读层都有独立的内容哈希 ID。只要 5 个服务站在同一个基础镜像上往外改，底下那 150MB 底座层的 ID 完全一致。</li>
+        <li>宿主机存储和拉取时，只需要留一份 150MB 底座，再为每个服务额外存储各自顶层那 10MB 差异层即可（<code>150 + 5 × 10 = 200MB</code>）。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助你核对理解，欢迎把你的判断思路直接发给我。</p>
+    </details>
+  </section>
+
+  <section class="quiz" data-answer="2"
+    data-ok="抓住了工程可维护性的痛点！docker commit 留下的是没有文本施工单的黑盒镜像，底座要打安全补丁时只能靠人工回忆当时进去改过什么再重做一遍。"
+    data-bad="提示：先不说构建速度——三个月后基础镜像出了安全漏洞必须升级底座版本时，当初进容器手改再 commit 出来的那个镜像，怎么平滑换到底座新版本上？">
+    <span class="exercise-badge">工程选择 3</span>
+    <h3>3. 急着上线时进容器手动装好依赖并 <code>docker commit</code> 保存了新镜像，三个月后最可能在哪里卡死？</h3>
+    <p>某同事为了图快，没有写 <code>Dockerfile</code>，而是基于 <code>python:3.12-slim</code> 起了一个容器，进去手动装了系统库、改了两处配置，然后用 <code>docker commit</code> 生成了 <code>team/app:v1</code> 推上生产。三个月后安全团队要求把所有服务的底座升级到修复漏洞后的 <code>python:3.12.8-slim</code>。这时团队立刻面临什么难题？</p>
+    <div class="options">
+      <button class="option" data-i="0">因为 <code>docker commit</code> 生成的镜像永远无法用 <code>docker run</code> 在其他服务器上启动</button>
+      <button class="option" data-i="1">因为 <code>docker commit</code> 会把宿主机的整个硬盘打包进镜像，导致体积超过 100GB</button>
+      <button class="option" data-i="2">因为镜像里没有留下可复现的纯文本构建清单，大家不知道当时手动改了哪些东西，无法只改一行底座版本就自动重现出升级后的新镜像</button>
+      <button class="option" data-i="3">因为经过 <code>docker commit</code> 的镜像一旦超过 30 天就会自动变成可写状态而失效</button>
+    </div>
+    <p class="feedback" hidden></p>
+    <details class="solution-reveal">
+      <summary>查看推理过程（建议先作答）</summary>
+      <ul>
+        <li><code>docker commit</code> 确实能把当前容器的可写层压成新只读层并运行起来，但它留下的是一份“结果快照”，而不是“构建步骤”。</li>
+        <li>一旦底座需要安全升级、或者新同事要接手微调配置，黑盒快照无法做 Git 版本对比，也没法自动把你的定制变更重新叠到新底座上——这正是生产中坚持用 <code>Dockerfile</code> 声明式构建的根本原因。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助你核对理解，欢迎把你的判断思路直接发给我。</p>
+    </details>
+  </section>
+
+  <section class="takeaway">
+    <h2>Takeaway</h2>
+    <ol>
+      <li><strong>镜像是一摞不可变的只读差异层：</strong>“基于已有镜像改出新镜像”不会改动原有底座层，而是在最顶部叠加一层（或几层）新的只读差异层。</li>
+      <li><strong>共享只读层省空间，跨层删除不减体积：</strong>同源镜像复用同一份底座省磁盘和拉取流量；但在下一层执行删除只加隐藏标记，无法缩减上一层已经固化的体积。</li>
+      <li><strong><code>Dockerfile</code> 本质是一份可复现的叠层施工单：</strong>它替代的不是某项黑科技，而是容易失传的“进容器手改 + <code>docker commit</code>”黑盒操作，让任何一次定制都能进 Git、被评审、随时换新底座重现。</li>
+      <li><strong>下一课预告：</strong>铺好分层概念后，第 3 课直接写一份最小 <code>Dockerfile</code>（只用两三条指令）并执行 <code>docker build</code>，亲手在现有镜像上叠出新层。</li>
+    </ol>
+  </section>
+
+  <div class="ask-teacher">
+    <strong>第 2 课完成！先不急着往下赶，确认一下这块地基稳不稳：</strong><br>
+    做完上面的 3 道题后，直接把你的答案或卡点发给我。如果这一步的“只读层叠加”和“为什么用清单代替手改”已经清晰了，我们就进入第 3 课，动手写一个最精简的 <code>Dockerfile</code> 叠出你的第一个定制镜像。
+  </div>
+
+  <div class="links">
+    <a href="0001-why-docker.html">上一课 · 为什么生产环境离不开 Docker</a> ·
+    <a href="../MISSION.md">课程目标 (MISSION)</a> ·
+    <a href="../RESOURCES.md">官方资源台账</a>
+  </div>
+</main>
+</body>
+</html>

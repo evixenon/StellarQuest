@@ -19,7 +19,7 @@
 
 (() => {
   "use strict";
-  const course = { storageKey: "stellarquest:docker:course-nav", label: "课程列表", lessons: [{ file: "0001-why-docker.html", title: "第 1 课 · 为什么生产环境离不开 Docker" }] };
+  const course = { storageKey: "stellarquest:docker:course-nav", label: "课程列表", lessons: [{ file: "0001-why-docker.html", title: "第 1 课 · 为什么生产环境离不开 Docker" }, { file: "0002-image-layers.html", title: "第 2 课 · 镜像是怎么“一层叠一层”的" }] };
   const host = document.querySelector(".wrap, article") || document.body;
   const current = decodeURIComponent(location.pathname).split(/[\\/]/).pop();
   const currentIndex = course.lessons.findIndex((lesson) => lesson.file === current);

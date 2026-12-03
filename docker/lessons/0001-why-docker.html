@@ -14,162 +14,205 @@
   <header class="lesson-head">
     <p class="eyebrow">Lesson 0001 · 生产环境视角下的 Docker</p>
     <h1>为什么生产环境离不开 Docker</h1>
-    <p class="lede">先不急着背命令。今天只把一件事看透：没有 Docker 之前，把代码从开发机搬到生产服务器到底痛在哪里，Docker 又是怎么靠“打包运行环境”把这些痛点一锅端掉的。</p>
+    <p class="lede">今天围绕一台真实的 Linux 生产服务器展开：把两个互相冲突的 Python 服务稳稳塞进同一台机器，并在 10 秒内把其中一个扩容成 3 份。看透这件事，Docker 的核心机制和边界就全立住了。</p>
   </header>
 
   <div class="scenario">
-    <strong>先看三个让运维和开发抓狂的生产噩梦：</strong>
-    <ol>
-      <li><strong>“在我电脑上明明好好的！”</strong>：你在笔记本上用 Python 3.11 + 新版系统库跑得飞快，代码丢上生产服务器，服务器是老版 Linux + Python 3.8，当场启动失败。</li>
-      <li><strong>“一台机器装两个服务，直接打架”</strong>：老项目死活依赖 OpenSSL 1.1，新项目非要 OpenSSL 3.0；或者两个服务都要往同一个系统配置文件里写不同的东西，谁装上去谁把另一个搞挂。</li>
-      <li><strong>“新扩容一台服务器，像在考古”</strong>：流量暴涨想临时多加两台机器，结果得对照几年前过时的部署文档，手动 <code>apt install</code> 一堆库、改环境变量、编译 C++ 扩展——装了三小时，两台机器还装得不一样。</li>
-    </ol>
-    <p style="margin-bottom:0"><strong>换上 Docker 之后：</strong>研发交付给生产服务器的不再是一份“请你自己装环境”的源代码，而是一个连代码带运行环境一起封好的标准盒子——只要机器上装了 Docker，一条命令就能在几秒内起一个一模一样的实例。</p>
+    <strong>贯穿本课的生产现场：</strong>
+    <p>公司有一台 16GB 内存的 Ubuntu 生产服务器，上面必须同时跑两个核心服务：</p>
+    <ul>
+      <li><code>order-api</code>（老订单服务）：依赖 <strong>Python 3.8 + OpenSSL 1.1</strong>，监听 <code>8000</code> 端口。</li>
+      <li><code>rec-api</code>（新推荐服务）：依赖 <strong>Python 3.12 + OpenSSL 3.0</strong>，默认也配置了读取 <code>/etc/app/config.yaml</code>，并且大促时需要在 <strong>10 秒内扩容出 3 个实例</strong>扛流量。</li>
+    </ul>
+    <p style="margin-bottom:0"><strong>直接装在这台裸机上会发生什么？</strong>系统级的 <code>libssl</code> 只能有一套默认共享库版本，两个服务争抢 <code>/etc/app/config.yaml</code>；就算硬装多套 Python，临时多加一台新机器还得重新装系统库、调环境变量、编 C++ 扩展，根本做不到 10 秒拉起 3 份。<br>
+    <strong>那给每个服务开一台完整虚拟机呢？</strong>跑 1 份订单 + 3 份推荐就是 4 台完整 Linux 虚拟机——每台都要独立启动一个内核和几十个后台系统服务，开机等一两分钟，光操作系统底噪就把 16GB 内存吃掉大半。</p>
   </div>
 
   <div class="callout">
-    <strong>本课核心目标：</strong><br>
-    1. 看懂 <strong>Docker 容器到底是什么</strong>，以及它和宿主机内核的关系；<br>
-    2. 分清 <strong>容器 vs 虚拟机</strong>，明白为什么一台服务器能跑几十个容器却塞不下几十个虚拟机；<br>
-    3. 认清生产里天天打交道的三个词：<strong>镜像（Image）、容器（Container）、仓库（Registry）</strong>，以及 Docker <strong>管得了什么、管不了什么</strong>。
+    <strong>读完本课，你能搞定这 3 件事：</strong><br>
+    1. 看清 <strong>Docker 容器在宿主机里到底是个什么东西</strong>，以及为什么拿掉任何一个内核隔离机制就会出生产事故；<br>
+    2. 遇到部署选型时，分清 <strong>什么时候容器完胜虚拟机，什么时候必须先套虚拟机再跑容器</strong>；<br>
+    3. 追踪清 <strong>仓库（Registry）、镜像（Image）、容器（Container）</strong> 之间的文件流转，明白为什么删掉容器就会丢数据。
   </div>
 
-  <h2>1. Docker 容器到底是什么？</h2>
-  <p>很多人第一次听 Docker，会以为它是“一个超级迷你的小电脑”。这样想只对了一半，而且很容易在后面踩坑。</p>
+  <h2>1. 容器到底是什么：先在宿主机上“抓现行”</h2>
+  <p>很多人第一次接触 Docker，会把它想象成“一个把完整操作系统缩得很小的迷你电脑”。顺着这个印象往后用，很快会在排查资源、文件或跨平台问题时撞墙。</p>
 
   <div class="dual-layer">
     <div class="layer-plain">
       <span class="layer-tag">小白版</span>
-      <p>以前把海鲜、水果、家电混着装上一艘货轮，每种货要不同的架子和打包法，装卸累死还容易压坏。<br>
-      Docker 干的事，就是发明了<strong>标准集装箱</strong>：不管里面装的是 Python、Java、Nginx 还是 C++ 程序，统统连着它自己需要的零件（依赖库、配置文件）一起封进一个尺寸统一的铁箱子。</p>
-      <p>港口吊车（生产服务器）不用管箱子里装的是什么，只用同一套抓手就能把箱子快速吊上岸、随时复制十箱、或者一脚踢走换新箱子。</p>
-      <div class="analogy-limit"><strong>比喻边界（特别重要）：</strong>集装箱里<strong>并没有自带一整艘船的发动机</strong>——容器里<strong>没有独立操作系统内核</strong>！在 Linux 服务器上，所有容器都直接共用宿主机那唯一一个 Linux 内核。（你在 Mac 或 Windows 电脑上跑 Linux 容器时，Docker Desktop 才会悄悄在底层开一台轻量 Linux 虚拟机来提供这个内核。）</div>
+      <p>如果把整台物理服务器比作一栋写字楼：<strong>虚拟机</strong>相当于在同一块地皮上盖几栋独立别墅，每栋自己铺水电、装锅炉（各自一整套操作系统）；而 <strong>Docker 容器</strong>是写字楼里共用同一套大楼水电网的独立隔间——各自有独立的门牌、房门锁和电表限额，但底层基础设施还是大楼那一套。</p>
+      <div class="analogy-limit"><strong>比喻边界：</strong>写字楼隔间再独立，水电网一旦出了总故障，所有隔间都会受影响；同理，容器里<strong>没有独立操作系统内核</strong>——Linux 下所有容器都直接共用宿主机那唯一一个 Linux 内核。（在 Mac 或 Windows 笔记本上跑 Linux 容器时，Docker Desktop 才会悄悄在底层开一台轻量 Linux 虚拟机来充当这台“大楼”。）</div>
     </div>
     <div class="layer-pro">
       <span class="layer-tag">专业版</span>
-      <p>从操作系统视角看，Docker 容器本质上是<strong>运行在宿主机 Linux 内核上的一个（或一组）受隔离的普通进程</strong>。</p>
-      <p>它的“盒子感”来自 Linux 内核提供的三大核心能力组合：</p>
+      <p>从 Linux 操作系统视角看，Docker 容器并不是虚拟硬件，而是<strong>运行在宿主机 Linux 内核上的一个（或一组）受隔离的普通进程</strong>。</p>
+      <p>它之所以表现得像一台“独立小机器”，靠的是 Linux 内核原生提供的三项能力组合：</p>
       <ul>
-        <li><strong>Namespaces（命名空间）</strong>：隔离进程看到的视图（自己以为拥有独立的进程号 PID 1、独立文件系统、独立网络端口和主机名）。</li>
-        <li><strong>Cgroups（控制组）</strong>：限制进程最多能用多少 CPU 和内存，防止一个服务内存泄漏把整台机器拖垮。</li>
-        <li><strong>联合文件系统（如 OverlayFS）</strong>：把只读的软件环境层层叠加，并在最上面铺一层临时可写层。</li>
+        <li><strong>Namespaces（命名空间）</strong>：隔离进程看到的世界（进程树 PID、文件系统根目录、网络端口与主机名）。</li>
+        <li><strong>Cgroups（控制组）</strong>：限制并计量这组进程最多能吃掉多少 CPU、内存和磁盘 I/O。</li>
+        <li><strong>联合文件系统（如 OverlayFS）</strong>：把只读软件层叠加在一起，并在最顶层挂一片临时可写层。</li>
       </ul>
     </div>
   </div>
 
-  <h2>2. 既然已经有虚拟机（VMware / KVM），为什么还要容器？</h2>
-  <p>在 Docker 普及之前，生产环境为了隔离两个互相打架的服务，主要靠<strong>虚拟机（VM）</strong>。两者最根本的差距，就在于<strong>要不要为每个服务单养一套完整的操作系统</strong>：</p>
-  <p>虚拟机通过 Hypervisor 虚拟出一整套硬件，每个虚拟机里面都要跑一个独立的 Guest OS 和内核——就像在同一块地皮上盖好几栋独栋别墅，每栋都得从零配齐水电暖气，动辄几个 G、开机等一两分钟。而容器直接共享宿主机的 Linux 内核，只带走自己的应用和依赖库，就像写字楼里共用底层水电网的独立隔间，几百兆起步，一秒内能拉起十几个。</p>
+  <h3>回到生产现场：在宿主机上真的能看见容器进程</h3>
+  <p>把开头的 <code>order-api</code> 和 <code>rec-api</code> 用容器跑起来后，如果你直接登录那台 Ubuntu 宿主机执行 <code>ps aux | grep python</code>，看到的不是“两台神秘黑盒”，而是两个实实在在的宿主机进程：</p>
+
+<pre><code># 在宿主机上查看进程：容器里的程序就是宿主机内核直接调度的普通进程
+$ ps aux | grep python
+root     18421  0.3  1.2  ...  python3 order_server.py   # order-api 容器的主进程
+root     19054  1.8  2.4  ...  python3 rec_server.py     # rec-api 容器的主进程</code></pre>
+
+  <p>有意思的事情发生在你走进容器内部看的时候：<code>rec-api</code> 容器里自己看进程列表，会觉得自己是 <strong>PID 1</strong>，完全看不见宿主机上 PID 为 <code>18421</code> 的 <code>order-api</code>，也看不见宿主机的 <code>/etc/app/config.yaml</code>。</p>
+
+  <h3>因果推演：拿掉其中任意一层，这台服务器会怎样？</h3>
+  <p>这三个底层名词不用死背，把它们放回 <code>order-api</code> 和 <code>rec-api</code> 共处一机的现场，逐个拿掉一个看看后果，因果就全通了：</p>
+  <ul>
+    <li><strong>拿掉 Namespaces → 两个服务立刻在宿主机上打架：</strong>它们看到同一份根目录、同一套进程表和同一张网卡，<code>rec-api</code> 读取的 <code>/etc/app/config.yaml</code> 会直接覆盖 <code>order-api</code> 的配置，两个服务监听同一个端口也会启动报错。有了 Mount / PID / Network 等命名空间，每个容器才拥有互不干扰的“局部视图”。</li>
+    <li><strong>拿掉 Cgroups → 推荐服务内存泄漏，订单服务跟着陪葬：</strong>大促期间万一 <code>rec-api</code> 触发了死循环或缓存暴涨，没有内存上限约束，它会一直吃到整台 16GB 机器耗尽内存，触发宿主机 Linux 内核的 OOM Killer 乱杀进程，可能直接把旁边的 <code>order-api</code> 杀掉。加上 Cgroups 配额后，<code>rec-api</code> 最多只把自己的配额吃光而重启，<code>order-api</code> 稳如泰山。</li>
+    <li><strong>拿掉分层文件系统（OverlayFS）→ 10 秒扩容 3 份根本做不到：</strong>如果要把 <code>rec-api</code> 从 1 份扩到 3 份，每次都把几百 MB 的 Python 3.12 + OpenSSL 3.0 完整复制三份，磁盘和启动时间立刻爆炸；而且一旦某个实例往磁盘写了临时缓存，还会污染原本纯净的模板。分层机制让 3 个容器<strong>共享同一份只读镜像层</strong>，各自只额外挂一片几乎零成本的顶部可写层，所以能秒级起 3 份且互不串味。</li>
+  </ul>
+
+  <h2>2. 容器 vs 虚拟机：什么时候选谁？</h2>
+  <p>既然容器又轻又快，生产环境为什么没有彻底淘汰虚拟机？核心还是那句话：<strong>省掉的每份 Guest OS 内核，既是容器的性能红利，也是它的安全边界。</strong></p>
 
   <table>
     <thead><tr><th>对比维度</th><th>传统虚拟机（VM）</th><th>Docker 容器</th></tr></thead>
     <tbody>
-      <tr><td>有没有独立操作系统内核？</td><td>有（每个 VM 一套完整 Guest OS）</td><td>没有（共用宿主机 Linux 内核）</td></tr>
-      <tr><td>常见体积</td><td>数 GB 到数十 GB</td><td>几十 MB 到几百 MB</td></tr>
-      <tr><td>启动速度</td><td>通常数十秒到几分钟</td><td>通常毫秒级到几秒</td></tr>
-      <tr><td>单机能塞多少实例</td><td>较少（每台都要吃掉一套系统内存）</td><td>多得多（主要只消耗应用本身内存）</td></tr>
-      <tr><td>隔离强度</td><td>硬件/内核级硬隔离（适合多租户）</td><td>进程/命名空间级隔离（依赖内核安全）</td></tr>
+      <tr><td>操作系统内核</td><td>每个实例自带一套完整 Guest OS 内核</td><td>共用宿主机唯一的 Linux 内核</td></tr>
+      <tr><td>常见体积</td><td>数 GB 到数十 GB</td><td>几十 MB 到几百 MB（只含应用与用户态依赖）</td></tr>
+      <tr><td>启动耗时</td><td>通常数十秒到几分钟</td><td>通常毫秒级到数秒</td></tr>
+      <tr><td>16GB 单机密度</td><td>通常只能塞几台（每台吃掉一套系统底噪）</td><td>可轻松运行数十个微服务实例</td></tr>
+      <tr><td>隔离强度</td><td>Hypervisor 硬件/内核级硬隔离</td><td>同一内核上的进程/命名空间级隔离</td></tr>
     </tbody>
   </table>
 
-  <p><strong>因此两者不是谁彻底淘汰谁：</strong>写字楼隔间再轻便，毕竟共用同一套底层管道（宿主机内核）。在公有云上为了防止不同客户之间越界，常见架构恰恰是<strong>先用虚拟机把不同客户隔开，再在虚拟机里面跑 Docker 容器</strong>。</p>
+  <p>把两组真实架构摆在一起对比，边界就非常清楚了：</p>
+  <ul>
+    <li><strong>场景 A · 公司内部 20 个微服务混部在几台服务器上：</strong>所有镜像都是自己研发团队构建的可信代码，追求高密度部署、快速发布与秒级回滚——直接用 <strong>Docker 容器</strong>，省下几十套系统内核的内存与维护成本。</li>
+    <li><strong>场景 B · 在线评测（OJ）或公有云多租户平台运行陌生用户的任意代码：</strong>互不信任的外部代码直接运行在同一个宿主机内核上，万一某份代码利用了 Linux 内核漏洞提权逃逸，整台机器上的其他客户都会失守。因此公有云和沙箱平台的常见做法恰恰是<strong>两层套娃：先用虚拟机（或强隔离微虚机）把不同租户从内核层面硬隔开，再在虚拟机里面跑 Docker 容器来快速分发应用环境。</strong></li>
+  </ul>
 
-  <h2>3. 生产里天天挂在嘴边的三个词：镜像、容器、仓库</h2>
-  <p>日常上线和排障时，一条最常见的流转路径是：<strong>仓库（Registry） → 镜像（Image） → 容器（Container）</strong>。分清这三者，后面学所有命令都不会乱：</p>
+  <h2>3. 仓库、镜像与容器：追踪一次文件写入与重建</h2>
+  <p>日常上线和排障时，一条最核心的流转路径是：<strong>仓库（Registry） → 镜像（Image） → 容器（Container）</strong>。先把三者各自的职责定住：</p>
   <dl>
     <dt>仓库（Registry）</dt>
-    <dd>按名字和版本标签（Tag，如 <code>nginx:1.27-alpine</code>）存放和分发镜像的仓库，比如 Docker Hub 或公司内部的 Harbor。研发打包推上去，生产服务器直接拉下来。</dd>
+    <dd>按仓库名和版本标签（Tag，例如 <code>rec-api:2.1</code> 或 <code>nginx:1.27-alpine</code>）存放和分发镜像的远程库，比如 Docker Hub 或公司内网 Harbor。</dd>
     <dt>镜像（Image）</dt>
-    <dd>不可变的<strong>只读分层模板</strong>，里面封好了应用代码、依赖库、环境变量和默认启动命令。同一份镜像就像刻好的只读光盘或蛋糕模具，可以反复用来起 100 个一模一样的实例，但你不会去直接“运行并修改”镜像本身。</dd>
+    <dd>不可变的<strong>只读分层模板</strong>。<code>rec-api:2.1</code> 里自底向上叠好了基础系统文件、OpenSSL 3.0、Python 3.12、业务代码和默认启动命令。同一份镜像可以同时拉起 3 个、30 个容器实例，但运行时<strong>永远不会直接改写镜像层本身</strong>。</dd>
     <dt>容器（Container）</dt>
-    <dd>镜像真正跑起来的<strong>运行实例</strong>。Docker 会在只读镜像层的最上面，临时铺一层<strong>可写层（container layer）</strong>然后启动进程。<strong>关键边界：</strong>容器删掉时，这层临时可写层会跟着一起销毁；所以生产里需要持久保留的数据（比如数据库文件、用户上传），绝不能只写进容器默认目录，必须挂载外部存储。</dd>
+    <dd>镜像跑起来的<strong>运行实例</strong>。本质就是：<strong>只读镜像层 + 最顶部一层临时可写层 + 运行中的进程</strong>。</dd>
   </dl>
 
-  <h2>4. 落到真实生产环境：Docker 到底带来了哪 4 样硬好处？</h2>
-  <table>
-    <thead><tr><th>生产收益</th><th>它具体替你省掉了什么麻烦</th></tr></thead>
-    <tbody>
-      <tr><td><strong>1. 环境一致（Build Once, Run Anywhere）</strong></td><td>开发、测试、预发、生产跑的是同一个镜像 ID，彻底告别“缺某个 <code>.so</code> 库”或“Python 小版本差一位”引起的玄学故障。</td></tr>
-      <tr><td><strong>2. 快速扩缩容与秒级回滚</strong></td><td>新版本上线炸了？直接切回上一个版本的镜像 Tag 重新拉起容器，几秒内恢复服务，不用在服务器上痛苦卸载重装。</td></tr>
-      <tr><td><strong>3. 同机多服务互不打架</strong></td><td>同一台机器上可以稳稳同时跑 Node 14 的老服务、Node 20 的新服务和两个不同版本的 PostgreSQL，各自只看得到自己的依赖和配额。</td></tr>
-      <tr><td><strong>4. 可复现的交付物（基础设施即代码）</strong></td><td>环境配置全写进 <code>Dockerfile</code> 和 <code>compose.yml</code>，受 Git 版本管理，不再靠老员工口口相传“记得装完去改一下那个配置文件”。</td></tr>
-    </tbody>
-  </table>
+  <h3>追踪一次真实事故：为什么更新容器后用户图片全丢了？</h3>
+  <p>按时间线走一遍 <code>rec-api</code> 容器里发生的文件变化，就能自己推导出“持久化必须挂载外部存储”这条铁律：</p>
+  <ol>
+    <li><strong>拉起实例：</strong>运维从镜像 <code>rec-api:2.1</code> 启动容器 <code>rec-v1</code>。Docker 把 <code>rec-api:2.1</code> 的只读层原封不动挂在底下，在最顶部铺开一层空的可写层（container layer）。</li>
+    <li><strong>运行写入：</strong>用户上传了一张图片，服务把它写进了容器里的默认目录 <code>/app/uploads/a.png</code>。它没有写进镜像，而是写进了 <code>rec-v1</code> 独享的那片<strong>顶部可写层</strong>（真实落在宿主机磁盘的 Docker 存储目录里，生命周期与 <code>rec-v1</code> 绑定）。</li>
+    <li><strong>版本升级：</strong>新版本镜像 <code>rec-api:2.2</code> 发布。运维停止并删除旧容器 <code>rec-v1</code>，再用新镜像起了一个新容器 <code>rec-v2</code>。</li>
+    <li><strong>结果：</strong>删除 <code>rec-v1</code> 的那一刻，挂在它身上的那片<strong>顶部可写层跟着一起销毁</strong>；<code>rec-v2</code> 是从只读的 <code>rec-api:2.2</code> 重新铺了一片全新的空可写层，所以 <code>/app/uploads/a.png</code> 彻底消失——哪怕你用同一个老镜像 <code>rec-api:2.1</code> 重新起容器，也一样找不回来。</li>
+  </ol>
 
   <div class="callout warn">
-    <strong>同时必须记住的 3 条现实边界（Docker 不是魔法棒）：</strong>
+    <strong>生产中必须看清的 4 条现实边界（Docker 不是银弹）：</strong>
     <ol style="margin-bottom:0">
-      <li><strong>它不自动修代码 Bug</strong>：代码本身写了个空指针或死锁，塞进容器里照样崩溃。</li>
-      <li><strong>容器删掉，里面没挂载出来的数据就会丢</strong>：数据库文件、用户上传文件绝不能只存在容器默认层里（这是后续持久化课程的重点）。</li>
-      <li><strong>并非完全无视 CPU 架构</strong>：在苹果 M 系列芯片（ARM64）上构建的镜像，直接丢到普通 x86_64 云服务器上可能无法原生运行，构建发布时需注意目标平台架构。</li>
+      <li><strong>删容器就会丢默认层数据：</strong>数据库文件、用户上传、需要留档的日志，绝不能只留在容器默认可写层里，必须通过数据卷（Volume）或目录挂载（Bind Mount）落在容器生命周期之外。</li>
+      <li><strong>共用宿主机内核意味着受制于内核与操作系统家族：</strong>普通 Linux 容器镜像不能绕过内核差异直接运行；例如依赖 Windows 桌面图形接口或 <code>win32</code> 系统调用的原生 <code>.exe</code> 程序，塞不进 Linux 容器里在 Linux 服务器上直接跑。</li>
+      <li><strong>CPU 架构不会自动翻译抹平：</strong>在苹果 M 系列芯片（ARM64）笔记本上默认构建出的镜像，直接丢到普通 x86_64 云服务器上往往无法原生运行或性能暴跌，发布时必须确认目标 CPU 架构。</li>
+      <li><strong>它打包环境，不自动修复代码 Bug：</strong>程序本身写的空指针、死锁或数据库慢查询，放进容器里照样崩溃或超时。</li>
     </ol>
   </div>
 
-  <p class="cite">权威参考：<a href="https://docs.docker.com/get-started/docker-overview/" target="_blank" rel="noopener">Docker Overview</a> · <a href="https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/" target="_blank" rel="noopener">What is a container? | Docker Docs</a></p>
+  <p class="cite">官方参考：<a href="https://docs.docker.com/get-started/docker-overview/" target="_blank" rel="noopener">Docker Overview</a> · <a href="https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/" target="_blank" rel="noopener">What is a container? | Docker Docs</a></p>
+
+  <h2>动手检验：把机制用到 3 个新情境里</h2>
 
   <section class="quiz" data-answer="2"
-    data-ok="判断非常准确！容器的本质是“只读镜像 + 临时可写层”，直接删除容器会连带清掉可写层里的数据；生产里持久化文件必须挂载外部存储（Volume / Bind Mount）。"
-    data-bad="顺着“游戏光盘 vs 这一局的临时草稿纸”再想一遍：重新用同一个镜像启动容器，就像拿同一张只读光盘重开一局新游戏，旧容器里写进默认目录的文件去哪了？">
-    <span class="exercise-badge">练习类型：判别模型（生产故障排查）</span>
-    <h3>练习 1：为什么更新容器后，用户上传的图片全没了？</h3>
-    <p>某公司刚把图片上传服务放进 Docker。运维升级版本时，先执行了“停止并删除旧容器”，然后用新版本镜像重新启动了一个容器——结果发现之前用户上传到容器内部默认路径 <code>/app/uploads</code> 里的所有图片全消失了。最根本的原因是什么？</p>
+    data-ok="判断非常准确！Linux 容器没有独立内核，更不能把 Linux 宿主机变成 Windows 内核；原生依赖 Windows 系统调用的 .exe 程序无法通过塞进 Linux 容器直接运行在 Linux 生产机上。"
+    data-bad="提示：回忆“写字楼隔间”的边界——容器省掉了独立操作系统内核，直接向宿主机内核发起系统调用。如果程序调用的是 Windows 内核接口，而宿主机只有 Linux 内核，会发生什么？">
+    <span class="exercise-badge">情境判断 1</span>
+    <h3>1. 同事说“把 Windows 专属程序打包成 Docker 镜像，就能直接在 Linux 服务器上原生运行”——哪里想错了？</h3>
+    <p>团队接手了一个只提供 Windows 原生 <code>.exe</code> 安装包的老旧财务工具（强依赖 Windows 系统 API），同事提议：“用 Docker 打个包就能直接部署到咱们的 Ubuntu 生产机上了，因为容器自带完整操作系统。” 对这个说法最准确的判断是？</p>
     <div class="options">
-      <button class="option" data-i="0">Docker 仓库在拉取新镜像时顺便清空了服务器硬盘</button>
-      <button class="option" data-i="1">因为容器没有独立内核，所以文件系统在运行期间其实全存在内存里</button>
-      <button class="option" data-i="2">图片写在了旧容器的临时可写层里；删除旧容器时，这层也随之销毁，而新容器是从只读镜像重新拉起的</button>
-      <button class="option" data-i="3">因为服务重启速度太快，Linux 来不及把图片刷回镜像文件</button>
+      <button class="option" data-i="0">可行，因为 Docker 容器内包含一套完整的虚拟硬件和独立操作系统内核，能直接执行任何系统程序</button>
+      <button class="option" data-i="1">不可行，因为 Docker 只能打包 Python 和 Node.js 这类脚本语言，根本不支持编译好的二进制程序</button>
+      <button class="option" data-i="2">不可行，因为 Linux 容器共享宿主机 Linux 内核而非自带 Windows 内核，原生依赖 Windows 系统调用的程序无法在 Linux 宿主机上直接运行</button>
+      <button class="option" data-i="3">可行，只要在 Ubuntu 宿主机上把 Cgroups 内存上限调大，容器就能自动兼容 Windows 程序</button>
     </div>
     <p class="feedback" hidden></p>
     <details class="solution-reveal">
-      <summary>点击查看推理过程（建议先作答）</summary>
+      <summary>查看推理过程（建议先作答）</summary>
       <ul>
-        <li>镜像本身是<strong>只读且不可变</strong>的，运行期间新增的文件都会落在容器顶部那一层<strong>临时可写层</strong>中（它存在宿主机磁盘上，不是只在内存里，但生命周期紧绑该容器实例）。</li>
-        <li>一旦执行删除容器，该容器的可写层也会一起销毁；新容器是从新镜像重新建立一套全新的可写层，自然看不到旧文件。</li>
-        <li><strong>生产正确姿势：</strong>把 <code>/app/uploads</code> 挂载到容器外部的宿主机目录或数据卷（Volume），后续课程会专门展开。</li>
+        <li>Linux 容器本质上是宿主机 <strong>Linux 内核上的受隔离进程</strong>，它向宿主机发起的依然是 Linux 系统调用，并不自带一套 Windows 内核或硬件模拟器。</li>
+        <li>Docker 完全可以打包编译好的 <strong>Linux</strong> 二进制程序（比如 Go、Rust、C++ 编译产物），问题不在于“是不是二进制”，而在于目标程序依赖的系统内核接口与 CPU 架构必须匹配宿主机环境。</li>
       </ul>
-      <p class="self-check-note">注：自检帮助你核对模型，不直接等同于已掌握实操，欢迎把你的判断思路发给我。</p>
+      <p class="self-check-note">注：自检帮助你核对理解，欢迎把你的判断思路直接发给我。</p>
     </details>
   </section>
 
   <section class="quiz" data-answer="1"
-    data-ok="抓得非常准！容器省掉的是“每份实例自带一套完整操作系统内核和系统服务”的开销，但在需要强安全隔离的场景（如多租户公有云），虚拟机依然不可替代。"
-    data-bad="对比第 2 节：想想“独栋别墅”和“写字楼隔间”最大的区别在哪里——到底省掉了哪一层？是不是因为容器完全不用任何内核，还是因为它压根不用配硬件隔离？">
-    <span class="exercise-badge">练习类型：边界测试（容器 vs 虚拟机）</span>
-    <h3>练习 2：为什么一台 16GB 内存的机器能轻松跑 15 个微服务容器，却很难同时跑 15 台完整 Linux 虚拟机？</h3>
+    data-ok="归因非常清晰！同一台机器上其他容器安然无恙，靠的是 Cgroups 把单容器的内存上限和故障范围锁住了；重建后 /tmp/debug.log 消失，则是因为写入落在了旧容器的临时可写层上。"
+    data-bad="提示：把这件事拆成两个独立现象看——现象 A“自己 OOM 但没拖垮同机另外 5 个容器”，现象 B“用同一镜像重建后 /tmp/debug.log 不见了”，分别对应容器三项底层机制里的哪两项？">
+    <span class="exercise-badge">现象归因 2</span>
+    <h3>2. 半夜一个容器 OOM 崩溃但同机 5 个兄弟服务没事；重新起容器后，<code>/tmp/debug.log</code> 却找不到了</h3>
+    <p>某台 16GB Linux 服务器上跑着 6 个 Docker 容器。凌晨其中一个数据分析容器因为内存泄漏触发 OOM 退出，但另外 5 个微服务毫无波动；运维用同一个镜像重新启动了一个新容器后，想去翻崩溃前写进容器内 <code>/tmp/debug.log</code> 的排障日志，却发现文件根本不存在。这两个现象分别最准确地体现了什么机制？</p>
     <div class="options">
-      <button class="option" data-i="0">因为 Docker 容器把所有程序代码自动压缩成了十分之一大小</button>
-      <button class="option" data-i="1">因为容器直接共享宿主机 Linux 内核，不用像虚拟机那样为每个实例单独跑一整套 Guest 操作系统和内核</button>
-      <button class="option" data-i="2">因为容器里的程序完全不需要操作系统内核，直接由 CPU 裸跑</button>
-      <button class="option" data-i="3">因为虚拟机无法限制内存大小，而容器有 <code>Cgroups</code> 限制所以永远不占内存</button>
+      <button class="option" data-i="0"><code>Namespaces</code> 隔离了内存导致不互相影响；镜像在容器 OOM 时自动回滚了文件版本</button>
+      <button class="option" data-i="1"><code>Cgroups</code> 限制了单容器内存上限从而保住了其他容器；<code>/tmp/debug.log</code> 写在了旧容器的临时可写层上，新容器是从只读镜像重新铺开空可写层的</button>
+      <button class="option" data-i="2">Docker 容器把运行中所有文件都只存在内存里，所以 OOM 之后硬盘上本来就没有日志文件</button>
+      <button class="option" data-i="3">每个容器各自运行独立 Linux 内核所以 OOM 不会波及他人；<code>Registry</code> 在重启时清空了日志目录</button>
     </div>
     <p class="feedback" hidden></p>
     <details class="solution-reveal">
-      <summary>点击查看推理过程（建议先作答）</summary>
+      <summary>查看推理过程（建议先作答）</summary>
       <ul>
-        <li>15 台完整 Linux 虚拟机意味着要在内存里同时养着 15 份独立的 Linux 内核和后台系统守护进程，光系统底噪就吃掉大量内存和 CPU。</li>
-        <li>容器本身还是普通进程，<strong>共用宿主机唯一的那套 Linux 内核</strong>，每个容器只保留自己的应用及必要用户态依赖库，因此密度高、启动快。</li>
-        <li>同时别忘了边界：正因为共用同一个内核，如果你要在同一台物理机上运行互不信任的不同客户代码，通常仍需要先用虚拟机做硬隔离，再在虚拟机内部运行容器。</li>
+        <li><strong>为什么没拖垮同机服务：</strong>配置了内存限制的 <code>Cgroups</code> 把该容器的峰值内存锁在配额内，超限只在它自己的控制组内触发 OOM，不会耗尽整台宿主机的物理内存。</li>
+        <li><strong>为什么日志不见了：</strong><code>/tmp/debug.log</code> 在运行期间确实写到了磁盘上（旧容器的可写层），但没有挂载到容器外部。只要新起的是一个新容器实例（而不是去翻还没删除的旧容器），它拿到的就是基于只读镜像新建的干净可写层。</li>
       </ul>
-      <p class="self-check-note">注：自检帮助你核对模型，不直接等同于已掌握实操。</p>
+      <p class="self-check-note">注：自检帮助你核对理解，欢迎把你的判断思路直接发给我。</p>
+    </details>
+  </section>
+
+  <section class="quiz" data-answer="2"
+    data-ok="选型判断非常到位！同一台机器上的普通容器共用唯一宿主机内核，面对互不信任的外部任意代码，需要借助虚拟机/微虚机先做内核级硬隔离，再在其内部运行容器。"
+    data-bad="提示：回顾第 2 节的两个对比场景——如果只用普通 Docker 容器隔开不同客户的任意代码，它们底层仍然共用哪一块关键设施？一旦那块设施被恶意代码击穿会怎样？">
+    <span class="exercise-badge">架构选型 3</span>
+    <h3>3. 搭建在线代码沙箱让陌生用户提交任意代码运行，为什么不能只靠“裸机上直接跑几个普通 Docker 容器”？</h3>
+    <p>某团队准备上线一个 SaaS 平台，允许任意外部用户上传代码并在云端直接执行。架构评审时，有人提出：“直接买几台大内存 Linux 裸机，每个用户请求起一个普通 Docker 容器跑完就删，比开虚拟机省钱多了。” 评审打回这个方案最核心的技术理由是什么？</p>
+    <div class="options">
+      <button class="option" data-i="0">因为普通 Docker 容器启动太慢（通常需要数分钟），撑不住用户提交代码的并发</button>
+      <button class="option" data-i="1">因为同一个镜像不能同时启动多个容器，多个用户同时提交会发生端口冲突</button>
+      <button class="option" data-i="2">因为裸机上的普通容器共享同一个宿主机 Linux 内核，缺乏内核级硬隔离；恶意代码一旦利用内核漏洞逃逸，就可能危及同机其他用户与宿主机</button>
+      <button class="option" data-i="3">因为 Docker 容器无法限制 CPU 和内存用量，单个用户的死循环一定会卡死整台裸机</button>
+    </div>
+    <p class="feedback" hidden></p>
+    <details class="solution-reveal">
+      <summary>查看推理过程（建议先作答）</summary>
+      <ul>
+        <li>容器的隔离靠 <code>Namespaces</code> 和 <code>Cgroups</code>，它们能很好地防住“普通配置冲突与资源误用”，但所有容器仍然向<strong>同一个宿主机内核</strong>发起系统调用。</li>
+        <li>面对来自互联网、互不信任的任意代码，安全团队通常会先用虚拟机（或 Firecracker / Kata 等轻量微虚机）把租户在内核层面彻底隔开，再在里面用容器打包和调度运行环境。</li>
+      </ul>
+      <p class="self-check-note">注：自检帮助你核对理解，欢迎把你的判断思路直接发给我。</p>
     </details>
   </section>
 
   <section class="takeaway">
-    <h2>本课 Takeaway · 带走这 5 个判断</h2>
+    <h2>Takeaway</h2>
     <ol>
-      <li><strong>容器不是微型电脑，而是隔离进程：</strong>Linux 下所有容器共用宿主机唯一的 Linux 内核，靠 <code>Namespaces</code>（隔开各自看到的进程/文件/网络视图）、<code>Cgroups</code>（限制 CPU/内存上限）和分层文件系统实现隔离。</li>
-      <li><strong>容器 vs 虚拟机，省的是整个 Guest OS：</strong>虚拟机每个实例都要跑一套完整操作系统内核，启动慢、占内存；容器共用宿主机内核所以秒级启动、密度高，但多租户强安全隔离仍常与虚拟机搭配使用。</li>
-      <li><strong>镜像 → 容器 → 仓库的分工：</strong>镜像（Image）是不可变的只读模板；容器（Container）是镜像加上顶部一层临时可写层跑起来的实例；仓库（Registry）负责按版本 Tag 分发镜像。</li>
-      <li><strong>生产四大硬收益：</strong>环境一致告别“我电脑上好好的”、秒级回滚与扩缩容、同机多服务依赖不打架、环境配置写进代码可复现。</li>
-      <li><strong>三条不能忘的边界：</strong>Docker 不自动修代码 Bug；删容器会连带销毁默认可写层（持久化数据必须挂外部存储）；构建发布仍要注意 CPU 架构（如 ARM vs x86_64）。</li>
+      <li><strong>容器不是迷你虚拟机，而是宿主机内核上的隔离进程：</strong>在 Linux 上可以直接在宿主机进程表里看到容器主进程；它靠 <code>Namespaces</code> 隔开视图、<code>Cgroups</code> 锁死资源上限、<code>OverlayFS</code> 复用只读层。</li>
+      <li><strong>容器 vs 虚拟机，用不用各看隔离对象：</strong>同一团队的可信微服务追求高密度和秒级启停，直接上容器；运行互不信任的外部代码或做多租户云隔离，先用虚拟机隔开内核，再在里面跑容器。</li>
+      <li><strong>仓库 → 镜像 → 容器的分工：</strong>仓库存分发版本；镜像是不可变的只读多层模板；容器等于“只读镜像层 + 一片随容器生灭的顶部临时可写层”。</li>
+      <li><strong>凡是删容器后还要保留的东西，绝不留在默认层：</strong>数据库文件、上传附件、持久日志必须挂载到容器外部存储，否则重建实例即清空。</li>
+      <li><strong>容器打包的是用户态运行环境，不跨内核家族也不抹平 CPU 架构：</strong>代码 Bug 照样崩，Linux 容器也不能直接跑原生 Windows <code>.exe</code>，ARM64 与 x86_64 镜像发布时仍要对齐目标平台。</li>
     </ol>
   </section>
 
   <div class="ask-teacher">
     <strong>第 1 课完成！接下来怎么走，由你的真实环境决定：</strong><br>
-    做完上面的两道小题后，欢迎直接告诉我：<br>
-    1. 本课里有没有哪一个概念或边界还有模糊感？<br>
-    2. 你的生产/日常环境里主要怎么接触 Docker（比如：接手了一台已经跑着容器的服务器？用 <code>compose.yml</code> 拉起整套服务？还是需要自己写 <code>Dockerfile</code> 打包发布？）——我会据此直接为你定制第 2 课。
+    做完上面的 3 道情境题后，欢迎把你的判断和疑问直接发给我：<br>
+    1. 本课里还有哪个机制或边界觉得绕，或者哪道题跟你想的不太一样？<br>
+    2. 你手头最常遇到哪类场景——是接手了一台已经跑着容器的生产机想先学会<strong>只读看状态、查日志、进容器排障</strong>，还是平时主要用 <code>Dockerfile</code> / <code>compose.yml</code>？告诉我，我就按你的真实场景开第 2 课。
   </div>
 
   <div class="links">

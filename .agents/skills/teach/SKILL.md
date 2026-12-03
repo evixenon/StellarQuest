@@ -70,9 +70,11 @@ Seek useful additions through historical cases and failures, cross-domain connec
 
 “Non-trivial” is relative to the learner. Expert-obvious steps may be missing foundations; do not omit them for concision. Avoid explaining one new concept entirely through other unexplained concepts. Use analogies only when the source is familiar and identify consequential limits.
 
-When introducing a new concept or technical distinction, pair two layers of explanation: a **plain-language layer** (e.g., **小白版** in Chinese lessons) that conveys the core idea in direct, everyday words (using concrete, familiar imagery and stating where any analogy stops holding), and a **precise technical layer** (e.g., **专业版** in Chinese lessons) that states the concept rigorously with standard domain terminology, semantics and boundaries. Use this pairing for substantive new concepts rather than turning trivial remarks into mechanical boilerplate.
+When introducing a new concept or technical distinction, pair two layers of explanation: a **plain-language layer** (e.g., **小白版** in Chinese lessons) that conveys the core idea in direct, everyday words (using concrete, familiar imagery and stating where any analogy stops holding), and a **precise technical layer** (e.g., **专业版** in Chinese lessons) that states the concept rigorously with standard domain terminology, semantics and boundaries. Use this pairing as a compact concept anchor for substantive new concepts, while building the main body of each section from concrete domain instances, contrasting cases, and causal reasoning so real phenomena carry the explanation.
 
 Use enough concrete and contrasting cases to connect explanations to situations, distinguishing essential from incidental features. Later-course ideas must not silently carry the explanation. When the learner is confused, identify the missing relation or prerequisite and supplement it rather than repeating the same abstraction at greater length.
+
+Write lesson objectives, body prose, exercise headings, and summaries directly in terms of the learner's real-world problems, domain phenomena, and target capabilities, keeping teaching methodology and assessment labels behind the scenes. Close every complete lesson with a concise, high-signal **Takeaway** distilling the core models, judgments, and boundaries the learner can carry into real situations.
 
 ## Purposeful practice and strict assessment
 

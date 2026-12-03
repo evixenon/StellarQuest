@@ -108,3 +108,23 @@ html[data-theme="light"] {
 @media (max-width: 720px) {
   .dual-layer { grid-template-columns: 1fr; }
 }
+
+.takeaway {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 1.15rem 1.3rem;
+  margin: 1.6rem 0;
+}
+.takeaway h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+.takeaway ol {
+  margin-bottom: 0;
+}
+.takeaway li:last-child {
+  margin-bottom: 0;
+}

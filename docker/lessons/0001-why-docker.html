@@ -29,7 +29,7 @@
 
   <div class="callout">
     <strong>本课核心目标：</strong><br>
-    1. 用直白和专业两套语言，看懂 <strong>Docker 容器到底是什么</strong>；<br>
+    1. 看懂 <strong>Docker 容器到底是什么</strong>，以及它和宿主机内核的关系；<br>
     2. 分清 <strong>容器 vs 虚拟机</strong>，明白为什么一台服务器能跑几十个容器却塞不下几十个虚拟机；<br>
     3. 认清生产里天天打交道的三个词：<strong>镜像（Image）、容器（Container）、仓库（Registry）</strong>，以及 Docker <strong>管得了什么、管不了什么</strong>。
   </div>
@@ -58,20 +58,8 @@
   </div>
 
   <h2>2. 既然已经有虚拟机（VMware / KVM），为什么还要容器？</h2>
-  <p>在 Docker 普及之前，生产环境为了隔离两个互相打架的服务，主要靠<strong>虚拟机（VM）</strong>。我们把它们放到同一张桌子上对比一下：</p>
-
-  <div class="dual-layer">
-    <div class="layer-plain">
-      <span class="layer-tag">小白版</span>
-      <p><strong>虚拟机</strong>像在同一块地皮上盖<strong>好几栋独栋别墅</strong>：每栋别墅都得自己从零配齐一整套自来水厂、供电房、地暖锅炉（完整的 Guest 操作系统），光盖起来占好几个 G 的空间，开一次门还得等“开机自检”一两分钟。<br>
-      <strong>容器</strong>像盖一栋<strong>精装写字楼里的独立隔间</strong>：大楼共用同一套底层水电网（宿主机 Linux 内核），每个隔间只带自己的办公桌和门禁卡（应用程序 + 依赖库）。推门就能办公，几百兆起步，一秒内启动十个隔间都不喘气。</p>
-      <div class="analogy-limit"><strong>比喻边界：</strong>独栋别墅墙体更厚——虚拟机有独立内核，隔离强度更高；写字楼隔间共用底层管道（内核），如果内核本身出现严重漏洞，安全性不如虚拟机硬隔离。因此在公有云上，常见做法是<strong>“先开虚拟机隔离不同客户，再在虚拟机里面用 Docker 跑应用”</strong>，两者并不是谁彻底淘汰谁。</div>
-    </div>
-    <div class="layer-pro">
-      <span class="layer-tag">专业版</span>
-      <p>虚拟机通过 Hypervisor 虚拟化硬件，每个实例运行完整的 Guest OS 与独立内核，内存、磁盘与上下文切换开销显著；容器直接共享宿主机内核，免去 Guest OS 的启动与常驻开销，实现亚秒级拉起、极低的磁盘/内存冗余与更高的单机部署密度，但在内核级安全边界上弱于硬件虚拟化。</p>
-    </div>
-  </div>
+  <p>在 Docker 普及之前，生产环境为了隔离两个互相打架的服务，主要靠<strong>虚拟机（VM）</strong>。两者最根本的差距，就在于<strong>要不要为每个服务单养一套完整的操作系统</strong>：</p>
+  <p>虚拟机通过 Hypervisor 虚拟出一整套硬件，每个虚拟机里面都要跑一个独立的 Guest OS 和内核——就像在同一块地皮上盖好几栋独栋别墅，每栋都得从零配齐水电暖气，动辄几个 G、开机等一两分钟。而容器直接共享宿主机的 Linux 内核，只带走自己的应用和依赖库，就像写字楼里共用底层水电网的独立隔间，几百兆起步，一秒内能拉起十几个。</p>
 
   <table>
     <thead><tr><th>对比维度</th><th>传统虚拟机（VM）</th><th>Docker 容器</th></tr></thead>
@@ -84,27 +72,18 @@
     </tbody>
   </table>
 
-  <h2>3. 生产里天天挂在嘴边的三个词：镜像、容器、仓库</h2>
-  <p>分清这三个词，后续学所有 <code>docker</code> 命令都不会迷路：</p>
+  <p><strong>因此两者不是谁彻底淘汰谁：</strong>写字楼隔间再轻便，毕竟共用同一套底层管道（宿主机内核）。在公有云上为了防止不同客户之间越界，常见架构恰恰是<strong>先用虚拟机把不同客户隔开，再在虚拟机里面跑 Docker 容器</strong>。</p>
 
-  <div class="dual-layer">
-    <div class="layer-plain">
-      <span class="layer-tag">小白版</span>
-      <ul>
-        <li><strong>镜像（Image）＝ 只读的游戏光盘 / 蛋糕模具</strong>：刻好之后不能改。同一个模具可以做出一模一样的 100 块蛋糕。</li>
-        <li><strong>容器（Container）＝ 插上光盘正在玩的那一局游戏</strong>：你可以用同一张光盘同时开 3 个游戏存档（启动 3 个容器）。<strong>⚠️ 特别注意：</strong>你直接删掉这局游戏（删除容器），这一局里顺手记在桌面草稿纸上的临时存档也会跟着没了！</li>
-        <li><strong>仓库（Registry）＝ 存放光盘的软件商店 / 仓库</strong>：比如 Docker Hub 或公司私有镜像库（Harbor）。研发把镜像推上去，生产服务器从上面拉下来就能跑。</li>
-      </ul>
-    </div>
-    <div class="layer-pro">
-      <span class="layer-tag">专业版</span>
-      <ul>
-        <li><strong>Image（镜像）</strong>：不可变的只读分层文件系统模板及启动元数据（环境变量、入口命令等），支持内容寻址与分层复用。</li>
-        <li><strong>Container（容器）</strong>：镜像的一个可运行实例——在只读镜像层顶部挂载一层<strong>临时可写层（container layer）</strong>并启动指定进程。容器被删除时，该临时可写层一并销毁；生产持久化数据必须通过 Volume 或 Bind Mount 落在外部。</li>
-        <li><strong>Registry（镜像仓库）</strong>：按仓库名与标签（Tag，如 <code>nginx:1.27-alpine</code>）托管、分发和校验镜像层的服务端。</li>
-      </ul>
-    </div>
-  </div>
+  <h2>3. 生产里天天挂在嘴边的三个词：镜像、容器、仓库</h2>
+  <p>日常上线和排障时，一条最常见的流转路径是：<strong>仓库（Registry） → 镜像（Image） → 容器（Container）</strong>。分清这三者，后面学所有命令都不会乱：</p>
+  <dl>
+    <dt>仓库（Registry）</dt>
+    <dd>按名字和版本标签（Tag，如 <code>nginx:1.27-alpine</code>）存放和分发镜像的仓库，比如 Docker Hub 或公司内部的 Harbor。研发打包推上去，生产服务器直接拉下来。</dd>
+    <dt>镜像（Image）</dt>
+    <dd>不可变的<strong>只读分层模板</strong>，里面封好了应用代码、依赖库、环境变量和默认启动命令。同一份镜像就像刻好的只读光盘或蛋糕模具，可以反复用来起 100 个一模一样的实例，但你不会去直接“运行并修改”镜像本身。</dd>
+    <dt>容器（Container）</dt>
+    <dd>镜像真正跑起来的<strong>运行实例</strong>。Docker 会在只读镜像层的最上面，临时铺一层<strong>可写层（container layer）</strong>然后启动进程。<strong>关键边界：</strong>容器删掉时，这层临时可写层会跟着一起销毁；所以生产里需要持久保留的数据（比如数据库文件、用户上传），绝不能只写进容器默认目录，必须挂载外部存储。</dd>
+  </dl>
 
   <h2>4. 落到真实生产环境：Docker 到底带来了哪 4 样硬好处？</h2>
   <table>
@@ -175,10 +154,21 @@
     </details>
   </section>
 
+  <section class="takeaway">
+    <h2>本课 Takeaway · 带走这 5 个判断</h2>
+    <ol>
+      <li><strong>容器不是微型电脑，而是隔离进程：</strong>Linux 下所有容器共用宿主机唯一的 Linux 内核，靠 <code>Namespaces</code>（隔开各自看到的进程/文件/网络视图）、<code>Cgroups</code>（限制 CPU/内存上限）和分层文件系统实现隔离。</li>
+      <li><strong>容器 vs 虚拟机，省的是整个 Guest OS：</strong>虚拟机每个实例都要跑一套完整操作系统内核，启动慢、占内存；容器共用宿主机内核所以秒级启动、密度高，但多租户强安全隔离仍常与虚拟机搭配使用。</li>
+      <li><strong>镜像 → 容器 → 仓库的分工：</strong>镜像（Image）是不可变的只读模板；容器（Container）是镜像加上顶部一层临时可写层跑起来的实例；仓库（Registry）负责按版本 Tag 分发镜像。</li>
+      <li><strong>生产四大硬收益：</strong>环境一致告别“我电脑上好好的”、秒级回滚与扩缩容、同机多服务依赖不打架、环境配置写进代码可复现。</li>
+      <li><strong>三条不能忘的边界：</strong>Docker 不自动修代码 Bug；删容器会连带销毁默认可写层（持久化数据必须挂外部存储）；构建发布仍要注意 CPU 架构（如 ARM vs x86_64）。</li>
+    </ol>
+  </section>
+
   <div class="ask-teacher">
     <strong>第 1 课完成！接下来怎么走，由你的真实环境决定：</strong><br>
     做完上面的两道小题后，欢迎直接告诉我：<br>
-    1. 这套“两层表述法”读起来顺不顺，有没有哪句觉得还不够直白或有疑问？<br>
+    1. 本课里有没有哪一个概念或边界还有模糊感？<br>
     2. 你的生产/日常环境里主要怎么接触 Docker（比如：接手了一台已经跑着容器的服务器？用 <code>compose.yml</code> 拉起整套服务？还是需要自己写 <code>Dockerfile</code> 打包发布？）——我会据此直接为你定制第 2 课。
   </div>
 

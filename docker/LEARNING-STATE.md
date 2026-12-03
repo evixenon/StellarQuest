@@ -3,7 +3,7 @@
 ## Capabilities
 | Capability and scope | Goal | Current assessment | Conditions / limits | Evidence |
 | --- | --- | --- | --- | --- |
-| 理解 Docker 解决的生产痛点，区分镜像、容器、仓库、宿主机内核与虚拟机 | learning | Unknown | 第 1 课待学习与练习验证 | — |
+| 理解 Docker 解决的生产痛点，区分镜像、容器、仓库、宿主机内核与虚拟机 | learning | Exposed | 已阅读第 1 课并反馈易懂；练习作答与泛化应用尚未核验 | — |
 | 只读定位并观察运行中/已退出容器（状态、日志、配置与进入排查） | learning | Unknown | 后续课程待设计 | — |
 | 管理数据持久化（Volume / Bind Mount）与容器生命周期，避免重建丢数据 | learning | Unknown | 后续课程待设计 | — |
 | 编写 `Dockerfile` 构建镜像，并用 `compose.yml` 编排与排查多服务网络 | learning | Unknown | 后续课程待设计 | — |

@@ -33,6 +33,8 @@ Use these working distinctions agreed with this learner:
 - **Discrimination model (判别模型):** connect particular situations to the concepts they instantiate.
 - **Relational model (联结模型):** connect concepts in ways that support inference about situations.
 
+For the full agreed 渐构 (Modevol) terminology and diagnostic concepts (such as 内涵/外延, 下上结构/对象层/共象层, 判联分析, 知识坍缩/对象层丢失/共象层丢失/只记描述/类别固有观, 学习三步, and 组块), read [references/modevol-theory.md](./references/modevol-theory.md) on demand when designing lessons and contrasting cases, diagnosing learning gaps, or aligning terminology with the learner.
+
 A lesson may mix purposes; assess each by its own standard. Retrieval and spacing may support retention, but remembering descriptions does not substitute for constructing and validating models.
 
 Allow lookup by default when it matches real use. Identifying missing information, finding a source, locating and interpreting details, applying them and checking the result is itself a capability to teach and assess. Independent use of documentation counts as success when appropriate; memorizing syntax is not an additional graduation requirement. Set memory goals only when they serve the learner's purpose.

@@ -14,7 +14,7 @@ You want English technical reading to feel ordinary — docs, papers, tutorials,
 ## Constraints
 
 - **Primary track: assigned reading tasks** — teacher picks passages
-- **Source mix:** ~50% from `materials/` (whatever the learner adds — equal priority across files), ~50% teacher-chosen outside sources
+- **Source mix** stays roughly half from `materials/` (equal priority across files) and half from sources selected by the teacher. For the teacher-selected half, prioritize original English readings cited by other StellarQuest courses, especially passages or sections marked as directly relevant to a lesson. Independently sourced readings can fill gaps.
 - Do **not** restrict topics to a fixed “landscape” list; follow expanding interests and the materials folder as it grows
 - Full lessons with hard comprehension checks — not domain-labelling drills or TOC-only homework
 - Meta discussion may be in 中文; lesson content and practice are in English

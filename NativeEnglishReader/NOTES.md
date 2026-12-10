@@ -19,7 +19,7 @@
 ## How to teach
 
 - **Teacher assigns reading tasks** — passage + hard comprehension checks
-- **Source mix:** ~**50%** `materials/`, ~**50%** outside — when using materials, **do not deprioritize** any file (including CFA)
+- Follow the [source mix in the mission](MISSION.md#constraints). For teacher-selected readings, check the other course's `RESOURCES.md` and lesson citations first. Prefer a passage already marked as central to a lesson. Verify it in the original English source and give the learner the source and the exact section or page range. Use the passage to write comprehension checks on the claim, conditions, or implications.
 - Formats: **PDF with text layer** and **EPUB** are both usable. If extract fails / is hard → **tell the learner** (filename + why) so they can replace it. Format limit ≠ interest limit
 - **Outline / Quicksheet seeds** (e.g. CFA Schweser Quicksheet): usable as a **topic menu**. Teacher picks a concept from it, then builds the reading passage from **high-trust expanded sources** (curriculum-style explainers, textbooks, official defs) — not from the Quicksheet alone (it’s too telegram-dense for a full reading task). Prefer citing those sources in the lesson / RESOURCES.md
 - Full CFA notes PDF previously had empty extract; Quicksheet **is** parsable as a seed
@@ -46,7 +46,7 @@
 ## Teaching plan
 
 1. ~~Lessons 0008–0013~~ ✓ · **0014 materials: duration/convexity (CFA seed)** (in progress)
-2. After 0014: outside (~50/50); avoid recent topics including this fixed-income core
+2. After 0014, look first for a suitable marked passage from another StellarQuest course. Prefer a topic distinct from recent lessons, including fixed income.
 3. No vocab-B section
 
 

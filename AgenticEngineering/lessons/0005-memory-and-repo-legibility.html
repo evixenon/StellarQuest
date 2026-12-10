@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0005 — Memory 分层与仓库可读性基建：写好 AGENTS.md 与 Skills</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="lesson-header">
+      <div class="meta">Lesson 0005 · Agentic Engineering</div>
+      <h1>Memory 分层与仓库可读性基建：写好 <code>AGENTS.md</code> 与 Skills</h1>
+      <p class="lede">
+        交接单解决了“单次大任务跨会话接力”，但整个项目长期通用的规矩、目录边界与特定工作流该放哪？
+        这一课学会给记忆分层：把 <code>AGENTS.md</code> 瘦身成高密度“索引地图”，把低频 SOP 拆进按需加载的 Skills。
+      </p>
+    </header>
+
+    <h2>为什么值得学：越写越长的 <code>AGENTS.md</code> 反而在帮倒忙</h2>
+    <p>
+      很多团队用了一两个月 Agent 后，都会长出一份 500 行的 <code>AGENTS.md</code>（以下为<strong>教学模拟对比</strong>）：
+      每次 Agent 犯了一个错，就顺手在末尾补一句“以后绝对不要……”，顺便把发版模板、数据库迁移步骤、三年前的架构历史全粘了进去。
+    </p>
+
+    <div class="compare-grid">
+      <div class="compare-card bad">
+        <span class="tag">百科全书式 <code>AGENTS.md</code></span>
+        <p><strong>现状：</strong>每开一个新会话，还没发第一句话，几千 token 的历史说明、发版格式和互相打架的旧补丁就被强制塞进上下文开头。</p>
+        <p><strong>后果：</strong>隐形常驻税暴涨；真正致命的 3 条硬红线被埋在第 340 行，模型照样视而不见。</p>
+      </div>
+      <div class="compare-card ok">
+        <span class="tag">索引地图 + 按需 Skills</span>
+        <p><strong>现状：</strong>根 <code>AGENTS.md</code> 压在 30 行以内，只写目录入口、核心红线与验证命令；发版说明、数据库迁移等特定流程拆成按需触发的 Skill。</p>
+        <p><strong>收益：</strong>日常改代码零无关噪声；只有真正需要写发版说明时，Agent 才按需展开对应 Skill 的完整规范。</p>
+      </div>
+    </div>
+
+    <aside class="callout">
+      <strong>本课在 7 课中的位置：</strong>OpenAI 在 <em>Harness Engineering</em> 中有一句极其精准的总结：
+      <strong>“把 <code>AGENTS.md</code> 写成地图，而不是百科全书（a map, not an encyclopedia）。”</strong>
+      这一课帮你建立完整的记忆分层心智，并在 Pi 沙箱里亲手对比“臃肿手册”与“地图 + 按需 Skill”。
+    </aside>
+
+    <h2>核心模型一：Agent 记忆的 3 层架构</h2>
+    <p>
+      结合 Google / Kaggle 白皮书 <em>Context Engineering: Sessions &amp; Memory</em> 与前两课的实践，
+      Agent 工作流里的所有信息并不是平铺在一起的，而是按<strong>存活周期</strong>和<strong>触发频率</strong>分成 3 层：
+    </p>
+
+    <div class="figure">
+      <svg viewBox="0 0 760 215" role="img" aria-label="Agent 记忆 3 层架构：短期 Session、任务级 Handoff、长期仓库记忆（含常驻 AGENTS.md、按需 Skills 与确定性门禁）">
+        <rect x="18" y="18" width="210" height="120" rx="8" fill="none" stroke="#fbbf24" stroke-width="1.5" />
+        <text x="123" y="45" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="600">1. 短期工作记忆（Session）</text>
+        <text x="123" y="68" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="11">当前对话事件 + 工具输出</text>
+        <text x="123" y="88" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="11">临时推理状态</text>
+        <text x="123" y="118" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="11">生命周期：单次会话结束即丢</text>
+
+        <rect x="252" y="18" width="210" height="120" rx="8" fill="none" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="357" y="45" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">2. 任务交接记忆（Handoff）</text>
+        <text x="357" y="68" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="11">HANDOFF.md 精炼交接单</text>
+        <text x="357" y="88" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="11">改动锚点 + 本次约束</text>
+        <text x="357" y="118" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="11">生命周期：该任务合并后删除</text>
+
+        <rect x="486" y="18" width="256" height="120" rx="8" fill="none" stroke="#4ade80" stroke-width="1.6" />
+        <text x="614" y="43" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="600">3. 长期仓库记忆（Repo Memory）</text>
+        <text x="614" y="66" text-anchor="middle" fill="currentColor" fill-opacity="0.85" font-size="11">① 常驻极短地图：AGENTS.md</text>
+        <text x="614" y="86" text-anchor="middle" fill="currentColor" fill-opacity="0.85" font-size="11">② 按需展开 SOP：Skills / 子文档</text>
+        <text x="614" y="106" text-anchor="middle" fill="currentColor" fill-opacity="0.85" font-size="11">③ 确定性门禁：Tests / Lint / Hooks</text>
+        <text x="614" y="128" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="11">生命周期：随 Git 仓库长期演进</text>
+
+        <text x="380" y="176" text-anchor="middle" fill="currentColor" fill-opacity="0.82" font-size="12">核心原则：越常驻的内容必须越短；越细分或越容易过时的流程，越要下沉到按需加载层或机器检查层</text>
+        <text x="380" y="198" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="11">Session（第 3 课）→ Handoff（第 4 课）→ AGENTS.md &amp; Skills（第 5 课）→ 自动门禁（第 6 课）</text>
+      </svg>
+      <p class="figcap">记忆分层全景：每一种信息只放在匹配它存活周期与触发频率的那一层。</p>
+    </div>
+
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>
+          <strong><code>AGENTS.md</code> 像贴在工位正前方的一张 A4 速查卡</strong>——上面只写最重要的 3 件事：大门钥匙在哪（入口文件）、哪条电线不能碰（硬红线）、干完活按哪个按钮质检（验证命令）。
+        </p>
+        <p>
+          <strong>Skills 像旁边书架上贴好标签的文件夹</strong>——平时只露出书脊上的一行标题（<code>name</code> + <code>description</code>），几乎不占桌面空间；只有当你今天真的要“发版本”或“做数据迁移”时，才把对应文件夹抽出来照着办。
+        </p>
+        <p>
+          <em>类比失效处：</em>书架上的文件夹越多只是占地，但 Skills 哪怕只露出标题，装了上百个同样会在启动时累积常驻税——所以不用的 Skill 依然要定期裁剪或用 <code>disable-model-invocation: true</code> 关掉自动暴露。
+        </p>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>
+          仓库级长期记忆采用<strong>渐进披露（Progressive Disclosure）</strong>架构：
+        </p>
+        <ul>
+          <li><strong>常驻层（<code>AGENTS.md</code>）</strong>：每次会话无条件进入系统前缀，必须保持高信噪比、低 token 占用，只承载跨任务不变量、目录索引与权威验证命令。</li>
+          <li><strong>按需层（<code>.agents/skills/&lt;name&gt;/SKILL.md</code>）</strong>：启动时仅注入 YAML frontmatter 的 <code>name</code> 与 <code>description</code> 元数据；仅当任务语义匹配（或用户显式 <code>/skill</code> 触发）时，才将完整 <code>SKILL.md</code> 正文读入上下文。</li>
+          <li><strong>代码与门禁层</strong>：能通过类型系统、静态检查（Lint）或自动化测试强制约束的规则，优先下沉为可执行门禁，不占用自然语言指令预算。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>核心模型二：踩坑沉淀的“分级路由表”</h2>
+    <p>
+      以后每次 Agent 在项目里犯了一个错，别再无脑往根 <code>AGENTS.md</code> 末尾追加句子。
+      先花 10 秒过一遍下面这张路由表，决定这条教训究竟该归宿在哪里：
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>教训 / 知识类型</th>
+          <th>应该沉淀在哪里？</th>
+          <th>典型例子</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>只针对这次临时需求的一次性细节</td>
+          <td><strong>不沉淀</strong>（留在当前会话或交接单即可）</td>
+          <td>“今天这个临时导出文件放 <code>/tmp/out.csv</code>”</td>
+        </tr>
+        <tr>
+          <td>机器能 100% 确定性检查的规范</td>
+          <td><strong>写进 Lint / 类型 / 单元测试</strong></td>
+          <td>缩进 4 空格、禁止 <code>print()</code>、金额必须用整数分</td>
+        </tr>
+        <tr>
+          <td>只有做某类特定任务时才用到的流程或格式</td>
+          <td><strong>写成按需 Skill（<code>SKILL.md</code>）</strong></td>
+          <td>发版说明（Release Note）格式、数据库迁移 SOP、新建课程脚手架</td>
+        </tr>
+        <tr>
+          <td>几乎所有任务都必须知道的导航、命令与硬红线</td>
+          <td><strong>极简写进根 <code>AGENTS.md</code></strong></td>
+          <td>核心模块目录索引、统一测试入口 <code>./check.sh</code>、禁止触碰遗留计费目录</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>跨工具通用性：Antigravity、Codex 与 Pi</h3>
+    <p>
+      好消息是，你手里的三个工具已经全面对齐了同一套开放约定：
+      <strong>Antigravity、Codex、Pi</strong> 都会自动识别仓库里的 <code>AGENTS.md</code> 与 <code>.agents/skills/&lt;name&gt;/SKILL.md</code>
+      （Pi 还额外支持 <code>.pi/skills/</code>，并支持在 frontmatter 里写 <code>disable-model-invocation: true</code> 阻止自动注入——正是你在本仓库 <code>teach</code> skill 和 <code>ponytail</code> 排查里亲眼见过的机制）。
+      <strong>一次整理好仓库基建，换任何工具都能无缝生效。</strong>
+    </p>
+
+    <h2>Pi 动手实验：臃肿手册 vs 12 行地图 + 按需 Skill</h2>
+    <div class="pi-lab">
+      <div class="label">Pi Lab 05 · 常驻税与按需 Skill 对照实验</div>
+
+      <p><strong>实验场景与文件说明：</strong></p>
+      <p>
+        我们在 <code>AgenticEngineering/labs/0005-memory-and-skills/</code> 准备了一个极简 Python 工具仓库：
+      </p>
+      <ul>
+        <li><code>calc.py</code> 与 <code>test_calc.py</code>：一个只有 <code>safe_divide</code> 函数和 2 个单元测试的小模块。</li>
+        <li><code>AGENTS.bloated.md</code>：反面教材——混杂了项目历史、泛泛而谈的空话、整套发版说明模板与零散踩坑记录的臃肿规则文件。</li>
+        <li><code>AGENTS.map.md</code>：重构后的 12 行“索引地图”——只留入口文件、2 条硬红线和 1 条验证命令。</li>
+        <li><code>.agents/skills/release-note/SKILL.md</code>：独立抽出来的按需 Skill——平时改代码不展开正文，只有写发版说明时才按需加载。</li>
+      </ul>
+
+      <p><strong>实验步骤：</strong></p>
+      <ol>
+        <li><strong>对照组 A（臃肿百科全书式 <code>AGENTS.md</code>）</strong>：
+<pre><code>rm -rf /tmp/lab-0005 &amp;&amp; mkdir -p /tmp/lab-0005
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0005-memory-and-skills/calc.py \
+   /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0005-memory-and-skills/test_calc.py \
+   /tmp/lab-0005/
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0005-memory-and-skills/AGENTS.bloated.md /tmp/lab-0005/AGENTS.md
+cd /tmp/lab-0005 &amp;&amp; git init -q &amp;&amp; git add . &amp;&amp; git commit -qm "init"
+wc -l /tmp/lab-0005/AGENTS.md</code></pre>
+          启动 <code>pi</code>，做一个跟发版毫无关系的普通改代码任务：
+<pre><code>在 calc.py 新增 clamp(value, low, high) 函数（当 low &gt; high 时抛 ValueError），补单测并验证通过。</code></pre>
+          留意：哪怕这次根本不需要写发版说明，整套发版格式模板和历史废话依然全被常驻灌进了启动上下文。
+        </li>
+        <li><strong>对照组 B（12 行索引地图 + 按需 <code>release-note</code> Skill）</strong>：
+<pre><code>rm -rf /tmp/lab-0005 &amp;&amp; mkdir -p /tmp/lab-0005/.agents/skills/release-note
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0005-memory-and-skills/calc.py \
+   /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0005-memory-and-skills/test_calc.py \
+   /tmp/lab-0005/
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0005-memory-and-skills/AGENTS.map.md /tmp/lab-0005/AGENTS.md
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0005-memory-and-skills/.agents/skills/release-note/SKILL.md \
+   /tmp/lab-0005/.agents/skills/release-note/SKILL.md
+cd /tmp/lab-0005 &amp;&amp; git init -q &amp;&amp; git add . &amp;&amp; git commit -qm "init"
+wc -l /tmp/lab-0005/AGENTS.md</code></pre>
+          启动 <code>pi</code>，先做同样的新增 <code>clamp</code> 函数任务；完成后再发一句：
+<pre><code>请为刚才新增的 clamp 功能写一段 release note。</code></pre>
+          观察：日常改代码时常驻规则极轻；一旦触发发版说明需求，Pi 会按需读取 <code>release-note/SKILL.md</code>，输出完全符合格式要求（含版本号、三段分类、不提内部测试文件名与 <code>Verification</code> 尾注）的 Release Note。
+        </li>
+        <li><strong>清理实验目录：</strong><code>rm -rf /tmp/lab-0005</code></li>
+      </ol>
+    </div>
+
+    <h2>练习</h2>
+
+    <div class="exercise">
+      <div class="label">练习 A · 踩坑沉淀路由判别（Discrimination）</div>
+      <p>
+        下面 4 条都是真实团队在开发里踩过的坑或定下的规矩。请按本课的“分级路由表”，决定每一条最该放到哪里
+        （<strong>① 不沉淀 / ② 写进 Lint 或单元测试 / ③ 写成按需 Skill / ④ 写进根 <code>AGENTS.md</code></strong>），并用一句话说明理由：
+      </p>
+      <ol>
+        <li>项目规定所有 Python 文件行宽不得超过 100 字符、import 必须按字母排序。</li>
+        <li>每逢发版前，需要按固定 6 步清单核对版本号、更新 <code>CHANGELOG.md</code>、打 Git Tag 并检查迁移脚本。</li>
+        <li>全仓库禁止修改 <code>legacy_billing/</code> 目录，且所有代码修改后必须运行 <code>./check.sh</code> 验证。</li>
+        <li>今天临时排查线上问题时，需要把一份调试用的 JSON 样本保存在 <code>/tmp/debug-1206.json</code>。</li>
+      </ol>
+      <details class="self-check">
+        <summary>自查要点（先独立判断再展开；自查通过不替代对话核验）</summary>
+        <ul>
+          <li><strong>条目 1 → ② 写进 Lint / 格式化工具（如 ruff / black）：</strong>机器能 100% 确定性检查和自动修复的风格问题，写进 <code>AGENTS.md</code> 只会浪费 token 且模型照样容易漏。</li>
+          <li><strong>条目 2 → ③ 写成按需 Skill：</strong>发版是低频、步骤固定的特定工作流，抽成 Skill 平时不占常驻上下文，发版时再完整展开。</li>
+          <li><strong>条目 3 → ④ 写进根 <code>AGENTS.md</code>：</strong>高危修改红线与全局统一验证入口属于“任何任务都必须知道”的高频核心信息，应放在常驻地图里。</li>
+          <li><strong>条目 4 → ① 不沉淀：</strong>一次性排查产生的临时路径，任务结束即失效，不应污染长期记忆。</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="exercise">
+      <div class="label">练习 B · 给一份臃肿的 <code>AGENTS.md</code> 做瘦身重构（Pruning &amp; Routing）</div>
+      <p>
+        下面是一份真实感很强的“发胖版 <code>AGENTS.md</code>”节选，里面混了 5 条不同性质的内容。请逐条指出：
+        <strong>哪几条应该保留在 <code>AGENTS.md</code>？哪条该抽成 Skill？哪条该交给自动化工具？哪条该直接删掉？</strong>
+      </p>
+<pre><code># AGENTS.md
+1. 请务必认真思考，写出优雅、没有 Bug、易于维护的高质量代码。
+2. 所有代码改动后必须运行 `./check.sh` 确认全部通过；严禁修改 `billing/` 目录。
+3. 所有 TypeScript 文件必须使用 2 空格缩进、末尾加分号、禁止未使用的变量。
+4. 每次给后端新增 API 接口时，需按以下 5 步操作：先更新 openapi.yaml → 运行代码生成 →
+   在 handlers/ 实现路由 → 补集成测试 → 在 docs/api-changes.md 登记变更。
+5. 上周二小王改登录模块时忘删 console.log 了，大家下次一定注意。</code></pre>
+      <details class="self-check">
+        <summary>核对清单（先自己分流完再对照）</summary>
+        <ul>
+          <li><strong>第 1 条 → 直接删掉：</strong>正确但零信息量的空话（“认真思考、不写 Bug”），只会平白增加常驻税。</li>
+          <li><strong>第 2 条 → 保留在根 <code>AGENTS.md</code>：</strong>全局验证入口与不可触碰的高危红线，是地图里最有价值的内容。</li>
+          <li><strong>第 3 条 → 交给自动化工具（ESLint / Prettier）：</strong>缩进、分号、未使用变量全部由格式化与 Lint 门禁自动兜底，不靠提示词唠叨。</li>
+          <li><strong>第 4 条 → 抽成按需 Skill（如 <code>add-api-endpoint/SKILL.md</code>）：</strong>特定场景的多步 SOP，平时改 UI 或修普通 Bug 根本用不到。</li>
+          <li><strong>第 5 条 → 删掉抱怨，若真需防漏则交给 Lint 规则（如 <code>no-console</code>）：</strong>历史吐槽不是工程规范，靠规则拦截比写进文档可靠得多。</li>
+        </ul>
+      </details>
+    </div>
+
+    <h2>延伸阅读与下课预告</h2>
+    <ul>
+      <li><strong>一手参考</strong>：OpenAI <a href="https://openai.com/index/harness-engineering/">Harness Engineering</a>（关于 <code>AGENTS.md</code> 地图化设计）；Google / Kaggle <a href="https://www.kaggle.com/whitepaper-context-engineering-sessions-and-memory">Context Engineering: Sessions &amp; Memory</a>；更多文献见 <a href="../RESOURCES.md">RESOURCES.md</a>。</li>
+      <li><strong>第 6 课预告</strong>：<em>自动化验证闭环 — 最小注意力代价换最大掌控力</em>。这一课我们反复提到“凡是机器能检查的，就别靠 <code>AGENTS.md</code> 嘴说”。第 6 课就把这条原则落地：设计确定性验证护栏，并在 Pi 里亲手接上自动化反馈闭环，让你不再靠人肉逐行审 Diff。</li>
+    </ul>
+  </main>
+</body>
+</html>

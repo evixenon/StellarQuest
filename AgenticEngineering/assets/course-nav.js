@@ -27,7 +27,9 @@
     lessons: [
       { file: "0001-intent-and-boundaries.html", title: "Lesson 0001 · 意图、边界与验收契约" },
       { file: "0002-model-and-harness.html", title: "Lesson 0002 · Agent = Model + Harness" },
-      { file: "0003-agent-loop-and-context-rot.html", title: "Lesson 0003 · 拆解 Agent Loop 与 Context Rot" }
+      { file: "0003-agent-loop-and-context-rot.html", title: "Lesson 0003 · 拆解 Agent Loop 与 Context Rot" },
+      { file: "0004-context-engineering-and-handoff.html", title: "Lesson 0004 · Context Engineering：隔离与交接" },
+      { file: "0005-memory-and-repo-legibility.html", title: "Lesson 0005 · Memory 分层与 AGENTS.md / Skills" }
     ]
   };
 

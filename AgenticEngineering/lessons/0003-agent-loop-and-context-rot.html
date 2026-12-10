@@ -34,7 +34,7 @@
 
     <aside class="callout">
       <strong>本课在 7 课中的位置：</strong>第 2 课拆出了 Harness 的 4 层外壳；这一课掀开第 3 层（<strong>Context &amp; Loop</strong>）的盖子——
-      看懂每一轮工具调用怎么把上下文撑爆、怎么触发 <strong>Context Rot（上下文腐化）</strong>，并在 Pi 沙箱里亲手截断最常见的一类噪声源。
+      看懂每一轮工具调用怎么把上下文撑爆、怎么触发 <strong>Context Rot（上下文腐化）</strong>，并学会<strong>设计“抗噪声验证入口”且通过 <code>AGENTS.md</code> 接进你的 Harness</strong>。
     </aside>
 
     <h2>核心模型一：拆开 Agent Loop（无状态模型 + 全量历史滚雪球）</h2>
@@ -145,60 +145,73 @@
       <li><strong>过度发散</strong>：你只让改一个函数，它忽然顺手重写周边三个无关模块。</li>
       <li><strong>敷衍收尾</strong>：没跑验证命令就声称“应该没问题了”，或只测了无关分支。</li>
     </ol>
+
+    <h3>设计“抗噪声验证入口”的 3 条 Harness 原则</h3>
     <p>
-      <strong>成品对照：</strong>Codex 会在后台自动触发 <strong>Context Compaction（上下文压缩）</strong>，把老旧的工具过程压成摘要；
-      Antigravity 则提供了 <code>/compact</code> 手动压缩与 <strong>子代理隔离</strong>（把大量试错/调研丢给子代理，不污染主会话窗口）。
-      但在进入第 4 课的“隔离与压缩”之前，我们先把最立竿见影的一刀砍在源头——<strong>控制工具输出体积</strong>。
+      在进入第 4 课的“隔离与压缩”之前，最立竿见影的一刀是砍在源头——<strong>不让“话痨构建/测试命令”直接把几百行废话倒进 Agent Loop</strong>。
+      作为工程师，你不需要自己手写复杂的 Shell 技巧，而是要牢记<strong>给 Agent 用的验证入口必须满足哪 3 条契约</strong>（完全可以让 Agent 帮你把脚本生成出来，再写进 <code>AGENTS.md</code> 强制使用）：
+    </p>
+    <ol>
+      <li><strong>成功静默（Quiet on Pass）</strong>：全部通过时只打印 1 行 <code>PASS</code>，不要把 400 行正常日志灌进上下文。</li>
+      <li><strong>失败截断（Bounded on Fail）</strong>：失败时只吐出末尾最关键的报错段落（例如最后 25 行），砍掉前面无用的编译进度刷屏。</li>
+      <li><strong>保留非零退出码（Preserve Exit Code）</strong>：测试失败时，包装命令的退出码必须仍然是非零——如果因为简单加了个过滤管道导致退出码被吞成 <code>0</code>，Agent 会误以为“测试全过了”！</li>
+    </ol>
+    <p>
+      <strong>成品对照：</strong>Codex 会在后台自动触发 <strong>Context Compaction（上下文压缩）</strong>；
+      Antigravity 提供了 <code>/compact</code> 手动压缩与 <strong>子代理隔离</strong>。但无论用哪家工具，把“话痨命令”换成干净的验证入口，都是省 token、提准确率、减轮次的最划算一步。
     </p>
 
-    <h2>Pi 动手实验：亲自测量并砍掉 95% 的工具噪声</h2>
+    <h2>Pi 动手实验：对比“话痨命令”与“干净验证入口”</h2>
     <div class="pi-lab">
-      <div class="label">Pi Lab 03 · 观察与截断 400 行噪声测试器</div>
-      <p>
-        我们在 <code>AgenticEngineering/labs/0003-context-rot/</code> 准备了 3 个极简 Python 文件（照例拷贝到 <code>/tmp/lab-0003</code> 彻底隔离）。
-        先看清里面的核心源码——整个仓库只有几十行：
-      </p>
-<pre><code># parser.py
-def parse_kv_line(line: str) -&gt; tuple[str, str]:
-    stripped = line.strip()
-    if not stripped or "=" not in stripped:
-        raise ValueError(f"invalid kv line: {line!r}")
-    # BUG: 缺少 maxsplit=1，遇到 TOKEN=abc== 时会因切出多个 '=' 而崩溃
-    key, value = stripped.split("=")
-    return key.strip(), value.strip()</code></pre>
-<pre><code># noisy_runner.py（模拟真实项目里动辄吐出 400 行废话的测试脚本）
-def main() -&gt; int:
-    for i in range(1, 381):
-        print(f"[INFO] step={i:03d} cache=miss module=core.worker.{i % 12} ...")
-    suite = unittest.defaultTestLoader.discover(".", pattern="test_*.py")
-    result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
-    return 0 if result.wasSuccessful() else 1</code></pre>
+      <div class="label">Pi Lab 03 · 噪声输出对照实验</div>
+
+      <p><strong>实验场景与文件说明：</strong></p>
+      <ul>
+        <li><code>parser.py</code>：<strong>唯一需要修的业务代码</strong>。它负责解析 <code>KEY=VALUE</code> 配置行，里面故意埋了一个真实小 Bug（当值里包含 <code>=</code>，比如 <code>TOKEN=abc==</code> 时会报错崩溃）。</li>
+        <li><code>test_parser.py</code>：<strong>3 个单元测试</strong>，其中第 3 个测试正好会触发这个 Bug。</li>
+        <li><code>noisy_runner.py</code>：<strong>模拟真实项目里的“话痨测试命令”（不要修它）</strong>。它每次运行都会先往终端狂刷 380 行无用的 <code>[INFO]</code> 构建日志，最后才打印出真正有用的 10 行报错。</li>
+        <li><code>check.sh</code> 与 <code>AGENTS.sample.md</code>：<strong>用于对照组 B 的 Harness 配件</strong>。<code>check.sh</code> 封装了上面那 3 条抗噪声原则；<code>AGENTS.sample.md</code> 告诉 Agent 以后禁止直接跑 <code>noisy_runner.py</code>，必须跑 <code>./check.sh</code>。</li>
+      </ul>
 
       <p><strong>实验步骤：</strong></p>
       <ol>
-        <li>按隔离原则只拷贝 3 个代码文件到 <code>/tmp/lab-0003</code>，先亲手量一下原始噪声有多重：
+        <li><strong>初始化隔离目录 <code>/tmp/lab-0003</code></strong>（只拷 3 个基础文件），先亲眼确认一次原始命令有多话痨：
 <pre><code>rm -rf /tmp/lab-0003 &amp;&amp; mkdir -p /tmp/lab-0003
 cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0003-context-rot/parser.py \
    /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0003-context-rot/test_parser.py \
    /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0003-context-rot/noisy_runner.py \
    /tmp/lab-0003/
 cd /tmp/lab-0003 &amp;&amp; git init -q &amp;&amp; git add . &amp;&amp; git commit -qm "init"
-python3 noisy_runner.py | wc -l    # 看看一共多少行
-python3 noisy_runner.py | wc -c    # 看看一次 bash 往上下文里灌多少字节</code></pre>
+python3 noisy_runner.py | wc -l    # 你会亲眼看到输出了 400 行</code></pre>
         </li>
-        <li><strong>对照组 A（直接把噪声命令喂给 Pi）</strong>：在 <code>/tmp/lab-0003</code> 启动 <code>pi</code>，让它用 <code>python3 noisy_runner.py</code> 排查并修好 <code>parser.py</code>。注意看每轮 <code>bash</code> 回传了多少屏幕的 <code>[INFO]</code> 废话（而在 5 轮任务里这些废话会在上下文里留到结束）。</li>
-        <li><strong>对照组 B（把“静默过滤”套在命令外面）</strong>：重置目录后，先用你在下面练习 B 里写好的短包装脚本（成功只打 1 行 <code>PASS</code>，失败只留最后 25 行），再让 Pi 跑那个干净命令修同一个 Bug——体会 Observation 体积锐减 95% 后整个循环的清爽感。</li>
+        <li><strong>对照组 A（无 Harness 包装，直接给话痨命令）</strong>：在 <code>/tmp/lab-0003</code> 启动 <code>pi</code>，发送：
+<pre><code>运行 python3 noisy_runner.py，根据报错修好 parser.py 的 Bug，修完再跑一次确认通过。</code></pre>
+          <strong>观察重点（不要只看有没有修好）：</strong>
+          <ul>
+            <li>强模型面对 400 行刷屏往往会自己想办法自救——比如先重定向写临时文件 <code>run.log</code>、再用 <code>grep</code> 过滤、修完再删临时文件；</li>
+            <li>数一下它为此<strong>多花了多少次工具调用和轮次</strong>，并留意界面底部的上下文 token 占用。</li>
+          </ul>
+        </li>
+        <li><strong>对照组 B（接入现成 <code>check.sh</code> + <code>AGENTS.md</code>）</strong>：重置目录，直接拷入准备好的 Harness 配件：
+<pre><code>cd /tmp/lab-0003 &amp;&amp; git restore . &amp;&amp; git clean -fd
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0003-context-rot/check.sh /tmp/lab-0003/
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0003-context-rot/AGENTS.sample.md /tmp/lab-0003/AGENTS.md
+chmod +x /tmp/lab-0003/check.sh</code></pre>
+          重新启动 <code>pi</code>，发送一句更省心的话：
+<pre><code>运行验证命令定位并修好 parser.py 的 Bug，修完确认通过。</code></pre>
+          <strong>观察重点：</strong>对比对照组 A——Pi 有没有乖乖直接跑 <code>./check.sh</code>？是不是省掉了写 <code>run.log</code> 和 <code>grep</code> 擦屁股的绕路步骤、修完只回传了一行 <code>PASS</code>？
+        </li>
         <li><strong>清理实验目录：</strong><code>rm -rf /tmp/lab-0003</code></li>
       </ol>
     </div>
 
-    <h2>有目的的练习（做完再对照参考）</h2>
+    <h2>练习</h2>
 
     <div class="exercise">
       <div class="label">练习 A · Context Rot 归因与止损判别（Discrimination）</div>
       <p>
         遇到下面 3 种真实多轮卡壳现场时，分别对应哪一类 Context Rot 元凶（<strong>巨型工具输出 / 失败试错尸体 / 隐形常驻税</strong>）？
-        下一步最省注意力的止损动作是什么（<strong>包装裁剪命令 / 执行 <code>/compact</code> / 保留结论直接开新会话</strong>）？
+        下一步最省注意力的止损动作是什么（<strong>换成抗噪声验证入口 / 关掉无关全局 Skill 再重开 / 保留结论直接开新会话</strong>）？
       </p>
       <ol>
         <li>你在 <code>/tmp</code> 刚新建一个纯测试目录跑 Pi，第一句话还没发几句，日志里却显示模型正在按一个你半个月前装过的全局 <code>SKILL.md</code> 规矩在输出长篇模板。</li>
@@ -208,41 +221,32 @@ python3 noisy_runner.py | wc -c    # 看看一次 bash 往上下文里灌多少�
       <details class="self-check">
         <summary>自查要点（先独立判断再展开；自查通过不替代对话核验）</summary>
         <ul>
-          <li><strong>场景 1 → 隐形常驻税：</strong>根因是全局目录里未停用的 Skill 注入了竞争指令。止损动作：在全局设置（如 <code>settings.json</code> 或 <code>disable-model-invocation: true</code>）关掉无关全局 Skill 再重开新会话，别在当前会话里用口头纠正跟启动提示词打架。</li>
+          <li><strong>场景 1 → 隐形常驻税：</strong>根因是全局目录里未停用的 Skill 注入了竞争指令。止损动作：在全局配置（<code>settings.json</code> 或 <code>disable-model-invocation: true</code>）关掉无关全局 Skill 再重开新会话，别在当前会话里用口头纠正跟启动提示词打架。</li>
           <li><strong>场景 2 → 失败试错尸体（锚定效应）：</strong>历史里堆了 4 轮错路，<code>/compact</code> 也未必能洗干净错路锚点。止损动作：把已确认的事实和真实报错总结成 5 行，<strong>直接开一个干净的新会话</strong>重新切入（第 4 课会专门封装这个 Handoff 动作）。</li>
-          <li><strong>场景 3 → 巨型工具输出：</strong>核心症状是 Observation 信噪比太低。止损动作：在终端/脚本层做“成功静默、失败只取尾部或 grep 关键段落”的输出裁剪包装，不让 1200 行废话进上下文。</li>
+          <li><strong>场景 3 → 巨型工具输出：</strong>核心症状是 Observation 信噪比太低。止损动作：给仓库配一个抗噪声验证入口（成功静默、失败截尾且保留退出码），并写进 <code>AGENTS.md</code> 强制 Agent 使用。</li>
         </ul>
       </details>
     </div>
 
     <div class="exercise">
-      <div class="label">练习 B · 写一个抗噪声验证包装（Model Construction &amp; Boundary Testing）</div>
+      <div class="label">练习 B · 把“抗噪声入口”委派给 Agent 并接入 Harness（Delegation &amp; Wiring）</div>
       <p>
-        针对上面 <code>/tmp/lab-0003/noisy_runner.py</code>，写一个不到 10 行的 Bash 命令或 <code>check.sh</code> 包装脚本，供 Agent 每次验证时调用。
-        <strong>硬性要求（缺一不可）：</strong>
+        真实工作里，你不需要自己手写 Bash 脚本去包 <code>npm test</code> 或 <code>make test</code>——你应该<strong>让 Agent 替你写脚本，并用规则确保以后每次新会话都会自动用它</strong>。
+      </p>
+      <p>
+        假设你接手了一个项目，它的原始测试命令是 <code>python3 noisy_runner.py</code>（每次输出 400 行 <code>[INFO]</code> 日志）。请用自然语言写出下面两段内容：
       </p>
       <ol>
-        <li>所有测试通过时：只输出 1 行简洁状态（如 <code>PASS</code>），不输出那 380 行 <code>[INFO]</code>，且脚本退出码为 <code>0</code>；</li>
-        <li>测试失败时：只输出最后的错误段落（例如最后 25 行），不刷屏；</li>
-        <li><strong>关键边界陷阱：</strong>测试失败时，包装脚本的退出码<strong>必须仍然是非零</strong>（不能因为加了 <code>| tail -n 25</code> 而把退出码变成 <code>0</code>，否则 Agent 会误以为测试通过！）。</li>
+        <li><strong>一段给 Pi / Codex 的任务契约</strong>（用上第 1 课的四件套）：委派它帮你生成一个 <code>check.sh</code> 包装脚本。你需要在契约里钉死抗噪声入口的 <strong>3 条核心行为要求</strong>，以及“不能动原测试脚本”的修改红线。</li>
+        <li><strong>2–3 行写进 <code>AGENTS.md</code> 的项目规则</strong>：确保以后任何新开会话的 Agent 都知道<strong>禁止直接跑原始噪声命令、改走新入口</strong>。</li>
       </ol>
       <details class="self-check">
-        <summary>参考写法与边界提示（先自己写完再对照）</summary>
-<pre><code>#!/usr/bin/env bash
-set -u
-out=$(python3 noisy_runner.py 2&gt;&amp;1)
-rc=$?
-if [ "$rc" -eq 0 ]; then
-  echo "PASS"
-else
-  printf '%s\n' "$out" | tail -n 25
-fi
-exit "$rc"</code></pre>
-        <p>
-          <strong>为什么不用直接管道 <code>python3 noisy_runner.py | tail -n 25</code>？</strong>
-          因为在默认 Bash 下，管道的退出码是最后一个命令（<code>tail</code>）的退出码 <code>0</code>，会直接把测试失败伪装成成功；
-          而捕获输出 + 保存 <code>rc=$?</code>（或用 <code>set -o pipefail</code>）才能同时做到“砍掉 95% 噪声”和“不丢失失败信号”。
-        </p>
+        <summary>核对清单（写完后对照检查，不追求字面一致）</summary>
+        <ul>
+          <li>你的委派契约里是否明确钉死了 3 条行为要求：<strong>① 全通过时只输出极短成功标记（如 <code>PASS</code>）；② 失败时只输出最后 N 行报错；③ 失败时退出码必须保持非零（不能被管道吞成 0）</strong>？</li>
+          <li>是否写了<strong>修改红线</strong>（只新增 <code>check.sh</code>，不改 <code>noisy_runner.py</code> 或业务代码）和<strong>验收方式</strong>（分别在失败态和通过态验证输出行数与退出码）？</li>
+          <li>你的 <code>AGENTS.md</code> 规则是否同时包含<strong>正向入口</strong>（“运行 <code>./check.sh</code> 验证”）与<strong>负向禁令</strong>（“禁止直接运行 <code>python3 noisy_runner.py</code>”）？</li>
+        </ul>
       </details>
     </div>
 

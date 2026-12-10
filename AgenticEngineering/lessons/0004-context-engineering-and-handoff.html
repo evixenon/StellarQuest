@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0004 — Context Engineering：把注意力窗口当稀缺内存管</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="lesson-header">
+      <div class="meta">Lesson 0004 · Agentic Engineering</div>
+      <h1>Context Engineering：把注意力窗口当稀缺内存管</h1>
+      <p class="lede">
+        第 3 课砍掉了“话痨测试命令”的噪声，但如果一个任务本身就得先翻十几个文件做调研，再动手写代码，
+        上下文依然会膨胀。这一课学会把上下文当成稀缺内存来管理：单任务隔离、调研与实现拆分、以及跨会话交接（Handoff）。
+      </p>
+    </header>
+
+    <h2>为什么值得学：同一个会话里“既调研又写代码”的隐形代价</h2>
+    <p>
+      设想这样一个常见的开发过程（以下为<strong>教学模拟对比</strong>，用于展示工作流差异）：
+      你要在一个陌生模块里加一个新功能。开工前必须先弄清数据结构、调用链、异常处理和既有测试。
+    </p>
+
+    <div class="compare-grid">
+      <div class="compare-card bad">
+        <span class="tag">单会话一竿子到底</span>
+        <p><strong>过程：</strong>在同一个会话里让 Agent 翻了 8 个文件、查了 3 条无关调用链、排除了 2 个疑似坑位，确认方案后直接说“好，开始写吧”。</p>
+        <p><strong>问题：</strong>真正开始写代码时，窗口里已经塞进了上万 token 的调研过程和被否决的旧假设；模型一边写代码、一边还被前面排雷时读过的无关文件牵扯注意力，改完你还得从头细看所有 Diff。</p>
+      </div>
+      <div class="compare-card ok">
+        <span class="tag">调研 → 交接单 → 干净会话实现</span>
+        <p><strong>过程：</strong>会话 1 只读调研，结束时压缩成一份 15 行的 <code>HANDOFF.md</code>；你花 30 秒审完交接单，再新开会话 2 照单实现。</p>
+        <p><strong>收益：</strong>人只在 15 行交接单上拍一次板（注意力极低）；会话 2 从第 1 轮开始就是零历史噪声的满格状态，直接直奔目标文件改完并验证。</p>
+      </div>
+    </div>
+
+    <aside class="callout">
+      <strong>本课在 7 课中的位置：</strong>第 3 课看清了上下文为什么会腐化；这一课学习主动治理上下文的 3 套战术，
+      并在 Pi 上亲手跑通<strong>只读调研 → 产出交接单 → 新会话实现</strong>的两阶段工作流。
+    </aside>
+
+    <h2>核心模型一：从 Prompt Engineering 到 Context Engineering</h2>
+    <p>
+      Google 与 Kaggle 联合发布的白皮书 <em>Context Engineering: Sessions &amp; Memory</em> 指出：
+      当工作从单轮问答演进到多步 Agent 执行后，决定成败的关键不再是“把一句提示词措辞写得多华丽”，
+      而是<strong>在每一个执行节点，精确控制模型窗口里装了什么、没装什么</strong>。
+    </p>
+
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>
+          <strong>Prompt Engineering 像“反复打磨一封邮件的措辞”；Context Engineering 像“管理电脑内存（RAM）”。</strong>
+        </p>
+        <p>
+          内存容量有限，开着十几个用不上的后台程序（无关文件、历史试错、上个任务的聊天记录），电脑就会卡顿出错。
+          真正高效的做法是：<strong>只把当前这一步必需的资料加载进内存，用完就释放，换任务就清场重开。</strong>
+        </p>
+        <p>
+          <em>类比失效处：</em>电脑内存满了会直接报错 OOM（显性失败）；但大模型的上下文窗口即使只用了一半，只要信噪比变差，
+          输出质量就会<strong>悄悄滑坡（隐性退化）</strong>，不会弹错误提示提醒你。
+        </p>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>
+          <strong>Context Engineering</strong> 是对 Agent 每轮推理输入（<code>messages</code>）的动态装配、隔离与生命周期管理，核心围绕 3 个操作：
+        </p>
+        <ul>
+          <li><strong>按需装入（Just-in-Time Loading）</strong>：只提供当前阶段的最小入口锚点，避免开局全盘塞入无关文档。</li>
+          <li><strong>主动隔离（Isolation）</strong>：将高探索成本的调研/试错上下文与精准修改的代码实现上下文物理隔开。</li>
+          <li><strong>阶段交接（Handoff）</strong>：用高密度结构化产物替代冗长聊天历史，把跨阶段信息压缩成确定的接口与约束。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>核心模型二：保持上下文“保鲜”的 3 套战术</h2>
+
+    <div class="figure">
+      <svg viewBox="0 0 760 175" role="img" aria-label="两阶段隔离工作流：会话 1 只读调研产出精简 HANDOFF.md，人工 30 秒审阅后由全新的会话 2 干净实现并验收">
+        <rect x="16" y="24" width="190" height="84" rx="8" fill="none" stroke="#fbbf24" stroke-width="1.5" />
+        <text x="111" y="52" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="600">会话 1：只读调研</text>
+        <text x="111" y="74" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="11">翻文件 / 查调用链 / 排雷</text>
+        <text x="111" y="93" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="11">禁止修改业务代码</text>
+
+        <line x1="206" y1="66" x2="262" y2="66" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5" />
+        <polygon points="262,62 270,66 262,70" fill="currentColor" fill-opacity="0.75" />
+
+        <rect x="272" y="18" width="214" height="96" rx="8" fill="none" stroke="#38bdf8" stroke-width="1.6" />
+        <text x="379" y="44" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">HANDOFF.md（交接单）</text>
+        <text x="379" y="65" text-anchor="middle" fill="currentColor" fill-opacity="0.82" font-size="11">① 改动锚点  ② 业务不变量</text>
+        <text x="379" y="84" text-anchor="middle" fill="currentColor" fill-opacity="0.82" font-size="11">③ 修改红线  ④ 验收命令</text>
+        <text x="379" y="104" text-anchor="middle" fill="#4ade80" font-size="11" font-weight="600">人工 30 秒审阅拍板</text>
+
+        <line x1="486" y1="66" x2="542" y2="66" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5" />
+        <polygon points="542,62 550,66 542,70" fill="currentColor" fill-opacity="0.75" />
+
+        <rect x="552" y="24" width="192" height="84" rx="8" fill="none" stroke="#4ade80" stroke-width="1.5" />
+        <text x="648" y="52" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="600">会话 2：全新干净实现</text>
+        <text x="648" y="74" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="11">零历史垃圾，满格注意力</text>
+        <text x="648" y="93" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="11">照单改动 + 运行验收</text>
+
+        <text x="380" y="148" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="12">调研产生的上万 token 探索过程留在会话 1 直接丢弃，只把 15 行高密度结论带进会话 2</text>
+      </svg>
+      <p class="figcap">调研与实现分离：用一份极短的 <code>HANDOFF.md</code> 同时完成“上下文清场”和“人类低成本把关”。</p>
+    </div>
+
+    <h3>1. 单任务单会话（One Task, One Session）</h3>
+    <p>
+      一条最容易立刻省心的铁律：<strong>一个独立功能或 Bug 对应一个会话；做完就关，绝不在同一个窗口里顺手聊毫不相干的下一个需求。</strong>
+      上一个任务的几十轮代码片段留在历史里，对下一个任务来说全是纯噪声。
+    </p>
+
+    <h3>2. 调研与实现分离（Research → Handoff → Implement）</h3>
+    <p>
+      凡是涉及多个文件、或你对旧代码还不熟的任务，都值得把过程切成两段，中间只用一份 15–25 行的 <code>HANDOFF.md</code> 衔接。
+      一份合格的交接单只留 <strong>4 块高密度信息</strong>（严禁把整段几十行源码复制粘进去）：
+    </p>
+    <ol>
+      <li><strong>改动锚点</strong>：精确到文件路径与函数名（只列要动的文件与关键参考文件）。</li>
+      <li><strong>业务规则与不变量</strong>：这次改动必须满足的新行为，以及绝不能破坏的旧契约。</li>
+      <li><strong>修改红线（Non-goals）</strong>：明确哪些文件、签名或依赖禁止触碰。</li>
+      <li><strong>验收命令与测试点</strong>：一条可执行的测试命令 + 需要新增覆盖的关键用例。</li>
+    </ol>
+
+    <h3>3. 什么时候用“压缩（Compact）”，什么时候必须“重开（Fresh Start）”？</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>当前处境</th>
+          <th>推荐动作</th>
+          <th>原因</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>同一任务小改动，不到 5 轮，方向清晰</td>
+          <td><strong>直接继续聊</strong></td>
+          <td>上下文干净，且能持续命中 Prompt Cache，开新会话反而多花启动成本。</td>
+        </tr>
+        <tr>
+          <td>方向一直正确、未踩错路，只是轮次多了变重</td>
+          <td><strong>压缩（Compact）</strong></td>
+          <td>保留正确主线与已确认状态，把老旧工具过程压成短摘要继续推进。</td>
+        </tr>
+        <tr>
+          <td>刚走完大范围只读调研，准备切入写代码</td>
+          <td><strong>写 <code>HANDOFF.md</code> + 开新会话</strong></td>
+          <td>丢掉大量探索过程，顺手给人类留出一个 30 秒把关的黄金检查点。</td>
+        </tr>
+        <tr>
+          <td>已经连续走错 2 轮以上、出现鬼打墙或忘红线</td>
+          <td><strong>提取事实 + 直接开新会话</strong></td>
+          <td>压缩未必洗得掉错路锚点，只有全新会话能彻底清除试错尸体。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>成品对照：Antigravity、Codex 与 Pi 里的同一套机制</h3>
+    <ul>
+      <li><strong>Antigravity</strong>：用 <code>research</code> 子代理把大范围翻文件的脏活隔在独立上下文里（主会话只收精炼结论）；用 <code>@</code> 精确锚定文件；长程任务用 <code>/compact</code> 瘦身。</li>
+      <li><strong>Codex</strong>：按任务开独立线程隔离上下文，配合 <code>@</code> 精准引用文件，并由底层 Agent Loop 自动做 Context Compaction。</li>
+      <li><strong>Pi</strong>：没有隐藏子代理，但用两个轻量会话加一份 <code>HANDOFF.md</code> 就能以完全透明的方式落地同样的隔离效果——后续还可以把生成交接单固化成你的个人 Prompt 模板。</li>
+    </ul>
+
+    <h2>Pi 动手实验：两阶段隔离交付（Research → Handoff → Implement）</h2>
+    <div class="pi-lab">
+      <div class="label">Pi Lab 04 · 跨会话交接实战</div>
+
+      <p><strong>实验场景与文件说明：</strong></p>
+      <p>
+        我们在 <code>AgenticEngineering/labs/0004-context-handoff/</code> 准备了一个 5 文件的极简订单通知小系统（零外部依赖，Python 3 标准库 <code>unittest</code>）：
+      </p>
+      <ul>
+        <li><code>models.py</code>：订单数据结构 <code>Order</code>（含 <code>order_id</code>、<code>subtotal_cents</code>、<code>is_vip</code>）。</li>
+        <li><code>pricing.py</code>：运费计算规则（满 <code>9900</code> 分免运费，否则收 <code>800</code> 分）。</li>
+        <li><code>formatter.py</code>：把订单和运费拼成单行通知文本。</li>
+        <li><code>notifier.py</code>：对外入口 <code>build_order_notice(order)</code>，串联运费计算与文本格式化。</li>
+        <li><code>test_notifier.py</code>：3 个既有单元测试。</li>
+      </ul>
+      <p>
+        <strong>本轮要交付的新需求：</strong>VIP 用户（<code>is_vip=True</code>）无论订单金额多少都免运费，且通知文本开头加上 <code>[VIP] </code> 标签；普通用户的运费和通知格式必须保持完全不变。
+      </p>
+
+      <p><strong>实验步骤：</strong></p>
+      <ol>
+        <li><strong>初始化隔离目录 <code>/tmp/lab-0004</code></strong>，确认初始 3 个测试全绿：
+<pre><code>rm -rf /tmp/lab-0004 &amp;&amp; mkdir -p /tmp/lab-0004
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0004-context-handoff/*.py /tmp/lab-0004/
+cd /tmp/lab-0004 &amp;&amp; git init -q &amp;&amp; git add . &amp;&amp; git commit -qm "init"
+python3 -m unittest</code></pre>
+        </li>
+        <li><strong>会话 1（只读调研，产出 <code>HANDOFF.md</code>）</strong>：在 <code>/tmp/lab-0004</code> 启动第 1 个 <code>pi</code>，发送：
+<pre><code>先不要修改任何代码。
+需求：VIP 用户无论订单金额多少都免运费，且通知文本开头加上 "[VIP] " 标签，普通用户行为保持不变。
+请阅读当前目录的代码与测试，在当前目录生成一份精简的 HANDOFF.md 交接单，只包含 4 部分：
+1. 需要改动的文件与具体函数
+2. 必须遵守的业务规则与不变量
+3. 修改红线（不准改动什么）
+4. 验收命令与需要新增的测试点</code></pre>
+          完成后<strong>退出第 1 个 <code>pi</code></strong>。
+        </li>
+        <li><strong>人类 30 秒把关</strong>：打开刚生成的 <code>HANDOFF.md</code> 快速扫一遍——检查它有没有准确标出 <code>pricing.py</code> 和 <code>formatter.py</code>，有没有写错空格（<code>"[VIP] "</code>），有没有把整段大代码贴进去。发现偏差可以直接在 <code>HANDOFF.md</code> 里手动改掉那一两个字。</li>
+        <li><strong>会话 2（全新干净会话，照单实现）</strong>：在 <code>/tmp/lab-0004</code> 启动全新的第 2 个 <code>pi</code>，只发送一句话：
+<pre><code>请阅读 HANDOFF.md，严格按其中的改动范围、约束与验收标准完成实现并运行测试确认通过。</code></pre>
+          完成后执行 <code>git diff --stat</code> 和 <code>python3 -m unittest</code>，体会“审 15 行交接单 + 干净会话一次过”的掌控感。
+        </li>
+        <li><strong>清理实验目录：</strong><code>rm -rf /tmp/lab-0004</code></li>
+      </ol>
+    </div>
+
+    <h2>练习</h2>
+
+    <div class="exercise">
+      <div class="label">练习 A · 上下文治理策略判别（Discrimination）</div>
+      <p>
+        面对下面 3 个真实开发状态，你应该选择：<strong>① 直接继续聊</strong>、<strong>② 压缩上下文（Compact）</strong>、还是 <strong>③ 写交接单并开全新会话（Handoff + Fresh Start）</strong>？各用一句话说明理由。
+      </p>
+      <ol>
+        <li>你刚在当前会话里花 12 轮帮 Agent 修好了“登录 Token 过期”的 Bug 并提交了代码，接着顺手想让它给另一个模块的导出表格加一列时间戳。</li>
+        <li>你在做一项大型数据迁移，已经顺着正确方案完成了前 4 个步骤中的 3 步，全程没有走弯路，但上下文窗口已经用掉 75%，准备推进最后一步。</li>
+        <li>排查一个性能卡顿问题时，你在当前会话里和 Agent 一起猜错了 3 个方向、改过又回滚了 3 次，第 4 次终于靠 profiling 找到了真正热点函数，现在准备动刀重写。</li>
+      </ol>
+      <details class="self-check">
+        <summary>自查要点（先独立判断再展开；自查通过不替代对话核验）</summary>
+        <ul>
+          <li><strong>场景 1 → 开全新会话（单任务单会话）：</strong>新需求和上一个登录 Bug 毫不相干，留在旧会话里只会让 12 轮历史变成纯噪声；甚至不需要写交接单，直接另起新会话。</li>
+          <li><strong>场景 2 → 压缩上下文（Compact）：</strong>主线一直正确、没有错误锚点污染，只需压缩掉前 3 步的冗长工具过程，保留当前进度摘要即可无缝完成第 4 步。</li>
+          <li><strong>场景 3 → 写交接单 + 开全新会话：</strong>历史里堆了 3 次失败试错尸体，继续聊或单纯压缩都容易被错路锚定；把 profiling 定位出的热点函数、约束与验收标准浓缩进简短交接单，换全新会话干净重写最稳。</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="exercise">
+      <div class="label">练习 B · 审查一份有缺陷的 <code>HANDOFF.md</code>（Boundary Testing &amp; Critique）</div>
+      <p>
+        下面是一份针对本课“订单通知小系统”写得<strong>不合格</strong>的交接单样本。请找出里面最影响下一个会话表现的 <strong>3 个具体缺陷</strong>，并说明每处应该怎么改精简：
+      </p>
+<pre><code># HANDOFF.md
+我们刚才看了整个项目，models.py 里定义了 Order 类（代码略，其实总共 3 个字段），
+pricing.py 里写着：
+    FREE_SHIPPING_THRESHOLD_CENTS = 9900
+    STANDARD_SHIPPING_CENTS = 800
+    def calc_shipping_cents(order: Order) -&gt; int:
+        if order.subtotal_cents &lt; 0:
+            raise ValueError("subtotal_cents must be non-negative")
+        if order.subtotal_cents &gt;= FREE_SHIPPING_THRESHOLD_CENTS:
+            return 0
+        return STANDARD_SHIPPING_CENTS
+一开始我们以为要在 notifier.py 里加一个 if is_vip 判断，后来发现拆开写更好。
+
+接下来请把 VIP 免运费和标签功能加上去，注意别把原来的功能弄坏了，
+改完确认一切正常就行。</code></pre>
+      <details class="self-check">
+        <summary>核对清单（先自己挑完刺再对照）</summary>
+        <ul>
+          <li><strong>缺陷 1（照搬源码 + 保留废弃思路，浪费上下文）：</strong>把整段 <code>pricing.py</code> 原代码和“一开始以为要在 <code>notifier.py</code> 改”的废话都抄进了交接单。正确做法：只写结论与锚点（文件名 + 函数名），删掉代码粘贴和被否决的弯路。</li>
+          <li><strong>缺陷 2（缺少精确的改动锚点、具体规则与修改红线）：</strong>没写清 <code>formatter.py</code> 里的 <code>format_notice</code> 要怎么加 <code>[VIP] </code>（精确位置与空格），也没写清“禁止修改 <code>models.py</code> / <code>notifier.py</code> 签名与普通用户输出格式”的红线。</li>
+          <li><strong>缺陷 3（验收标准不可执行）：</strong>“确认一切正常就行”不是确定性验收谓词。正确做法：明确给出 <code>python3 -m unittest</code> 以及至少 2 个必加测试用例（VIP 低于 9900 分免运费且带 <code>[VIP] </code> 前缀、普通用户输出不变）。</li>
+        </ul>
+      </details>
+    </div>
+
+    <h2>延伸阅读与下课预告</h2>
+    <ul>
+      <li><strong>一手参考</strong>：Google / Kaggle 白皮书 <a href="https://www.kaggle.com/whitepaper-context-engineering-sessions-and-memory">Context Engineering: Sessions &amp; Memory</a>；OpenAI <a href="https://openai.com/index/unrolling-the-codex-agent-loop/">Unrolling the Codex Agent Loop</a>；更多文献见 <a href="../RESOURCES.md">RESOURCES.md</a>。</li>
+      <li><strong>第 5 课预告</strong>：<em>Memory 分层与仓库可读性基建 — 写好 <code>AGENTS.md</code> 与 Skills</em>。交接单解决的是“单次任务跨会话接力”；那跨几十个任务、整个仓库长期通用的规矩与经验该放哪？为什么 <code>AGENTS.md</code> 必须写成“索引地图”而不是 500 行百科全书？第 5 课彻底讲透。</li>
+    </ul>
+  </main>
+</body>
+</html>

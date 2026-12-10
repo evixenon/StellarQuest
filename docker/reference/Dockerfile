@@ -1,10 +1,7 @@
 # x86
 FROM ubuntu:22.04
 
-ENV DEBIAN_FRONTEND=noninteractive
-
-# 复制编译依赖资源
-COPY ./dependent/ /root/dependent/
+ARG DEBIAN_FRONTEND=noninteractive
 
 RUN apt update && \
     apt install -y --no-install-recommends \
@@ -17,6 +14,11 @@ RUN apt update && \
         cmake \
         ninja-build \
         # 依赖库
+        # 镜像编译
+        build-essential \
+        ccache \
+        bison flex bc kmod libssl-dev zlib1g-dev \
+        lz4 openssl cryptsetup-bin android-sdk-libsparse-utils \
         # 其他工具
         ca-certificates \
         gnupg \
@@ -32,8 +34,10 @@ RUN apt update && \
         gnupg \
         lsb-release \
         pkg-config \
+        rsync \
         git-lfs && \
     pip3 install lark-parser && \
+    pip3 install lark-parser 'cryptography==40.0.2' && \
 
     # 创建sunrise用户
     groupadd -f sudo && \
@@ -49,25 +53,23 @@ RUN apt update && \
     apt install -y /tmp/ros2-apt-source.deb && \
     rm -f /tmp/ros2-apt-source.deb && \
     # 安装colcon工具
-    apt update && \
     apt install -y --no-install-recommends python3-colcon-common-extensions python3-colcon-mixin && \
     colcon mixin add default https://raw.githubusercontent.com/colcon/colcon-mixin-repository/master/index.yaml && \
     colcon mixin update default && \
     # 清理apt缓存
     apt clean && \
-    rm -rf /var/lib/apt/lists/* && \
-    unset DEBIAN_FRONTEND && \
+    rm -rf /var/lib/apt/lists/*
 
-    # 移动依赖资源
-    mv /root/dependent/ros/ /opt/ros/ && \
-    mv /root/dependent/tros/ /opt/tros/ && \
-    mv /root/dependent/x5/ /mnt/x5/ && \
-    rm -rf /root/dependent/ && \
-    # 调整编译依赖资源的权限
-    chown -R sunrise:sunrise /opt/ros/ /opt/tros/ /mnt/x5/ && \
-    chmod -R 755 /opt/ros/ /opt/tros/ /mnt/x5/ && \
-    # 创建符号链接
-    ln -s /mnt/x5/sysroot_docker/usr_x5/lib/aarch64-linux-gnu/libpython3.10.so /usr/lib/aarch64-linux-gnu/libpython3.10.so
+# 复制编译依赖资源并调整权限
+COPY --chown=sunrise:sunrise --chmod=755 dependent/ros/ /opt/ros/
+COPY --chown=sunrise:sunrise --chmod=755 dependent/tros/ /opt/tros/
+COPY --chown=sunrise:sunrise --chmod=755 dependent/x5/ /mnt/x5/
+
+# 复制并解压工具链
+ADD dependent/arm-gnu-toolchain-11.3.rel1-x86_64-aarch64-none-linux-gnu.tar.xz /opt/
+
+# 创建符号链接
+RUN ln -s /mnt/x5/sysroot_docker/usr_x5/lib/aarch64-linux-gnu/libpython3.10.so /usr/lib/aarch64-linux-gnu/libpython3.10.so
 
 # 设置工作目录
 WORKDIR /home/sunrise

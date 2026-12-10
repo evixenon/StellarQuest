@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 5 课 · 接手一份 ROS 交叉编译镜像</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <script src="../assets/course-nav.js" defer></script>
+  <style>
+    .case-study { overflow-wrap: anywhere; }
+    .case-study :not(pre) > code { white-space: normal; }
+  </style>
+</head>
+<body>
+<main class="wrap case-study">
+  <header class="lesson-head">
+    <p class="eyebrow">Lesson 0005 · 案例实战</p>
+    <h1>接手一份 ROS 交叉编译镜像</h1>
+    <p class="lede">团队要给旧开发镜像补一个 ROS 库，还希望每次开 zsh 都能用 <code>sync</code> 同步构建产物。库只有约 242 kB，旧镜像历史中的两条文件层记录加起来却超过 10 GB。先把这次需求做成可验证的小改动，再找出旧镜像为什么这么大。</p>
+  </header>
+  <div class="scenario">
+    <p>交付时能在新镜像里看到 <code>/opt/ros/humble/lib/libdiagnostic_updater.so</code>，用 <code>readelf</code> 读到 <code>AArch64</code>，并在交互式 zsh 中查到团队定义的 <code>sync</code>。随后你能向同事说明，怎样改旧构建才能少存一份依赖，以及怎样验证优化有效。</p>
+  </div>
+
+  <h2>1. 读旧 Dockerfile，先追踪输入和落点</h2>
+  <p>打开课程里的旧文件，边读边给每段写一句话，说明它输入什么、在镜像里留下什么。<a href="../reference/Dockerfile.bak">旧 Dockerfile</a></p>
+  <p>本机查到的原始构建目录是 <code>/home/nk/Projects/docker构建</code>。下面是 <code>dependent/</code> 的实测摘要。第一列是从构建上下文看到的路径，第二列是旧 Dockerfile 将它移到的位置。</p>
+  <table>
+    <thead><tr><th>构建上下文中的目录</th><th>最终落点</th><th>本机目录占用</th></tr></thead>
+    <tbody>
+      <tr><td><code>dependent/ros/</code></td><td><code>/opt/ros/</code>，含 <code>humble/lib</code>、<code>include</code> 和 <code>share</code></td><td>106 MiB</td></tr>
+      <tr><td><code>dependent/tros/</code></td><td><code>/opt/tros/</code></td><td>763 MiB</td></tr>
+      <tr><td><code>dependent/x5/</code></td><td><code>/mnt/x5/</code>，含 <code>sysroot_docker/usr_x5/</code></td><td>约 3.9 GiB</td></tr>
+    </tbody>
+  </table>
+  <p>想复查时，可以从任意目录运行下面的只读命令。<code>find</code> 的两个深度选项让输出停在目录的前两级，<code>du -sh</code> 汇总每个目录的本机磁盘占用。</p>
+<pre><code>find "/home/nk/Projects/docker构建/dependent" -mindepth 1 -maxdepth 2 -type d
+du -sh "/home/nk/Projects/docker构建/dependent/"*</code></pre>
+  <ol>
+    <li><strong>第 2–7 行选环境、送材料。</strong> 底座是 Ubuntu 22.04。<code>ENV DEBIAN_FRONTEND=noninteractive</code> 给包安装过程设了默认值，<code>COPY</code> 把三棵目录树先放进 <code>/root/dependent/</code>。后续 <code>RUN</code> 中的 <code>unset</code> 只影响该 shell，镜像配置中仍保留 <code>ENV</code> 写入的值。</li>
+    <li><strong>第 9–59 行搭建工具环境。</strong> 镜像里的 GCC 和 G++ 在 x86 开发机上运行，编译出来的程序给 AArch64 的 X5 板用。binutils 提供检查这些产物的工具。CMake、Make、Ninja 和 colcon 负责组织构建。剩余步骤安装所需工具和 Python 包、建立 <code>sunrise</code> 用户、配置 ROS apt 源和 colcon mixin。这里的 ROS 文件树来自上一段的本地依赖，配置软件源和放入 ROS 文件是两件事。</li>
+    <li><strong>第 61–70 行安放依赖。</strong> <code>mv</code> 把三棵树安放到最终路径，接着递归设为 <code>sunrise:sunrise</code> 和 <code>755</code>。X5 sysroot 里有交叉编译要用的目标板头文件和库。最后在 <code>/usr/lib/aarch64-linux-gnu/</code> 建一个符号链接，指向其中的 <code>libpython3.10.so</code>。移动 sysroot 或拆分这些步骤时，要检查该路径和链接依然可解析。</li>
+    <li><strong>第 73–76 行定下容器起点。</strong> <code>WORKDIR /home/sunrise</code> 设置默认工作目录，<code>USER root</code> 设置默认用户。进了 <code>/home/sunrise</code> 之后，当前用户仍是 root。本机旧镜像继承的默认命令是 Bash，zsh 需要显式启动。</li>
+  </ol>
+
+  <p class="cite"><a href="https://docs.docker.com/reference/dockerfile/" target="_blank" rel="noopener">Dockerfile 指令参考</a> · <a href="https://colcon.readthedocs.io/en/released/user/quick-start.html" target="_blank" rel="noopener">colcon 构建与 install 目录</a></p>
+
+  <h2>2. 补上库与 sync，给这次交付一个新标签</h2>
+  <p>这次以本机镜像 <code>tennis_dev_img:v1</code> 为底座。先建一个空练习目录，把参考 Dockerfile 和实际的库文件放在同一目录。示例选用本机发现的 AArch64 <code>libdiagnostic_updater.so</code>。如果实际需求是另一个库，换成对应产物和文件名，并与镜像中同用途的库核对架构。</p>
+  <p>在仓库根目录执行下面的命令。只有 <code>mkdir</code> 成功创建空目录，后续复制和构建才会执行。参考 Dockerfile 的输入只有这个库和构建清单。<a href="../reference/Dockerfile.lesson5">第 5 课参考 Dockerfile</a></p>
+<pre><code>mkdir docker-lesson5 &amp;&amp; \
+  cp docker/reference/Dockerfile.lesson5 docker-lesson5/Dockerfile &amp;&amp; \
+  cp "/home/nk/diagnostic-updater-offline-20261118/package/opt/ros/humble/lib/libdiagnostic_updater.so" docker-lesson5/ &amp;&amp; \
+  docker build -t tennis-dev:lesson5 docker-lesson5</code></pre>
+  <ul>
+    <li><strong>安装 rsync。</strong> 旧文件已经安装了 <code>openssh-client</code> 和 <code>zsh</code>。从旧镜像出发实测，<code>rsync</code> 还需要安装。正在跑的容器可能有人手动装过包，给新镜像补依赖时要以底座里的内容为准。</li>
+    <li><strong>让交互式 zsh 读到别名。</strong> Ubuntu 上的 zsh 会先读 <code>/etc/zsh/zshrc</code>，再读用户的 <code>$ZDOTDIR/.zshrc</code>，未设置 <code>ZDOTDIR</code> 时使用用户家目录。这里把团队别名放进镜像的系统级配置，root 和 sunrise 开交互式 zsh 时都能读到。用户配置仍可覆盖同名别名。系统配置也独立于当前容器挂载的 <code>/home/sunrise</code>。</li>
+    <li><strong>直接复制到最终位置。</strong> <code>COPY --chown=sunrise:sunrise --chmod=755</code> 延续旧目录里现有库的所有者和权限。库的复制排在安装之后，后续只替换库文件时，安装步骤有机会命中缓存。</li>
+  </ul>
+
+  <h3>先在临时容器里验收</h3>
+  <p>先核对新库的架构。原来的 <code>librclcpp.so</code> 是 AArch64，所以用 <code>readelf -h</code> 检查新库文件头里的 <code>Machine</code> 是否也是 <code>AArch64</code>。再检查传输工具，以及 root 和 sunrise 读取到的别名。<code>zsh -ic</code> 以交互模式加载 zsh 配置，再运行 <code>alias sync</code> 打印定义。<code>--user sunrise</code> 让第二次检查以 sunrise 身份启动。<code>--network none</code> 让这些验收容器只做本地检查。</p>
+<pre><code>docker run --rm --network none tennis-dev:lesson5 sh -c '
+  set -e
+  so=/opt/ros/humble/lib/libdiagnostic_updater.so
+  stat -c "%a %U:%G %n" "$so"
+  aarch64-linux-gnu-readelf -h "$so" | grep AArch64
+  rsync --version
+  command -v ssh
+'
+docker run --rm --network none tennis-dev:lesson5 zsh -ic 'alias sync'
+docker run --rm --network none --user sunrise tennis-dev:lesson5 zsh -ic 'alias sync'</code></pre>
+  <p>预期权限和所有者是 <code>755 sunrise:sunrise</code>，别名定义包含两个目的地址。<code>readelf</code> 这一步确认了目标架构，能否加载还要在目标环境中验证。若项目还需要 <code>find_package(diagnostic_updater)</code>，应另查头文件、CMake 配置和编译链接结果。本机已有的 <code>tennis_dev_img:v2</code> 曾通过完整归档加入这些构建材料，本题只补指定的共享库。</p>
+
+  <h3>执行 sync 时，当前目录和目标路径决定同步范围</h3>
+  <p>这个别名要从能看到 <code>install/</code> 的工作区目录执行。源参数是 <code>install</code>，没有末尾的 <code>/</code>，因此远端目标目录下会出现 <code>install/</code> 这一层。<code>&amp;&amp;</code> 让第二台设备在第一台同步成功后才开始。<code>--delete</code> 会删除接收端同步范围内、源端已经不存在的文件。</p>
+  <p>可以先在本地复现删除范围。下面的 <code>-n</code> 会列出计划操作，<code>mktemp -d</code> 创建新的临时目录。预期能看到 <code>install/old.txt</code> 将被删除，<code>install/new.txt</code> 将被复制。实际使用还要让容器能访问两台设备、通过 SSH 认证，并让远端具备 rsync。</p>
+<pre><code>sync_test_dir=$(mktemp -d)
+mkdir -p "$sync_test_dir/src/install" "$sync_test_dir/dst/install"
+touch "$sync_test_dir/src/install/new.txt" "$sync_test_dir/dst/install/old.txt"
+rsync -avrn --delete "$sync_test_dir/src/install" "$sync_test_dir/dst/"</code></pre>
+  <p class="cite"><a href="https://zsh.sourceforge.io/Doc/Release/Files.html" target="_blank" rel="noopener">zsh 启动文件</a> · <a href="https://download.samba.org/pub/rsync/rsync.1" target="_blank" rel="noopener">rsync 的源路径、--delete 和 --dry-run</a></p>
+
+  <h2>3. 有数据再优化，先看体积和重建成本</h2>
+  <p>对本机旧镜像执行 <code>docker history tennis_dev_img:v1</code>，能找到两条明显的大记录：</p>
+<pre><code>5.03GB  COPY ./dependent/ /root/dependent/
+5.54GB  RUN apt update ... mv ... chown -R ... chmod -R ...</code></pre>
+  <p><code>COPY</code> 那层保存了所有依赖。下一层把路径改了，并修改了文件的所有者和模式，镜像历史仍要携带上一层的旧路径和数据。第二条记录也包含工具安装等变化，因此不能把 5.54 GB 全算作重复依赖。<code>docker history</code> 给的是镜像历史的记账口径，验收本机磁盘占用时可以再看 <code>docker system df -v</code> 的共享和独占大小。</p>
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">小白版</span>
+      <p>先把几 GB 依赖搬进临时房间，再在下一步搬到最终房间，镜像仍会带着第一次搬运的记录。直接把文件送到最终位置，少一次大搬运。把动得慢的工具安装放前面，更新库的时候也少做点工作。</p>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业版</span>
+      <p>把大目录直接 <code>COPY</code> 到最终路径，并在复制时设好归属，可以去掉临时目录到最终目录之间的跨层移动，也能避免为递归改属性单独产生额外层。把独立的联网安装放到本地依赖之前，依赖输入变化时，其前缀构建缓存仍可复用。</p>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>想解决什么</th><th>怎么改</th><th>怎么验证</th></tr></thead>
+    <tbody>
+      <tr><td>镜像层太大</td><td>在独立重构版里，让三棵树直接复制到最终位置，删除对应的临时路径和移动操作。复制时设置归属，确认需要保留的权限语义。符号链接放在 X5 文件落盘之后建立。</td><td>用新标签比较 <code>docker history</code>。检查三处目录、权限，以及 <code>readlink -e /usr/lib/aarch64-linux-gnu/libpython3.10.so</code> 是否输出最终文件路径。构建一次现有项目确认行为。</td></tr>
+      <tr><td>改小文件时重新联网装包</td><td>把不依赖本地树的 apt、pip 和 colcon 初始化放在大目录与新库复制前。<code>apt-get update</code>、安装与清理索引留在同一条 <code>RUN</code>。</td><td>先构建一次，只替换新库后再用相同底座和构建器重建。用 <code>--progress=plain</code> 对比安装和复制步骤。预期安装命中缓存，新库复制重做。</td></tr>
+      <tr><td>同一份文件隔一段时间构建出不同结果</td><td>先消除 ROS apt 源包请求中的 <code>releases/latest</code>，改用团队选定的版本并校验下载文件。按用途记录底座、apt 和 pip 版本等输入。</td><td>留一份实际构建用的版本或摘要，用相同输入重建并检查关键工具与交叉编译结果。用 <code>ENV</code> 写入的 debconf 默认值也可以改成仅在安装时设置，再核对运行配置。</td></tr>
+    </tbody>
+  </table>
+  <details class="solution-reveal">
+    <summary>查看旧构建直接复制的关键片段</summary>
+    <p>先完成原 Dockerfile 的工具安装、用户创建和网络初始化，再使用以下路径。这个片段是重构思路，应用时要移除旧的中转复制、移动和递归权限修改，并按实际文件权限和项目行为验收。<code>--chown</code> 依赖镜像中已经有 <code>sunrise</code> 用户和组。<code>--chmod=755</code> 复现旧文件的统一模式，进一步缩小可执行范围时需要另行确认。</p>
+<pre><code>COPY --chown=sunrise:sunrise --chmod=755 dependent/ros/ /opt/ros/
+COPY --chown=sunrise:sunrise --chmod=755 dependent/tros/ /opt/tros/
+COPY --chown=sunrise:sunrise --chmod=755 dependent/x5/ /mnt/x5/
+RUN ln -s /mnt/x5/sysroot_docker/usr_x5/lib/aarch64-linux-gnu/libpython3.10.so \
+          /usr/lib/aarch64-linux-gnu/libpython3.10.so</code></pre>
+    <p>保留原来最后的 <code>WORKDIR</code> 和 <code>USER</code>，追加新的 zsh 配置。原目录旁还有一份约 4.6 GiB 的依赖归档。如果从原项目目录重构，可以把未参与构建的归档写进 <code>.dockerignore</code>，再看加载上下文的日志。上下文过滤针对发送给构建器的输入，直接复制针对镜像里的层。</p>
+  </details>
+  <p class="cite"><a href="https://docs.docker.com/build/cache/optimize/" target="_blank" rel="noopener">Docker 构建缓存优化</a> · <a href="https://docs.docker.com/reference/cli/docker/system/df/" target="_blank" rel="noopener">镜像共享与独占大小</a></p>
+
+  <section class="quiz">
+    <h2>下一次交付，先预测再查日志</h2>
+    <p>下周团队每两天换一次 <code>libdiagnostic_updater.so</code>，X5 sysroot 和系统工具一个月才改一次。有人提议把库塞回 <code>dependent/ros/humble/lib/</code>，照旧 Dockerfile 重建整份镜像。请分别为这周交付和下一轮重构选一个做法，并写出你会用哪条命令验证体积、哪条命令验证重建跳过了装包、哪两项检查验证需求仍可用。</p>
+    <details class="solution-reveal">
+      <summary>查看参考判断（建议先作答）</summary>
+      <p>这周用课中的派生镜像交付，把新库单独放在最后一条 <code>COPY</code>。重构时把三棵依赖树直接放到最终位置，把独立的联网安装留在前面，频繁替换的新库仍单独复制。这样一次小改动可以避开大依赖搬运和网络安装。</p>
+      <p>用 <code>docker history</code> 比较旧版和重构版的大层。用 <code>docker build --progress=plain</code> 比较只改新库前后的安装步骤。用 <code>readelf</code> 检查新库架构，用 <code>zsh -ic 'alias sync'</code> 检查同步入口。对重构版还要验证 sysroot 链接与实际交叉编译结果。</p>
+    </details>
+  </section>
+
+  <section class="takeaway">
+    <h2>Takeaway</h2>
+    <ul>
+      <li>读交叉编译镜像时，沿着输入、最终路径、执行用户和目标架构追踪每一段。文件落点正确之后，再检查 ELF 与实际的编译或加载需求。</li>
+      <li>把工具依赖、启动环境和文件一起写进可重建的清单。交互式 zsh 可以查 alias，部署前可以用 rsync 的 dry-run 核对同步范围。</li>
+      <li>用镜像历史定位跨层搬运，用第二次构建的日志验证缓存。先量清重复数据和变化频率，再决定调整路径、拆分步骤或固定版本。</li>
+    </ul>
+  </section>
+  <div class="ask-teacher">欢迎把你找到的最大镜像层或两次构建日志发过来，一起看下一步改哪里。</div>
+  <div class="links">
+    <a href="0004-startup-and-build-cache.html">上一课 · 同一份镜像怎么启动，改代码后怎么少重建</a> ·
+    <a href="../reference/Dockerfile.bak">旧 Dockerfile</a> ·
+    <a href="../reference/Dockerfile.lesson5">本课参考 Dockerfile</a>
+  </div>
+</main>
+</body>
+</html>

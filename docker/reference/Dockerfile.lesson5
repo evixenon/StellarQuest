@@ -1,0 +1,10 @@
+FROM tennis_dev_img:v1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends rsync \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN printf '\n%s\n' "alias sync='rsync -avrP --delete install root@192.168.5.1:/ravvo/tennis_demo_ws/ && rsync -avrP --delete install root@192.168.5.2:/ravvo/tennis_demo_ws/;'" \
+    >> /etc/zsh/zshrc
+
+COPY --chown=sunrise:sunrise --chmod=755 libdiagnostic_updater.so /opt/ros/humble/lib/

@@ -19,7 +19,7 @@
 
 (() => {
   "use strict";
-  const course = { storageKey: "stellarquest:docker:course-nav", label: "课程列表", lessons: [{ file: "0001-why-docker.html", title: "第 1 课 · 为什么生产环境离不开 Docker" }, { file: "0002-image-layers.html", title: "第 2 课 · 镜像是怎么“一层叠一层”的" }] };
+  const course = { storageKey: "stellarquest:docker:course-nav", label: "课程列表", lessons: [{ file: "0001-why-docker.html", title: "第 1 课 · 为什么生产环境离不开 Docker" }, { file: "0002-image-layers.html", title: "第 2 课 · 镜像是怎么“一层叠一层”的" }, { file: "0003-build-your-image.html", title: "第 3 课 · 写出自己的第一个 Dockerfile" }, { file: "0004-startup-and-build-cache.html", title: "第 4 课 · 同一份镜像怎么启动，改代码后怎么少重建" }, { file: "0005-maintain-a-cross-build-image.html", title: "第 5 课 · 接手一份 ROS 交叉编译镜像" }, { file: "0006-use-a-delivered-cross-build-image.html", title: "第 6 课 · 把交付的镜像用在开发机上" }] };
   const host = document.querySelector(".wrap, article") || document.body;
   const current = decodeURIComponent(location.pathname).split(/[\\/]/).pop();
   const currentIndex = course.lessons.findIndex((lesson) => lesson.file === current);

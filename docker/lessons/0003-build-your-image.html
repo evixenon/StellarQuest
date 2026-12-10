@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 3 课 · 写出自己的第一个 Dockerfile</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="lesson-head">
+    <p class="eyebrow">Lesson 0003 · 用 Dockerfile 改出新镜像（第 2 步 / 共 3 步）</p>
+    <h1>写出自己的第一个 Dockerfile</h1>
+    <p class="lede">同事要在一个新环境里排查 Python 服务，希望一启动容器就能用 <code>curl</code>，还有一份团队自己的版本说明可以查看。你准备两个文件，构建出一份镜像，交给他就能用。</p>
+  </header>
+
+  <div class="scenario">
+    <strong>最后要做到什么程度？</strong>
+    <p>假设我们的新镜像叫 <code>lesson3-python:v1</code>。下面是构建成功后期望看到的结果，版本号随实际安装的软件包而变。</p>
+<pre><code>$ docker run --rm lesson3-python:v1 curl --version
+curl &lt;版本号&gt; ...
+
+$ docker run --rm lesson3-python:v1 cat /opt/build-info.txt
+team-python v1</code></pre>
+    <p>第 2 课已经解释过新镜像是怎么叠出来的。这次亲手给 Python 底座加上工具和文件，再确认它们真的进了新镜像。下一课再给镜像配置默认启动命令和环境变量。</p>
+  </div>
+
+  <h2>1. 先把我们想做的改动写进 Dockerfile</h2>
+  <p>这次要从 <code>python:3.12-slim</code> 开始。它提供了 Python 和 Debian 系统文件。我们还缺两样东西，系统工具 <code>curl</code> 和自己准备的 <code>build-info.txt</code>。安装工具需要在正在构建的文件系统里执行命令，版本说明则得从宿主机拿进去。</p>
+
+  <p>找一台能使用 Docker 的开发机，在一个新的空目录 <code>docker-lesson3</code> 里创建下面两个文件。终端示例按 Linux / WSL 的命令写，Windows 上也可以直接用编辑器建文件。构建时需要能获取基础镜像和 Debian 软件包。</p>
+<pre><code>docker-lesson3/
+├── Dockerfile
+└── build-info.txt</code></pre>
+  <p><code>build-info.txt</code> 的内容就一行：</p>
+<pre><code>team-python v1</code></pre>
+  <p><code>Dockerfile</code> 文件名没有扩展名，写入三条指令：</p>
+<pre><code>FROM python:3.12-slim
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends curl &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY build-info.txt /opt/build-info.txt</code></pre>
+
+  <table>
+    <thead><tr><th>指令</th><th>在这一刻发生什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>FROM python:3.12-slim</code></td><td>选定基础镜像，继承已有的文件系统层和镜像配置。</td></tr>
+      <tr><td><code>RUN apt-get ...</code></td><td>在前面得到的文件系统基础上执行命令，把安装工具带来的文件变化留到镜像里。</td></tr>
+      <tr><td><code>COPY build-info.txt /opt/build-info.txt</code></td><td>取出准备好的本地文件，将它放进镜像里的指定位置。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">小白版</span>
+      <p><code>FROM</code> 让你从一份已经做好的环境接着干，<code>RUN</code> 让你在这份环境里装东西、改文件，<code>COPY</code> 则能把手边的文件放进去。每一步都接着使用前一步留下的环境。</p>
+      <div class="analogy-limit"><strong>边界。</strong>这里的“装工具”发生在构建过程中。新镜像形成之后，每次启动它都已经带着安装结果。</div>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业版</span>
+      <p><code>FROM</code> 初始化构建阶段，<code>RUN</code> 在构建环境中执行命令，并将其文件系统变更写入构建结果。<code>COPY</code> 把构建输入中的文件复制到镜像文件系统。对于这三条指令，原底座仍保留，后两条产生的差异层叠在其上。</p>
+      <p>构建时也可能复用已经计算过的层。本课先看每一步所表达的文件变化。</p>
+    </div>
+  </div>
+
+  <h3>为什么安装工具要把这么多条命令放在一个 RUN 里？</h3>
+  <p>上一课刚好讲过，某份临时数据如果已经被写进了一个只读层，下一层再删就晚了。这里趁安装还在同一个构建步骤里，把临时文件顺手处理掉。</p>
+  <ul>
+    <li><code>apt-get update</code> 刷新 Debian 软件包索引，让安装程序知道从哪里取得软件包。</li>
+    <li><code>apt-get install -y --no-install-recommends curl</code> 安装 curl。<code>-y</code> 自动确认安装，<code>--no-install-recommends</code> 省去非必需的推荐软件包。</li>
+    <li><code>rm -rf /var/lib/apt/lists/*</code> 清掉刚下载的软件包索引。这条命令作用于构建环境中的该目录。</li>
+  </ul>
+  <p><code>&amp;&amp;</code> 把几个 Shell 命令连起来，前一个命令成功才继续执行后一个。如果安装成功，索引文件在这条 <code>RUN</code> 结束前就会清掉。</p>
+  <p class="cite">官方参考 · <a href="https://docs.docker.com/reference/dockerfile/" target="_blank" rel="noopener">Dockerfile reference</a> · <a href="https://docs.docker.com/build/building/best-practices/#apt-get" target="_blank" rel="noopener">apt-get 的构建建议</a></p>
+
+  <h2>2. Docker 到底从哪里拿到本地文件？</h2>
+  <p>在刚才的目录里，打开终端执行：</p>
+<pre><code>docker build -t lesson3-python:v1 .</code></pre>
+  <p><code>docker build</code> 发起构建，<code>-t lesson3-python:v1</code> 给构建出来的镜像指定名字和标签。最后这个小小的 <code>.</code> 也很重要，它指定当前目录作为构建上下文。</p>
+
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">小白版</span>
+      <p>把构建上下文想成你交给构建器的一盒材料。Dockerfile 告诉它该怎么做，盒子里的 <code>build-info.txt</code> 就是做这份镜像时会用到的材料。</p>
+      <div class="analogy-limit"><strong>边界。</strong>盒子里有这个文件，只能说明构建时拿得到它。文件是否进入镜像、放在哪个位置，要看 Dockerfile 里有没有相应的操作。</div>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业版</span>
+      <p><strong>构建上下文（build context）</strong> 是构建过程可以访问的一组输入文件。对于本课的本地目录上下文，普通 <code>COPY</code> 指令的源路径相对于上下文根目录解析，目标绝对路径相对于镜像的根文件系统解析。默认从上下文根目录查找名为 <code>Dockerfile</code> 的文件。</p>
+    </div>
+  </div>
+
+<pre><code>宿主机目录（构建上下文）             新镜像的文件系统
+docker-lesson3/
+├── Dockerfile
+└── build-info.txt   ── COPY ──→   /opt/build-info.txt</code></pre>
+  <p>如果你退到 <code>docker-lesson3</code> 的上一级目录，也可以这样指定构建上下文：</p>
+<pre><code>docker build -t lesson3-python:v1 ./docker-lesson3</code></pre>
+  <p>这时 <code>COPY build-info.txt /opt/build-info.txt</code> 仍然能找到同一份文件，因为构建上下文的根还是 <code>docker-lesson3</code>。如果你改用上一级目录作为上下文，同时用 <code>-f</code> 指定原来的 Dockerfile，源路径就得相应写成 <code>docker-lesson3/build-info.txt</code>。<code>-f</code> 只指定 Dockerfile 的位置，构建命令最后的路径仍决定从哪里取材料。</p>
+
+  <div class="callout">
+    <strong>遇到 COPY 找不到文件时，先看什么？</strong><br>
+    先找 <code>docker build</code> 最后传入了哪个目录，再从那个目录开始找 <code>COPY</code> 的源文件。如果项目存在 <code>.dockerignore</code>，还要看看文件是否被其中的规则排除。
+  </div>
+
+  <p>构建过程中可能会看到多个步骤的日志。只要构建成功，就可以用下面的只读命令查看本机镜像以及它的构建历史。</p>
+<pre><code>docker image ls lesson3-python
+docker history lesson3-python:v1</code></pre>
+  <p>镜像列表中应当有 <code>lesson3-python</code> 和标签 <code>v1</code>。历史里可以找到自己的安装、复制记录，以及继承来的基础镜像历史。实际大小和日志取决于本次构建。</p>
+  <p class="cite">官方参考 · <a href="https://docs.docker.com/build/concepts/context/" target="_blank" rel="noopener">构建上下文</a> · <a href="https://docs.docker.com/reference/cli/docker/buildx/build/" target="_blank" rel="noopener">构建命令参数</a></p>
+
+  <details class="solution-reveal">
+    <summary>构建卡在 Docker Hub 的 <code>load metadata</code></summary>
+    <p>如果错误里有 <code>registry-1.docker.io</code> 和 <code>i/o timeout</code>，构建器还在读取 <code>FROM</code> 指定的基础镜像，此时还没执行到安装和复制。可以只替换 Dockerfile 的第一行，改用 <a href="https://gallery.ecr.aws/docker/library/python" target="_blank" rel="noopener">AWS ECR Public 上的 Python 镜像</a>：</p>
+<pre><code>FROM public.ecr.aws/docker/library/python:3.12-slim</code></pre>
+    <p>保存后，在同一个练习目录重跑原来的 <code>docker build</code> 命令。后面的 jq 练习也可以用同一行 <code>FROM</code>。如果报错位置已经到了 <code>apt-get update</code>，就根据日志里的地址检查 Debian 软件源的连接。</p>
+  </details>
+
+  <h2>3. 镜像做出来了，怎么确认它真能用？</h2>
+  <p>构建成功只是确认生成了镜像。我们要交给同事的是一个确实能运行 curl、还能读取团队版本信息的环境。直接拿新镜像创建两个短命容器，让它们各执行一条命令。</p>
+<pre><code>docker run --rm lesson3-python:v1 curl --version
+docker run --rm lesson3-python:v1 cat /opt/build-info.txt</code></pre>
+  <p>读这条命令可以分成三段。<code>docker run --rm</code> 创建并启动一个新的容器，等它结束后自动删除这个临时容器。<code>lesson3-python:v1</code> 指定要使用的镜像。镜像名字后面的是本次在容器里执行的命令，<code>curl --version</code> 打印版本，<code>cat</code> 打印文件内容。在这个 Python 基础镜像上，我们可以用它们直接指定本次要运行的命令。</p>
+  <p>如果版本确实能打印出来，第二条命令又输出 <code>team-python v1</code>，就验证了这两个构建目标。两次验证都从镜像起了新的容器，因此它们表明这些内容在新镜像中可用。</p>
+
+  <h3>改一下宿主机的版本说明，再试一次</h3>
+  <p>先预测一下。如果把本地的 <code>build-info.txt</code> 内容改为 <code>team-python v2</code>，直接再次执行下面第一条命令会看到什么？如果再构建一遍呢？</p>
+<pre><code>docker run --rm lesson3-python:v1 cat /opt/build-info.txt
+docker build -t lesson3-python:v2 .
+docker run --rm lesson3-python:v2 cat /opt/build-info.txt</code></pre>
+  <details class="solution-reveal">
+    <summary>查看预期结果（可以先自己试）</summary>
+    <p>第一条仍应输出 <code>team-python v1</code>，因为第一版镜像保存了构建时复制进去的内容。第二次构建才会把修改过的文件放进新的镜像，第三条可以看到 <code>team-python v2</code>。这就是一份本地材料经过 COPY 进入镜像的过程。</p>
+  </details>
+  <p class="cite">官方参考 · <a href="https://docs.docker.com/reference/cli/docker/container/run/" target="_blank" rel="noopener">docker run</a></p>
+
+  <h2>换个需求，帮同事做一份新的工具镜像</h2>
+
+  <section class="quiz">
+    <h3>1. COPY 为什么会找不到文件？</h3>
+    <p>同事发来一个目录结构。他已经在 <code>toolbox/</code> 里执行了 <code>docker build -t lesson3-toolbox:v1 .</code>，但 <code>COPY version.txt /opt/tool-version.txt</code> 报找不到源文件。</p>
+<pre><code>toolbox/
+├── Dockerfile
+└── config/
+    └── version.txt</code></pre>
+    <p>只能修改那条 COPY，应该怎么写？说说源路径和镜像中的目标路径分别是什么。</p>
+    <details class="solution-reveal">
+      <summary>查看参考答案</summary>
+<pre><code>COPY config/version.txt /opt/tool-version.txt</code></pre>
+      <p>上下文是 <code>toolbox/</code>，源文件在它的 <code>config/</code> 子目录里，目标是镜像中的 <code>/opt/tool-version.txt</code>。</p>
+    </details>
+  </section>
+
+  <section class="quiz">
+    <h3>2. 做出一份能处理 JSON 的镜像</h3>
+    <p>换一个需求。测试同事想用 <code>jq</code>（命令行 JSON 处理工具）查看接口返回的数据，并希望镜像带上自己的版本文件。请在一个新的 <code>toolbox/</code> 练习目录中准备上题布局，让 <code>config/version.txt</code> 的内容为 <code>json-toolbox v1</code>。</p>
+    <ul>
+      <li>沿用 <code>python:3.12-slim</code> 底座。安装时将上一节 apt 命令中的软件包名 <code>curl</code> 换为 <code>jq</code>。</li>
+      <li>把版本文件放到镜像里的 <code>/opt/tool-version.txt</code>，镜像名和标签为 <code>lesson3-toolbox:v1</code>。</li>
+      <li>确认新的容器里能执行 <code>jq --version</code>，并能打印出正确的版本文件内容。</li>
+    </ul>
+    <p>可以查阅本课的命令或 Docker 官方文档。先自己写出 Dockerfile、构建命令和两条验证命令。再动手执行这些命令，看看实际结果是否达到要求。</p>
+    <details class="solution-reveal">
+      <summary>查看参考做法（建议先作答）</summary>
+<pre><code>FROM python:3.12-slim
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends jq &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY config/version.txt /opt/tool-version.txt</code></pre>
+      <p>在 <code>toolbox/</code> 目录中构建，再用新镜像分别启动临时容器：</p>
+<pre><code>docker build -t lesson3-toolbox:v1 .
+docker run --rm lesson3-toolbox:v1 jq --version
+docker run --rm lesson3-toolbox:v1 cat /opt/tool-version.txt</code></pre>
+      <p>第二条应输出 jq 的实际版本号，第三条应输出 <code>json-toolbox v1</code>。如果其中一条失败，可以根据报错先核对镜像标签、安装指令或 COPY 的源文件和目标位置。</p>
+    </details>
+  </section>
+
+  <section class="takeaway">
+    <h2>Takeaway</h2>
+    <ol>
+      <li><strong>FROM 选底座，RUN 在构建过程中执行命令，COPY 把文件放进镜像。</strong> 定制后的文件系统变化形成新的差异层。</li>
+      <li><strong>先看构建上下文，再看 COPY。</strong> 普通 COPY 的源路径从上下文根目录开始找，绝对目标路径属于镜像里的文件系统。</li>
+      <li><strong>构建结果是一份镜像。</strong> 修改本地文件后要重新构建才能得到包含新内容的镜像。用新镜像启动容器，验证工具和文件确实可用。</li>
+    </ol>
+  </section>
+
+  <div class="ask-teacher">
+    如果动手时遇到构建失败，或者容器里看到的结果和预期不一样，欢迎把 Dockerfile、命令和相关的报错发给我。
+  </div>
+
+  <div class="links">
+    <a href="0002-image-layers.html">上一课 · 镜像是怎么“一层叠一层”的</a> ·
+    <a href="../reference/0002-container-fundamentals.html">参考 · 镜像、容器与进程</a> ·
+    <a href="../RESOURCES.md">官方资源台账</a>
+  </div>
+</main>
+</body>
+</html>

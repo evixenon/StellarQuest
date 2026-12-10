@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 4 课 · 同一份镜像怎么启动，改代码后怎么少重建</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="lesson-head">
+    <p class="eyebrow">Lesson 0004 · 用 Dockerfile 改出新镜像（第 3 步 / 共 3 步）</p>
+    <h1>同一份镜像怎么启动，改代码后怎么少重建</h1>
+    <p class="lede">测试同事想把同一份镜像用在开发和预发环境。在开发机上直接启动就能看到结果，到了预发只改一个启动参数。第二天脚本更新了一行，重建时装过的系统工具还可以接着用。</p>
+  </header>
+
+  <div class="scenario">
+    <p>先看这次实操要得到的结果。两条命令用的是同一个镜像标签，只有第二次启动时传入了 <code>APP_ENV=staging</code>。</p>
+<pre><code>$ docker run --rm lesson4-report:v1
+environment=dev release=v1
+
+$ docker run --rm -e APP_ENV=staging lesson4-report:v1
+environment=staging release=v1</code></pre>
+    <p>接下来把脚本里的 <code>release</code> 改成 <code>v2</code>。你会在构建日志里看到安装 <code>curl</code> 的步骤命中缓存，然后在新容器里看到 <code>release=v2</code>。</p>
+  </div>
+
+  <h2>1. 让镜像知道启动时该运行什么</h2>
+  <p>上一课每次验证镜像时，镜像名后面都跟着一条要执行的命令，比如 <code>curl --version</code>。这次把常用的启动命令写进镜像，再从启动时传入的环境变量里读配置。</p>
+  <p>在新的空目录 <code>docker-lesson4/</code> 里放两个文件，<code>report.py</code> 和 <code>Dockerfile</code>。在这个目录执行本课的构建命令。</p>
+  <p><code>report.py</code> 只读取一个环境变量并打印一行：</p>
+<pre><code>import os
+
+environment = os.environ["APP_ENV"]
+print(f"environment={environment} release=v1")</code></pre>
+  <p>其中 <code>os.environ["APP_ENV"]</code> 取的是这个 Python 进程看到的 <code>APP_ENV</code>，<code>release=v1</code> 则直接写在脚本里。接着写 Dockerfile：</p>
+<pre><code>FROM python:3.12-slim
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends curl &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY report.py /opt/report.py
+ENV APP_ENV=dev
+CMD ["python3", "/opt/report.py"]</code></pre>
+  <p>前三行沿用上节课的做法，选底座、装团队排查时会用到的 <code>curl</code>、把脚本放进镜像。最后两行写下启动时要用的默认值和默认命令。<code>CMD</code> 里的数组把程序名和参数分开，效果是让 Python 打开 <code>/opt/report.py</code>。</p>
+  <details class="solution-reveal">
+    <summary>基础镜像仍从 Docker Hub 读取超时</summary>
+    <p>可以沿用第 3 课的替代地址。把 <code>FROM</code> 换成下面这一行，后续几次构建都使用同一个地址。</p>
+<pre><code>FROM public.ecr.aws/docker/library/python:3.12-slim</code></pre>
+  </details>
+
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">小白版</span>
+      <p><code>CMD</code> 写下镜像平常该做什么，<code>ENV</code> 给程序备好一份默认设置。复用同一个镜像时，你可以在这次启动时换一项设置，也可以临时让容器做另一件事。</p>
+      <div class="analogy-limit"><strong>边界。</strong>环境变量只是交给程序的值。这里是 <code>report.py</code> 主动读取 <code>APP_ENV</code>，所以输出才会跟着变。</div>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业版</span>
+      <p><code>ENV</code> 写入镜像的默认环境变量，也可供同一构建阶段的后续指令使用。<code>CMD</code> 写入镜像的默认命令或参数，容器启动时才使用。两条指令设置的是镜像配置。</p>
+      <p>本例的基础镜像没有 <code>ENTRYPOINT</code>，在 <code>docker run</code> 的镜像名后显式给出命令，会覆盖 <code>CMD</code>。如果镜像设置了 <code>ENTRYPOINT</code>，就要结合它判断这些参数会交给谁。</p>
+    </div>
+  </div>
+
+  <h3>用同一个镜像启动三次</h3>
+<pre><code>docker build -t lesson4-report:v1 .
+docker run --rm lesson4-report:v1
+docker run --rm -e APP_ENV=staging lesson4-report:v1
+docker run --rm lesson4-report:v1 curl --version</code></pre>
+  <ul>
+    <li>第一次启动沿用 <code>CMD</code> 和 <code>ENV</code>，脚本打印 <code>environment=dev release=v1</code>。</li>
+    <li>第二次把 <code>-e APP_ENV=staging</code> 放在镜像名前面，Docker 给这次新建的容器传入 <code>APP_ENV=staging</code>。默认命令照常运行，输出 <code>environment=staging release=v1</code>。再运行第一条启动命令，还是会看到 <code>dev</code>。</li>
+    <li>第三次在镜像名后面指定 <code>curl --version</code>，这次容器打印 <code>curl</code> 的版本。由 <code>CMD</code> 指定的 Python 脚本留给下次按默认命令启动时使用。</li>
+  </ul>
+  <p class="cite">官方参考 · <a href="https://docs.docker.com/reference/dockerfile/#cmd" target="_blank" rel="noopener">CMD</a> · <a href="https://docs.docker.com/reference/dockerfile/#env" target="_blank" rel="noopener">ENV</a> · <a href="https://docs.docker.com/reference/cli/docker/container/run/#env" target="_blank" rel="noopener">在 docker run 中设置环境变量</a></p>
+
+  <h2>2. 改一行脚本，哪一步需要重做？</h2>
+  <p>把本地 <code>report.py</code> 的 <code>release=v1</code> 改成 <code>release=v2</code>。Dockerfile 保持原样，在同一目录构建：</p>
+<pre><code>docker build --progress=plain -t lesson4-report:v2 .
+docker run --rm lesson4-report:v2</code></pre>
+  <p><code>--progress=plain</code> 让构建日志按行展开。找一下 <code>RUN apt-get …</code> 和 <code>COPY report.py …</code> 各自对应的状态。使用同一个构建器、底座相同，且前一次的缓存还在时，预计会看到以下现象：</p>
+<pre><code>RUN apt-get ...              CACHED
+COPY report.py /opt/report.py    DONE</code></pre>
+  <p>这是从日志里提炼出来的状态，实际输出带有步骤编号。安装工具的文件系统结果被复用了。<code>COPY</code> 要重新执行，因为它读取的脚本内容变了。启动新镜像会打印 <code>environment=dev release=v2</code>。</p>
+
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">小白版</span>
+      <p>构建器记得上次做到某一步留下的结果。安装工具所需的东西和上次一样，这一步就可以直接接着用。等走到复制脚本，才需要放进新内容。</p>
+      <div class="analogy-limit"><strong>边界。</strong>快慢由实际命中的步骤决定。比如底座更新或旧缓存已经被清理，安装步骤也可能重新执行。</div>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业版</span>
+      <p>构建器根据每条指令、它依赖的前序结果和相关输入查找缓存。<code>COPY</code> 的源文件内容变了，会让这一步失去匹配的缓存。同一条依赖链上的后续步骤会基于新结果求值。</p>
+      <p>对本例的 <code>RUN apt-get ...</code>，软件源发布了新包这件事本身不会让这条指令的已有缓存失效。</p>
+    </div>
+  </div>
+
+  <h3>把 COPY 挪到 RUN 前面，再做一次对照</h3>
+  <p>在练习用的 Dockerfile 中调换 <code>COPY report.py</code> 和 <code>RUN apt-get ...</code> 的顺序，其他行保留。用现在的 <code>release=v2</code> 先构建一次，给这个顺序留一份缓存。然后把脚本改成 <code>release=v3</code>，再构建一次：</p>
+<pre><code>docker build --progress=plain -t lesson4-report:copy-first-v2 .
+# 将 report.py 中的 release=v2 改为 release=v3，再执行
+docker build --progress=plain -t lesson4-report:copy-first-v3 .
+docker run --rm lesson4-report:copy-first-v3</code></pre>
+  <p>重点看第二次构建。文件内容一变，前面的 <code>COPY</code> 会重做，它留下的文件系统状态也变了。排在后面的安装指令依赖这个状态，通常会重新执行，即使 <code>apt-get</code> 命令一个字都没改。两种顺序都能构建出可用的镜像，因为这里的工具安装和脚本互不依赖。实际项目里如果某条命令要读项目文件，就得先复制它需要的文件。</p>
+  <p class="cite">官方参考 · <a href="https://docs.docker.com/build/cache/invalidation/" target="_blank" rel="noopener">缓存失效条件</a> · <a href="https://docs.docker.com/build/cache/optimize/#order-your-layers" target="_blank" rel="noopener">构建指令顺序</a></p>
+
+  <section class="quiz">
+    <h2>交给测试同事之前，验证启动和重建</h2>
+    <p>团队现在要求镜像平时打印 <code>environment=local</code>，测试环境打印 <code>environment=qa</code>。接下来脚本还要频繁改动，装工具的步骤尽量沿用缓存。</p>
+    <ol>
+      <li>调整 Dockerfile 的默认值和顺序，并用 <code>lesson4-report:local</code> 作为新标签构建。</li>
+      <li>用同一标签启动两个容器，分别验证 <code>local</code> 和 <code>qa</code>。测试同事还想确认 <code>/opt/report.py</code> 是什么版本。让容器只打印该文件内容，可以用上一课的 <code>cat</code>。</li>
+      <li>把脚本里的发布号换成 <code>v4</code>。保持 Dockerfile 顺序与第一步一致，再构建到 <code>lesson4-report:local-v4</code>。先预测安装和复制哪一步会重做，再核对日志与容器输出。</li>
+    </ol>
+    <details class="solution-reveal">
+      <summary>查看参考做法（建议先作答）</summary>
+      <p>让 <code>RUN apt-get ...</code> 排在 <code>COPY</code> 前面，<code>ENV</code> 改成 <code>ENV APP_ENV=local</code>，沿用原来的 <code>CMD</code>。</p>
+<pre><code>docker build --progress=plain -t lesson4-report:local .
+docker run --rm lesson4-report:local
+docker run --rm -e APP_ENV=qa lesson4-report:local
+docker run --rm lesson4-report:local cat /opt/report.py</code></pre>
+      <p>前两次启动各自输出 <code>environment=local</code> 和 <code>environment=qa</code>，发布号取决于构建时脚本里的值。最后一次运行 <code>cat</code>，可以直接读到脚本内容。</p>
+      <p>修改发布号后构建到新标签，再启动一次：</p>
+<pre><code>docker build --progress=plain -t lesson4-report:local-v4 .
+docker run --rm lesson4-report:local-v4</code></pre>
+      <p>缓存仍在且底座未变时，安装步骤可复用，<code>COPY</code> 重新复制脚本。输出应为 <code>environment=local release=v4</code>。如果安装重跑，先检查前后构建是否用了同一个构建器和底座。</p>
+    </details>
+  </section>
+
+  <section class="takeaway">
+    <h2>Takeaway</h2>
+    <ol>
+      <li><strong>把常用的启动方式写进镜像。</strong> <code>CMD</code> 给出默认命令，<code>ENV</code> 给出默认环境变量。本例可以用镜像名后的命令临时替换默认命令，用 <code>docker run -e</code> 给新容器传入配置。</li>
+      <li><strong>把改动频繁的文件放在合适的位置再复制。</strong> 两步互不依赖时，把稳定又耗时的安装放在代码复制之前。改完脚本就看构建日志里的 <code>CACHED</code>，再跑新镜像验证结果。</li>
+    </ol>
+  </section>
+
+  <div class="ask-teacher">
+    如果日志和你预测的不同，欢迎把两次构建里 <code>RUN</code> 和 <code>COPY</code> 的状态发给我。
+  </div>
+
+  <div class="links">
+    <a href="0003-build-your-image.html">上一课 · 写出自己的第一个 Dockerfile</a> ·
+    <a href="../RESOURCES.md">官方资源台账</a>
+  </div>
+</main>
+</body>
+</html>

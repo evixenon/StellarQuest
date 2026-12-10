@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 6 课 · 把交付的镜像用在开发机上</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <script src="../assets/course-nav.js" defer></script>
+  <style>
+    .wrap :not(pre) > code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .command-figure {
+      margin: 1.15rem 0;
+      padding: clamp(.65rem, 3vw, 1.25rem);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .command-row {
+      display: flex;
+      align-items: flex-start;
+      margin-top: 1rem;
+    }
+    .command-row--options {
+      flex-wrap: wrap;
+      gap: .6rem 1.25rem;
+    }
+    .command-row code {
+      display: inline-block;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+    .command-part { min-width: 0; }
+    .command-part > code { border-bottom: 2px solid var(--accent); }
+    .command-callout {
+      display: block;
+      position: relative;
+      padding: .45rem 0 0 .7rem;
+      margin-left: .25rem;
+      margin-right: .3rem;
+      font-size: .82rem;
+      line-height: 1.45;
+    }
+    .command-callout::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: .45rem;
+      height: 1.05rem;
+      border-left: 1px solid var(--accent);
+      border-bottom: 1px solid var(--accent);
+    }
+    #lab { border-inline-start: 4px solid var(--accent); }
+    #lab h2 { margin-top: 0; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header class="lesson-head">
+    <p class="eyebrow">Lesson 0006 · 案例实战</p>
+    <h1>把交付的镜像用在开发机上</h1>
+    <p class="lede">第 5 课做好了 ROS 交叉编译环境。这一课接过 NAS 上的镜像归档，把开发机已有的 <code>ravvo</code> 项目接进新容器，确认源码和新工具都能看见。退出之后，你还要能回到同一个工作环境。</p>
+  </header>
+  <div class="scenario">
+    <p>团队的日常命令如下。它们加载归档，再从 <code>tennis_dev_img:v1</code> 创建名为 <code>tennis_dev_1</code> 的容器。接下来沿用这套流程，交付第 5 课构建的 <code>tennis-dev:lesson5</code>。<a href="0005-maintain-a-cross-build-image.html">回顾第 5 课</a></p>
+<pre><code>sudo docker load --input tennis_dev_img.tar
+docker run -it --privileged -v /home/nk/ravvo:/home/sunrise \
+  --name tennis_dev_1 tennis_dev_img:v1</code></pre>
+  </div>
+
+  <h2>1. 从归档恢复镜像，再核对标签</h2>
+  <p>交付方在已经构建好 <code>tennis-dev:lesson5</code> 的机器上执行 <code>docker save</code>，把镜像层和指定的标签写入一个 tar 文件，再把文件放到 NAS。</p>
+<pre><code>docker save --output tennis-dev-lesson5.tar tennis-dev:lesson5</code></pre>
+  <p>接收方把 tar 文件复制到开发机，在文件所在目录执行下面两条命令。如果 NAS 已挂载到本机，也可以给 <code>--input</code> 传入归档的完整路径。按开发机的 Docker 权限设置决定是否使用 <code>sudo</code>。</p>
+<pre><code>docker load --input tennis-dev-lesson5.tar
+docker image ls tennis-dev:lesson5</code></pre>
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">小白版</span>
+      <p>tar 文件装着这次交付的编译环境。<code>load</code> 把它登记到开发机的 Docker 里，名字和版本按包里的标签恢复。把 tar 改名为 <code>new.tar</code>，导入的标签仍然是 <code>tennis-dev:lesson5</code>。</p>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业版</span>
+      <p><code>docker load</code> 恢复镜像和标签。看 <code>Loaded image</code> 的输出，并用 <code>docker image ls</code> 核对 <code>REPOSITORY</code>、<code>TAG</code> 和 <code>IMAGE ID</code>。归档的范围是镜像，运行时挂载的项目目录仍由接收方提供。</p>
+    </div>
+  </div>
+  <p class="cite">官方参考 · <a href="https://docs.docker.com/reference/cli/docker/image/save/">docker save</a> · <a href="https://docs.docker.com/reference/cli/docker/image/load/">docker load</a></p>
+
+  <h2 id="run">2. 启动新版容器，让编译工具看见源码</h2>
+  <p>第 1 节结束时，<code>tennis-dev:lesson5</code> 已经在本机 Docker 里。编译器和 ROS 库随镜像交付，<code>ravvo</code> 源码仍放在开发机的 <code>/home/nk/ravvo</code>。现在要把这两样接起来，让容器里运行的工具能读到宿主机上的项目。</p>
+
+  <figure class="command-figure">
+    <figcaption><code>docker run</code> 如何选镜像、接目录、打开终端</figcaption>
+    <div class="command-row command-row--options">
+      <div class="command-part">
+        <code>docker run</code>
+        <span class="command-callout">创建并启动容器</span>
+      </div>
+      <div class="command-part">
+        <code>-it</code>
+        <span class="command-callout">保留输入 <code>-i</code>，分配终端 <code>-t</code></span>
+      </div>
+    </div>
+    <div class="command-row">
+      <code>-v&nbsp;</code><div class="command-part">
+        <code>/home/nk/ravvo</code>
+        <span class="command-callout">宿主机项目目录</span>
+      </div><code>:</code><div class="command-part">
+        <code>/home/sunrise</code>
+        <span class="command-callout">容器内访问路径</span>
+      </div>
+    </div>
+    <div class="command-row command-row--options">
+      <div class="command-part">
+        <code>--name tennis_dev_lesson5</code>
+        <span class="command-callout">容器的名字，供下次打开时使用</span>
+      </div>
+      <div class="command-part">
+        <code>tennis-dev:lesson5</code>
+        <span class="command-callout">用第 1 节已导入的镜像</span>
+      </div>
+    </div>
+  </figure>
+  <p>在开发机终端先运行 <code>ls -A /home/nk/ravvo</code>。看到熟悉的项目文件后，再运行下面的命令。换开发机时，把 <code>-v</code> 左边换成实际目录。<code>-v</code> 遇到不存在的宿主机路径会创建目录，所以拼错路径也可能成功启动，只是进容器后看到的是空目录。</p>
+<pre><code>docker run -it \
+  -v /home/nk/ravvo:/home/sunrise \
+  --name tennis_dev_lesson5 \
+  tennis-dev:lesson5</code></pre>
+  <p>镜像的默认命令是 Bash，工作目录是 <code>/home/sunrise</code>。进容器后跑 <code>pwd</code> 和 <code>ls -A</code>，应该看到这个路径和刚才在开发机上确认的项目文件。截图另有 <code>--privileged</code>，它会大幅放宽容器访问主机设备和使用内核能力的限制。这里的交互终端和目录挂载用普通权限就能验证。</p>
+
+  <div class="dual-layer">
+    <div class="layer-plain">
+      <span class="layer-tag">小白版</span>
+      <p>在容器里打开 <code>/home/sunrise</code>，看到的是开发机的项目目录。容器在这里生成 <code>install/</code>，你在开发机的项目目录中也能看到它。这个关系只覆盖挂载路径下的文件。</p>
+    </div>
+    <div class="layer-pro">
+      <span class="layer-tag">专业版</span>
+      <p>这是 bind mount。挂载默认允许读写，实际读写仍受文件权限约束。挂载期间，宿主机目录会遮住镜像在 <code>/home/sunrise</code> 原有的文件。再开一个无挂载的容器，便能看到镜像原有内容。</p>
+    </div>
+  </div>
+  <p>实际启动后找不到项目时，用 <code>docker inspect --format '{{json .Mounts}}' tennis_dev_lesson5</code> 核对实际挂载的 <code>Source</code> 和 <code>Destination</code>。同一挂载也可写成 <code>--mount type=bind,source=/home/nk/ravvo,target=/home/sunrise</code>，这种写法默认会在源目录不存在时报错。</p>
+  <p class="cite">官方参考 · <a href="https://docs.docker.com/engine/storage/bind-mounts/">Bind mounts</a> · <a href="https://docs.docker.com/reference/cli/docker/container/run/#privileged">docker run 的特权模式</a></p>
+
+  <h2>3. 继续用昨天的容器，还是创建一个新的？</h2>
+  <ul>
+    <li><strong>昨天退出了 Bash，今天要接着做。</strong> Bash 是这里的主进程，退出后容器也停止了。用 <code>docker ps -a</code> 查到 <code>Exited</code> 的容器，再用 <code>docker start -ai</code> 回到原容器，继续用它原有的挂载和文件。<code>-a</code> 接回输出，<code>-i</code> 接回输入。</li>
+    <li><strong>容器还在运行，想再开一个终端。</strong> 用 <code>docker ps</code> 查运行中的容器，再用 <code>docker exec -it</code> 在里面启动另一个 shell。退出这个 shell 后，原先的 Bash 继续运行。</li>
+    <li><strong>收到新版镜像，想用新版工具。</strong> 用第 2 节的 <code>docker run</code> 选新版镜像和一个可用的容器名，挂回同一个项目目录。<code>start</code> 沿用已有容器创建时关联的镜像。即使新版镜像用了同一个标签，也能通过比较完整镜像 ID 查出旧容器实际用的是哪一版。</li>
+  </ul>
+  <p class="cite">官方参考 · <a href="https://docs.docker.com/reference/cli/docker/container/run/">docker run</a> · <a href="https://docs.docker.com/reference/cli/docker/container/start/">docker start</a> · <a href="https://docs.docker.com/reference/cli/docker/container/exec/">docker exec</a></p>
+
+  <section class="exercise" id="lab">
+    <h2>动手实验 · 哪些文件会留给下一个容器？</h2>
+    <p>使用第 1 节导入的 <code>tennis-dev:lesson5</code> 和一个临时目录。用 <code>source.txt</code> 模拟源码，用 <code>build-result.txt</code> 模拟 <code>install/</code> 里的构建产物，再在容器的 <code>/tmp</code> 写一份临时文件。把新建容器和重新打开原容器各做一次，看看两种情况下分别能读到哪些文件。</p>
+    <ol>
+      <li>
+        <p><strong>终端 A · 在宿主机准备项目，启动实验容器。</strong> <code>mktemp -d</code> 建一个空目录，<code>basename</code> 取目录名当实验容器名。记下打印出来的名字，第 5 步会用到。运行 <code>docker run</code> 后，终端 A 会进入容器的 Bash。</p>
+<pre><code>lab_dir=$(mktemp -d /tmp/docker-lesson6.XXXXXX)
+lab_container=$(basename "$lab_dir")
+echo "$lab_container"
+printf 'source from host\n' &gt; "$lab_dir/source.txt"
+docker run -it -v "$lab_dir:/home/sunrise" \
+  --name "$lab_container" tennis-dev:lesson5</code></pre>
+      </li>
+      <li>
+        <p><strong>终端 A · 在容器里读源码、写两份文件，再退出。</strong> <code>exit</code> 停止这个实验容器，终端 A 回到宿主机。</p>
+<pre><code>cat /home/sunrise/source.txt
+printf 'built in container\n' &gt; /home/sunrise/build-result.txt
+printf 'container scratch\n' &gt; /tmp/container-only.txt
+exit</code></pre>
+      </li>
+      <li>
+        <p><strong>终端 A · 在宿主机读产物，再用新容器对照。</strong> 先预测新容器能读到哪份文件。下面两次 <code>docker run</code> 都挂回同一个项目目录。<code>--rm</code> 会在检查命令退出后删除一次性容器。</p>
+<pre><code>cat "$lab_dir/build-result.txt"
+docker run --rm -v "$lab_dir:/home/sunrise" \
+  tennis-dev:lesson5 cat /home/sunrise/build-result.txt
+docker run --rm -v "$lab_dir:/home/sunrise" \
+  tennis-dev:lesson5 ls /tmp/container-only.txt</code></pre>
+      </li>
+      <li>
+        <p><strong>终端 A · 用 <code>start</code> 回到原容器。</strong> 在宿主机先查状态，然后启动它。</p>
+<pre><code>docker ps -a --filter "name=$lab_container"
+docker start -ai "$lab_container"</code></pre>
+        <p>进了 Bash 后，运行 <code>cat /tmp/container-only.txt</code>。把这个 Bash 留开，下一步要进入正在运行的同一个容器。</p>
+      </li>
+      <li>
+        <p><strong>终端 B · 在宿主机用 <code>exec</code> 打开另一个 shell。</strong> 新开一个宿主机终端，先运行 <code>docker ps</code> 找到刚才的实验容器。用第 1 步打印的名字替换下面的 <code>容器名</code>。</p>
+<pre><code>docker exec -it 容器名 zsh</code></pre>
+        <p>在终端 B 的 zsh 中运行 <code>alias sync</code>，然后输入 <code>exit</code>。切回终端 A，确认 Bash 还能执行命令，再输入 <code>exit</code> 停止实验容器。</p>
+      </li>
+      <li>
+        <p><strong>终端 A · 在宿主机核对镜像 ID，收尾。</strong> 第一条查实验容器记录的镜像 ID，第二条查当前标签指向的镜像 ID。</p>
+<pre><code>docker inspect --format '{{.Image}}' "$lab_container"
+docker image inspect --format '{{.Id}}' tennis-dev:lesson5</code></pre>
+        <p>观察完成后，删除本次实验创建的容器和临时文件。</p>
+<pre><code>docker rm "$lab_container"
+rm -- "$lab_dir/source.txt" "$lab_dir/build-result.txt"
+rmdir -- "$lab_dir"</code></pre>
+      </li>
+    </ol>
+    <details class="solution-reveal">
+      <summary>实验预期结果</summary>
+      <ol>
+        <li><strong>启动容器。</strong> 终端 A 打印一个形如 <code>docker-lesson6.aBc123</code> 的容器名，随后进入容器的 Bash，当前目录是 <code>/home/sunrise</code>。</li>
+        <li><strong>读取宿主机文件。</strong> 容器里的 <code>cat /home/sunrise/source.txt</code> 打印 <samp>source from host</samp>。写完两份文件后退出 Bash，终端 A 回到宿主机。</li>
+        <li><strong>对比新容器。</strong> 宿主机和新容器读取产物时都打印 <samp>built in container</samp>，因为它们访问的是同一个宿主机目录。新容器查找 <code>/tmp/container-only.txt</code> 时报告 <samp>No such file or directory</samp>。</li>
+        <li><strong>重开原容器。</strong> <code>docker ps -a</code> 先显示 <samp>Exited</samp>。用 <code>start -ai</code> 返回原容器后，读取 <code>/tmp/container-only.txt</code> 得到 <samp>container scratch</samp>。这个文件保存在原容器自己的可写层。</li>
+        <li><strong>打开第二个 shell。</strong> 终端 B 的 <code>alias sync</code> 显示以 <samp>sync=</samp> 开头的别名定义。退出终端 B 的 zsh 后，终端 A 的 Bash 仍能执行命令。</li>
+        <li><strong>核对镜像并清理。</strong> 两条 <code>inspect</code> 命令打印相同的 <code>sha256:</code> 镜像 ID。清理完成后，实验容器和临时目录都已删除。</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="quiz">
+    <h2>换一台开发机验收</h2>
+    <p>同事已经把新版 tar 从 NAS 复制到当前目录，文件名为 <code>handoff.tar</code>。旧容器 <code>tennis_dev_1</code> 仍在运行，项目现在放在 <code>/home/lin/ravvo</code>。加载归档后 Docker 报告 <code>Loaded image: tennis-dev:lesson5</code>。请用一个新容器接入这份项目，确认它用到这个镜像，并验证 ROS 库的架构和 <code>sync</code> 别名。如果团队给两批镜像用了同一个标签，怎样判断旧容器是否也在用刚导入的镜像？</p>
+    <details class="solution-reveal">
+      <summary>查看参考操作</summary>
+      <p>在宿主机导入镜像并创建新容器。下面假设新容器名 <code>tennis_dev_lesson5</code> 可用。</p>
+<pre><code>docker load --input handoff.tar
+docker image ls tennis-dev:lesson5
+docker run -it \
+  -v /home/lin/ravvo:/home/sunrise \
+  --name tennis_dev_lesson5 tennis-dev:lesson5</code></pre>
+      <p>在新容器的 Bash 中核对目录内容和库，再用交互式 zsh 打印别名。<code>readelf</code> 输出的 <code>Machine</code> 应为 <code>AArch64</code>。检查别名定义即可完成这一步验收。</p>
+<pre><code>ls -A /home/sunrise
+aarch64-linux-gnu-readelf -h /opt/ros/humble/lib/libdiagnostic_updater.so
+zsh -ic 'alias sync'</code></pre>
+      <p>在另一个宿主机终端核对两条输出的完整 ID，应当相同。项目目录的内容也应与宿主机的 <code>/home/lin/ravvo</code> 对得上。</p>
+<pre><code>docker inspect --format '{{.Image}}' tennis_dev_lesson5
+docker image inspect --format '{{.Id}}' tennis-dev:lesson5</code></pre>
+      <p>要判定旧容器的版本，把第一条命令的容器名换成 <code>tennis_dev_1</code>。若两条命令输出不同，旧容器仍在用原镜像，即使创建时填的标签恰好相同。</p>
+    </details>
+  </section>
+
+  <section class="takeaway">
+    <h2>Takeaway</h2>
+    <ul>
+      <li>拿到 tar 后，从 <code>docker load</code> 的输出确认恢复的标签，再用它创建容器。</li>
+      <li>看项目文件落在哪，先查 <code>Mounts</code> 的宿主机源路径。复用同一个源目录，新容器就能继续访问其中的源码和产物。</li>
+      <li>排查镜像升级时，比较容器记录的镜像 ID 和当前标签指向的 ID。需要使用新版镜像时，用新版创建容器。</li>
+    </ul>
+  </section>
+  <div class="ask-teacher">如果导入后看到的标签或挂载后的目录与预期不同，可以把 <code>docker load</code> 的输出和 <code>Mounts</code> 中的两侧路径发过来一起核对。</div>
+  <div class="links">
+    <a href="0005-maintain-a-cross-build-image.html">上一课 · 接手一份 ROS 交叉编译镜像</a> ·
+    <a href="../reference/0001-container-first-aid.html">参考 · 容器急救</a>
+  </div>
+</main>
+</body>
+</html>

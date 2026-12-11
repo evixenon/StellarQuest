@@ -15,9 +15,8 @@ RUN apt update && \
         ninja-build \
         # 依赖库
         # 镜像编译
-        build-essential \
-        ccache \
-        bison flex bc kmod libssl-dev zlib1g-dev \
+        build-essential ccache \
+        bison flex bc kmod libssl-dev zlib1g-dev device-tree-compiler \
         lz4 openssl cryptsetup-bin android-sdk-libsparse-utils \
         # 其他工具
         ca-certificates \
@@ -53,6 +52,7 @@ RUN apt update && \
     apt install -y /tmp/ros2-apt-source.deb && \
     rm -f /tmp/ros2-apt-source.deb && \
     # 安装colcon工具
+    apt update && \
     apt install -y --no-install-recommends python3-colcon-common-extensions python3-colcon-mixin && \
     colcon mixin add default https://raw.githubusercontent.com/colcon/colcon-mixin-repository/master/index.yaml && \
     colcon mixin update default && \
@@ -64,9 +64,11 @@ RUN apt update && \
 COPY --chown=sunrise:sunrise --chmod=755 dependent/ros/ /opt/ros/
 COPY --chown=sunrise:sunrise --chmod=755 dependent/tros/ /opt/tros/
 COPY --chown=sunrise:sunrise --chmod=755 dependent/x5/ /mnt/x5/
-
+# 默认加载环境
+RUN printf '\n%s\n' 'source /opt/tros/humble/setup.zsh' >> /etc/zsh/zshrc && \
+    printf '\n%s\n' 'source /opt/tros/humble/setup.bash' >> /etc/bash.bashrc
 # 复制并解压工具链
-ADD dependent/arm-gnu-toolchain-11.3.rel1-x86_64-aarch64-none-linux-gnu.tar.xz /opt/
+ADD dependent/arm-gnu-toolchain-11.3.rel1-x86_64-aarch64-none-linux-gnu.tar.gz /opt/
 
 # 创建符号链接
 RUN ln -s /mnt/x5/sysroot_docker/usr_x5/lib/aarch64-linux-gnu/libpython3.10.so /usr/lib/aarch64-linux-gnu/libpython3.10.so

@@ -1,6 +1,10 @@
 (function () {
   "use strict";
 
+  var SCRIPT_BASE = document.currentScript
+    ? new URL("./", document.currentScript.src)
+    : new URL("assets/", window.location.href);
+
   var KATEX_CSS = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css";
   var KATEX_JS = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js";
   var MERMAID_JS = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js";
@@ -436,7 +440,8 @@
   function renderMath(mathBlocks) {
     if (!mathBlocks.length) return;
     loadStylesheet(KATEX_CSS);
-    loadScriptWithLocalFallback("/assets/vendor/katex/katex.min.js", KATEX_JS, function () {
+    var localKatex = new URL("vendor/katex/katex.min.js", SCRIPT_BASE).href;
+    loadScriptWithLocalFallback(localKatex, KATEX_JS, function () {
       return typeof window.katex !== "undefined";
     })
       .then(function () {
@@ -455,101 +460,133 @@
       .catch(function () {});
   }
 
+  var activeMermaidBlocks = [];
+  var mermaidObserverBound = false;
+
+  function renderAllMermaid() {
+    if (!window.mermaid || !activeMermaidBlocks.length) return;
+    var theme = document.documentElement.getAttribute("data-theme") === "light" ? "default" : "dark";
+    window.mermaid.initialize({ startOnLoad: false, theme: theme, securityLevel: "strict" });
+    var blocks = document.querySelectorAll(".mermaid-block[data-mermaid-idx]");
+    blocks.forEach(function (el, idx) {
+      var code = activeMermaidBlocks[Number(el.dataset.mermaidIdx)];
+      if (!code) return;
+      var id = "sq-mermaid-" + idx + "-" + Date.now();
+      window.mermaid
+        .render(id, code)
+        .then(function (result) {
+          el.innerHTML = result.svg;
+        })
+        .catch(function () {});
+    });
+  }
+
   function renderMermaid(mermaidBlocks) {
-    if (!mermaidBlocks.length) return;
+    activeMermaidBlocks = mermaidBlocks || [];
+    if (!activeMermaidBlocks.length) return;
 
-    function renderAll() {
-      if (!window.mermaid) return;
-      var theme = document.documentElement.getAttribute("data-theme") === "light" ? "default" : "dark";
-      window.mermaid.initialize({ startOnLoad: false, theme: theme, securityLevel: "strict" });
-      var blocks = document.querySelectorAll(".mermaid-block[data-mermaid-idx]");
-      blocks.forEach(function (el, idx) {
-        var code = mermaidBlocks[Number(el.dataset.mermaidIdx)];
-        if (!code) return;
-        var id = "sq-mermaid-" + idx + "-" + Date.now();
-        window.mermaid
-          .render(id, code)
-          .then(function (result) {
-            el.innerHTML = result.svg;
-          })
-          .catch(function () {});
-      });
-    }
-
-    loadScriptWithLocalFallback("/assets/vendor/mermaid/mermaid.min.js", MERMAID_JS, function () {
+    var localMermaid = new URL("vendor/mermaid/mermaid.min.js", SCRIPT_BASE).href;
+    loadScriptWithLocalFallback(localMermaid, MERMAID_JS, function () {
       return typeof window.mermaid !== "undefined";
     })
       .then(function () {
-        renderAll();
-        var observer = new MutationObserver(function (mutations) {
-          for (var i = 0; i < mutations.length; i += 1) {
-            if (mutations[i].attributeName === "data-theme") {
-              renderAll();
-              break;
+        renderAllMermaid();
+        if (!mermaidObserverBound) {
+          mermaidObserverBound = true;
+          var observer = new MutationObserver(function (mutations) {
+            for (var i = 0; i < mutations.length; i += 1) {
+              if (mutations[i].attributeName === "data-theme") {
+                renderAllMermaid();
+                break;
+              }
             }
-          }
-        });
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+          });
+          observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+        }
       })
       .catch(function () {});
   }
 
-  function init() {
-    var sourceEl = document.getElementById("sq-md-source");
+  function renderSource(source) {
     var contentEl = document.getElementById("sq-md-content");
     var rawEl = document.getElementById("sq-md-raw");
     var toggleBtn = document.getElementById("sq-md-toggle");
     var tocEl = document.getElementById("sq-md-toc");
 
-    if (!sourceEl || !contentEl) return;
+    if (!contentEl) return null;
 
-    var source = sourceEl.textContent.replace(/<\\\/script/gi, "</script");
-    var parsed = parseMarkdown(source);
+    var parsed = parseMarkdown(source || "");
     contentEl.innerHTML = parsed.html;
+    contentEl.hidden = false;
 
     if (rawEl) {
-      rawEl.textContent = source;
+      rawEl.textContent = source || "";
+      rawEl.hidden = true;
     }
 
-    if (tocEl && parsed.toc.length >= 3) {
-      var details = document.createElement("details");
-      var summary = document.createElement("summary");
-      summary.textContent = "目录大纲 (" + parsed.toc.length + ")";
-      details.appendChild(summary);
+    var hasToc = parsed.toc.length >= 3;
+    if (tocEl) {
+      tocEl.innerHTML = "";
+      tocEl.hidden = true;
+      if (hasToc) {
+        var details = document.createElement("details");
+        var summary = document.createElement("summary");
+        summary.textContent = "目录大纲 (" + parsed.toc.length + ")";
+        details.appendChild(summary);
 
-      var list = document.createElement("ul");
-      list.className = "md-toc__list";
-      parsed.toc.forEach(function (item) {
-        var li = document.createElement("li");
-        li.className = "md-toc__item md-toc__item--h" + item.level;
-        var link = document.createElement("a");
-        link.href = "#" + item.id;
-        link.textContent = item.text;
-        li.appendChild(link);
-        list.appendChild(li);
-      });
-      details.appendChild(list);
-      tocEl.appendChild(details);
-      tocEl.hidden = false;
+        var list = document.createElement("ul");
+        list.className = "md-toc__list";
+        parsed.toc.forEach(function (item) {
+          var li = document.createElement("li");
+          li.className = "md-toc__item md-toc__item--h" + item.level;
+          var link = document.createElement("a");
+          link.href = "#" + item.id;
+          link.textContent = item.text;
+          li.appendChild(link);
+          list.appendChild(li);
+        });
+        details.appendChild(list);
+        tocEl.appendChild(details);
+        tocEl.hidden = false;
+      }
     }
 
     if (toggleBtn && rawEl) {
-      toggleBtn.addEventListener("click", function () {
-        var showRaw = rawEl.hidden;
-        rawEl.hidden = !showRaw;
-        contentEl.hidden = showRaw;
-        if (tocEl && parsed.toc.length >= 3) {
-          tocEl.hidden = showRaw;
-        }
-        toggleBtn.setAttribute("aria-pressed", showRaw ? "true" : "false");
-        toggleBtn.textContent = showRaw ? "返回阅读" : "查看原文";
-      });
+      toggleBtn.dataset.hasToc = hasToc ? "1" : "0";
+      toggleBtn.setAttribute("aria-pressed", "false");
+      toggleBtn.textContent = "查看原文";
+      if (toggleBtn.dataset.bound !== "1") {
+        toggleBtn.dataset.bound = "1";
+        toggleBtn.addEventListener("click", function () {
+          var showRaw = rawEl.hidden;
+          rawEl.hidden = !showRaw;
+          contentEl.hidden = showRaw;
+          if (tocEl && toggleBtn.dataset.hasToc === "1") {
+            tocEl.hidden = showRaw;
+          }
+          toggleBtn.setAttribute("aria-pressed", showRaw ? "true" : "false");
+          toggleBtn.textContent = showRaw ? "返回阅读" : "查看原文";
+        });
+      }
     }
 
     document.dispatchEvent(new CustomEvent("stellarquest:content-updated"));
     renderMath(parsed.mathBlocks);
     renderMermaid(parsed.mermaidBlocks);
+    return parsed;
   }
+
+  function init() {
+    var sourceEl = document.getElementById("sq-md-source");
+    if (!sourceEl) return;
+    var source = sourceEl.textContent.replace(/<\\\/script/gi, "</script");
+    renderSource(source);
+  }
+
+  window.StellarQuestMdViewer = {
+    render: renderSource,
+    parse: parseMarkdown
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init, { once: true });

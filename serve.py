@@ -607,6 +607,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("-b", "--bind", default=DEFAULT_BIND, help=f"Bind address (default: {DEFAULT_BIND})")
     parser.add_argument("-d", "--directory", type=Path, default=default_root, help="Repository root directory")
     parser.add_argument("--no-open", action="store_true", help="Do not automatically open the browser")
+    parser.add_argument(
+        "--export-catalog",
+        nargs="?",
+        const="assets/catalog.json",
+        default=None,
+        help="Export static catalog JSON to the given path (default: assets/catalog.json) and exit",
+    )
     return parser.parse_args(argv)
 
 
@@ -616,6 +623,16 @@ def main(argv: list[str] | None = None) -> int:
     if not root_dir.is_dir():
         print(f"Error: directory not found: {root_dir}", file=sys.stderr)
         return 1
+
+    if args.export_catalog is not None:
+        out_path = Path(args.export_catalog)
+        if not out_path.is_absolute():
+            out_path = root_dir / out_path
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(build_catalog(root_dir), ensure_ascii=False, indent=2) + "\n"
+        out_path.write_text(payload, encoding="utf-8")
+        print(f"Exported catalog to {out_path}")
+        return 0
 
     try:
         server = StellarQuestServer((args.bind, args.port), StellarQuestHandler, root_dir)

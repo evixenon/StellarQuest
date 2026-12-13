@@ -1,0 +1,1281 @@
+{
+  "projects": [
+    {
+      "id": "NativeEnglishReader",
+      "name": "Native English Reader",
+      "firstLesson": "NativeEnglishReader/lessons/0001-doc-skeleton.html",
+      "accent": {
+        "dark": "#7aa2e3",
+        "darkSoft": "#1a2940",
+        "light": "#2563eb",
+        "lightSoft": "#dbeafe"
+      },
+      "description": "You want English technical reading to feel ordinary — docs, papers, tutorials, books — throug…",
+      "lessons": [
+        {
+          "name": "0001-doc-skeleton.html",
+          "path": "NativeEnglishReader/lessons/0001-doc-skeleton.html",
+          "title": "Lesson 1 — The Skeleton of Every English Tech Doc"
+        },
+        {
+          "name": "0002-placement-diagnostic.html",
+          "path": "NativeEnglishReader/lessons/0002-placement-diagnostic.html",
+          "title": "Placement — Find Your Reading Level"
+        },
+        {
+          "name": "0003-engineering-prose-moves.html",
+          "path": "NativeEnglishReader/lessons/0003-engineering-prose-moves.html",
+          "title": "Lesson 3 — Engineering Prose Without Context"
+        },
+        {
+          "name": "0004-paper-abstract-moves.html",
+          "path": "NativeEnglishReader/lessons/0004-paper-abstract-moves.html",
+          "title": "Lesson 4 — Paper Abstract in Three Moves"
+        },
+        {
+          "name": "0005-ai-prompt-frame.html",
+          "path": "NativeEnglishReader/lessons/0005-ai-prompt-frame.html",
+          "title": "Lesson 5 — CGCQ Prompts for AI"
+        },
+        {
+          "name": "0006-cgcq-artifacts-followups.html",
+          "path": "NativeEnglishReader/lessons/0006-cgcq-artifacts-followups.html",
+          "title": "Lesson 6 — CGCQ+A, Follow-ups, Reply Skim"
+        },
+        {
+          "name": "0007-english-tech-environment.html",
+          "path": "NativeEnglishReader/lessons/0007-english-tech-environment.html",
+          "title": "Lesson 7 — Your English Technical Environment"
+        },
+        {
+          "name": "0008-reading-speculative-decoding.html",
+          "path": "NativeEnglishReader/lessons/0008-reading-speculative-decoding.html",
+          "title": "Lesson 8 — Reading Task: Speculative Decoding"
+        },
+        {
+          "name": "0009-reading-mixture-of-experts.html",
+          "path": "NativeEnglishReader/lessons/0009-reading-mixture-of-experts.html",
+          "title": "Lesson 9 — Reading Task: Mixture of Experts"
+        },
+        {
+          "name": "0010-reading-multiview-labelfree.html",
+          "path": "NativeEnglishReader/lessons/0010-reading-multiview-labelfree.html",
+          "title": "Lesson 10 — Reading Task: Label-Free Multi-View Evaluation"
+        },
+        {
+          "name": "0011-reading-bloom-filters.html",
+          "path": "NativeEnglishReader/lessons/0011-reading-bloom-filters.html",
+          "title": "Lesson 11 — Reading Task: Bloom Filters"
+        },
+        {
+          "name": "0012-reading-background-subtraction.html",
+          "path": "NativeEnglishReader/lessons/0012-reading-background-subtraction.html",
+          "title": "Lesson 12 — Reading Task: Background Subtraction"
+        },
+        {
+          "name": "0013-reading-consistent-hashing.html",
+          "path": "NativeEnglishReader/lessons/0013-reading-consistent-hashing.html",
+          "title": "Lesson 13 — Reading Task: Consistent Hashing"
+        },
+        {
+          "name": "0014-reading-duration-convexity.html",
+          "path": "NativeEnglishReader/lessons/0014-reading-duration-convexity.html",
+          "title": "Lesson 14 — Reading Task: Duration and Convexity"
+        }
+      ],
+      "docs": [
+        {
+          "name": "MISSION.md",
+          "path": "NativeEnglishReader/MISSION.md",
+          "title": "Mission: Technical English Through Practice"
+        },
+        {
+          "name": "NOTES.md",
+          "path": "NativeEnglishReader/NOTES.md",
+          "title": "Teaching Notes"
+        },
+        {
+          "name": "RESOURCES.md",
+          "path": "NativeEnglishReader/RESOURCES.md",
+          "title": "Technical English Resources"
+        }
+      ],
+      "reference": [
+        {
+          "name": "ai-prompt-frame.html",
+          "path": "NativeEnglishReader/reference/ai-prompt-frame.html",
+          "title": "Reference — CGCQ Prompt Frame"
+        },
+        {
+          "name": "background-subtraction-notes.html",
+          "path": "NativeEnglishReader/reference/background-subtraction-notes.html",
+          "title": "Reference — Background Subtraction Notes"
+        },
+        {
+          "name": "cgcq-plus.html",
+          "path": "NativeEnglishReader/reference/cgcq-plus.html",
+          "title": "Reference — CGCQ+A and Follow-ups"
+        },
+        {
+          "name": "consistent-hashing-notes.html",
+          "path": "NativeEnglishReader/reference/consistent-hashing-notes.html",
+          "title": "Reference — Consistent Hashing Notes"
+        },
+        {
+          "name": "duration-convexity-notes.html",
+          "path": "NativeEnglishReader/reference/duration-convexity-notes.html",
+          "title": "Reference — Duration & Convexity Notes"
+        },
+        {
+          "name": "engineering-prose-moves.html",
+          "path": "NativeEnglishReader/reference/engineering-prose-moves.html",
+          "title": "Reference — Four Moves in Engineering Prose"
+        },
+        {
+          "name": "moe-reading-notes.html",
+          "path": "NativeEnglishReader/reference/moe-reading-notes.html",
+          "title": "Reference — MoE Reading Notes"
+        },
+        {
+          "name": "paper-abstract-moves.html",
+          "path": "NativeEnglishReader/reference/paper-abstract-moves.html",
+          "title": "Reference — Three Moves in a Paper Abstract"
+        },
+        {
+          "name": "reading-levels.html",
+          "path": "NativeEnglishReader/reference/reading-levels.html",
+          "title": "Reference — Reading Levels"
+        },
+        {
+          "name": "reading-timer-bands.html",
+          "path": "NativeEnglishReader/reference/reading-timer-bands.html",
+          "title": "Reference — Reading Timer Bands"
+        },
+        {
+          "name": "reply-skim-shapes.html",
+          "path": "NativeEnglishReader/reference/reply-skim-shapes.html",
+          "title": "Reference — Reply Skim Shapes"
+        },
+        {
+          "name": "surface-forms-algo.html",
+          "path": "NativeEnglishReader/reference/surface-forms-algo.html",
+          "title": "Reference — Algorithm Doc Surface Forms"
+        },
+        {
+          "name": "tech-environment-landscapes.html",
+          "path": "NativeEnglishReader/reference/tech-environment-landscapes.html",
+          "title": "Reference — Four Technical Landscapes"
+        }
+      ],
+      "records": [
+        {
+          "name": "0001-stated-goal-and-baseline.md",
+          "path": "NativeEnglishReader/learning-records/0001-stated-goal-and-baseline.md",
+          "title": "Stated goal and baseline"
+        },
+        {
+          "name": "0002-level-a-too-easy.md",
+          "path": "NativeEnglishReader/learning-records/0002-level-a-too-easy.md",
+          "title": "Level A content is below comfort zone"
+        },
+        {
+          "name": "0003-placement-results.md",
+          "path": "NativeEnglishReader/learning-records/0003-placement-results.md",
+          "title": "Placement results — fluency not vocabulary"
+        },
+        {
+          "name": "0004-lesson3-d-now-slow-concentration-5min.md",
+          "path": "NativeEnglishReader/learning-records/0004-lesson3-d-now-slow-concentration-5min.md",
+          "title": "Level D parsing works; concentration 5 minutes"
+        },
+        {
+          "name": "0005-level-e-mostly-clear-stamina-10min.md",
+          "path": "NativeEnglishReader/learning-records/0005-level-e-mostly-clear-stamina-10min.md",
+          "title": "Level E mostly clear; C easy after rep; stamina target 10 min"
+        },
+        {
+          "name": "0006-cgcq-easy-faster-pacing.md",
+          "path": "NativeEnglishReader/learning-records/0006-cgcq-easy-faster-pacing.md",
+          "title": "CGCQ baseline is Easy; faster pacing confirmed"
+        },
+        {
+          "name": "0007-english-tech-environment.md",
+          "path": "NativeEnglishReader/learning-records/0007-english-tech-environment.md",
+          "title": "Lesson 0007 — English technical environment (merged record)"
+        },
+        {
+          "name": "0008-reading-task-practice.md",
+          "path": "NativeEnglishReader/learning-records/0008-reading-task-practice.md",
+          "title": "Lesson 0008 — Speculative decoding write-backs"
+        },
+        {
+          "name": "0009-reading-mixture-of-experts.md",
+          "path": "NativeEnglishReader/learning-records/0009-reading-mixture-of-experts.md",
+          "title": "Lesson 0009 — MoE timer + write-backs"
+        },
+        {
+          "name": "0009-reading-timer-latest.md",
+          "path": "NativeEnglishReader/learning-records/0009-reading-timer-latest.md",
+          "title": "Reading timer — Lesson 0009 · MoE"
+        },
+        {
+          "name": "0010-reading-multiview-labelfree.md",
+          "path": "NativeEnglishReader/learning-records/0010-reading-multiview-labelfree.md",
+          "title": "Lesson 0010 — CalTennis results + vocab preference"
+        },
+        {
+          "name": "0011-reading-bloom-filters.md",
+          "path": "NativeEnglishReader/learning-records/0011-reading-bloom-filters.md",
+          "title": "Lesson 0011 — Bloom filters (outside topic)"
+        },
+        {
+          "name": "0012-reading-background-subtraction.md",
+          "path": "NativeEnglishReader/learning-records/0012-reading-background-subtraction.md",
+          "title": "Lesson 0012 — Background subtraction (materials)"
+        },
+        {
+          "name": "0013-reading-consistent-hashing.md",
+          "path": "NativeEnglishReader/learning-records/0013-reading-consistent-hashing.md",
+          "title": "Lesson 0013 — Consistent hashing (outside)"
+        },
+        {
+          "name": "0014-cfa-quicksheet-seed-workflow.md",
+          "path": "NativeEnglishReader/learning-records/0014-cfa-quicksheet-seed-workflow.md",
+          "title": "CFA Quicksheet as topic seed"
+        },
+        {
+          "name": "0014-reading-duration-convexity.md",
+          "path": "NativeEnglishReader/learning-records/0014-reading-duration-convexity.md",
+          "title": "Lesson 0014 — Duration & convexity (CFA Quicksheet seed)"
+        },
+        {
+          "name": "0015-open-interests-equal-materials.md",
+          "path": "NativeEnglishReader/learning-records/0015-open-interests-equal-materials.md",
+          "title": "Interests are open — equal materials priority"
+        },
+        {
+          "name": "0016-no-vocab-writeback-section.md",
+          "path": "NativeEnglishReader/learning-records/0016-no-vocab-writeback-section.md",
+          "title": "Preference: no vocab write-back section"
+        }
+      ],
+      "extras": [
+        {
+          "name": "materials",
+          "path": "NativeEnglishReader/materials/",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "git-teach",
+      "name": "Git",
+      "firstLesson": "git-teach/lessons/0001-three-areas.html",
+      "accent": {
+        "dark": "#d99262",
+        "darkSoft": "#3d2110",
+        "light": "#c2410c",
+        "lightSoft": "#ffedd5"
+      },
+      "description": "作为开发者，日常协作已经离不开 Git，但常用命令仍不够手感扎实——遇到不熟的操作会犹豫、查文档或误用。目标是把 Git 变成可稳定调用的工具，而不是每次都靠记忆碎片拼凑。",
+      "lessons": [
+        {
+          "name": "0001-three-areas.html",
+          "path": "git-teach/lessons/0001-three-areas.html",
+          "title": "第 1 课 · 三区模型"
+        },
+        {
+          "name": "0002-restore-vs-unstage.html",
+          "path": "git-teach/lessons/0002-restore-vs-unstage.html",
+          "title": "第 2 课 · restore 与 unstage"
+        },
+        {
+          "name": "0003-diff-three-areas.html",
+          "path": "git-teach/lessons/0003-diff-three-areas.html",
+          "title": "第 3 课 · 用 diff 看三区"
+        },
+        {
+          "name": "0004-branch-and-head.html",
+          "path": "git-teach/lessons/0004-branch-and-head.html",
+          "title": "第 4 课 · 分支与 HEAD"
+        },
+        {
+          "name": "0005-merge-ff-vs-three-way.html",
+          "path": "git-teach/lessons/0005-merge-ff-vs-three-way.html",
+          "title": "第 5 课 · 合并：快进与三方"
+        },
+        {
+          "name": "0006-rebase-vs-merge.html",
+          "path": "git-teach/lessons/0006-rebase-vs-merge.html",
+          "title": "第 6 课 · Rebase：重放提交"
+        },
+        {
+          "name": "0007-squash-ff-only.html",
+          "path": "git-teach/lessons/0007-squash-ff-only.html",
+          "title": "第 7 课 · squash + ff-only"
+        },
+        {
+          "name": "0008-soft-reset-squash.html",
+          "path": "git-teach/lessons/0008-soft-reset-squash.html",
+          "title": "第 8 课 · soft reset 压提交"
+        },
+        {
+          "name": "0009-rev-parse.html",
+          "path": "git-teach/lessons/0009-rev-parse.html",
+          "title": "第 9 课 · git rev-parse"
+        },
+        {
+          "name": "0010-review-checkpoint.html",
+          "path": "git-teach/lessons/0010-review-checkpoint.html",
+          "title": "第 10 课 · 阶段检索"
+        },
+        {
+          "name": "0011-command-scenarios.html",
+          "path": "git-teach/lessons/0011-command-scenarios.html",
+          "title": "第 11 课 · 命令情景小测"
+        },
+        {
+          "name": "0012-restore-checkout-reset.html",
+          "path": "git-teach/lessons/0012-restore-checkout-reset.html",
+          "title": "第 12 课 · restore、checkout、switch、reset 专项小测"
+        },
+        {
+          "name": "0013-branch-commit-granularity.html",
+          "path": "git-teach/lessons/0013-branch-commit-granularity.html",
+          "title": "第 13 课 · branch 和 commit 的粒度"
+        },
+        {
+          "name": "0014-fix-middle-commit.html",
+          "path": "git-teach/lessons/0014-fix-middle-commit.html",
+          "title": "第 14 课 · 改中间那次提交"
+        },
+        {
+          "name": "0015-rebase-onto-upstream.html",
+          "path": "git-teach/lessons/0015-rebase-onto-upstream.html",
+          "title": "第 15 课 · 同一分支上重放本地提交"
+        },
+        {
+          "name": "0016-stash.html",
+          "path": "git-teach/lessons/0016-stash.html",
+          "title": "第 16 课 · stash 临时保存工作"
+        },
+        {
+          "name": "0017-reflog-recovery.html",
+          "path": "git-teach/lessons/0017-reflog-recovery.html",
+          "title": "第 17 课 · reflog 找回误操作前的位置"
+        },
+        {
+          "name": "0018-tag.html",
+          "path": "git-teach/lessons/0018-tag.html",
+          "title": "第 18 课 · tag：标记、推送与查看版本"
+        },
+        {
+          "name": "0019-worktree-agents.html",
+          "path": "git-teach/lessons/0019-worktree-agents.html",
+          "title": "第 19 课 · worktree：和 agent 分开工作，再合并成果"
+        }
+      ],
+      "docs": [
+        {
+          "name": "MISSION.md",
+          "path": "git-teach/MISSION.md",
+          "title": "Mission: Git 日常熟练度"
+        },
+        {
+          "name": "NOTES.md",
+          "path": "git-teach/NOTES.md",
+          "title": "Notes"
+        },
+        {
+          "name": "RESOURCES.md",
+          "path": "git-teach/RESOURCES.md",
+          "title": "Git Resources"
+        },
+        {
+          "name": "AGENTS.md",
+          "path": "git-teach/AGENTS.md",
+          "title": "Agent skills"
+        }
+      ],
+      "reference": [
+        {
+          "name": "0001-three-areas.html",
+          "path": "git-teach/reference/0001-three-areas.html",
+          "title": "速查：工作区 · 暂存区 · 提交"
+        },
+        {
+          "name": "0002-restore-vs-unstage.html",
+          "path": "git-teach/reference/0002-restore-vs-unstage.html",
+          "title": "速查：restore 与 unstage"
+        },
+        {
+          "name": "0003-diff-three-areas.html",
+          "path": "git-teach/reference/0003-diff-three-areas.html",
+          "title": "速查：diff 与三区"
+        },
+        {
+          "name": "0004-branch-and-head.html",
+          "path": "git-teach/reference/0004-branch-and-head.html",
+          "title": "速查：分支与 HEAD"
+        },
+        {
+          "name": "0005-merge-ff-vs-three-way.html",
+          "path": "git-teach/reference/0005-merge-ff-vs-three-way.html",
+          "title": "速查：合并"
+        },
+        {
+          "name": "0006-rebase-vs-merge.html",
+          "path": "git-teach/reference/0006-rebase-vs-merge.html",
+          "title": "速查：rebase"
+        },
+        {
+          "name": "0007-squash-ff-only.html",
+          "path": "git-teach/reference/0007-squash-ff-only.html",
+          "title": "速查：squash + ff-only"
+        },
+        {
+          "name": "0008-soft-reset-squash.html",
+          "path": "git-teach/reference/0008-soft-reset-squash.html",
+          "title": "速查：soft reset 压提交"
+        },
+        {
+          "name": "0009-rev-parse.html",
+          "path": "git-teach/reference/0009-rev-parse.html",
+          "title": "速查：rev-parse"
+        },
+        {
+          "name": "0010-checkpoint-map.html",
+          "path": "git-teach/reference/0010-checkpoint-map.html",
+          "title": "速查：阶段地图 1–9"
+        },
+        {
+          "name": "0014-fix-middle-commit.html",
+          "path": "git-teach/reference/0014-fix-middle-commit.html",
+          "title": "速查：改中间提交"
+        },
+        {
+          "name": "0015-rebase-onto-upstream.html",
+          "path": "git-teach/reference/0015-rebase-onto-upstream.html",
+          "title": "速查：同一分支追上远端"
+        },
+        {
+          "name": "0016-stash.html",
+          "path": "git-teach/reference/0016-stash.html",
+          "title": "速查：stash"
+        },
+        {
+          "name": "0018-tag.html",
+          "path": "git-teach/reference/0018-tag.html",
+          "title": "速查：tag 标记与查看版本"
+        },
+        {
+          "name": "0019-worktree-agents.html",
+          "path": "git-teach/reference/0019-worktree-agents.html",
+          "title": "速查：worktree 与 agent 协作"
+        }
+      ],
+      "records": [
+        {
+          "name": "0001-prior-knowledge-and-prefs.md",
+          "path": "git-teach/learning-records/0001-prior-knowledge-and-prefs.md",
+          "title": "先验：会用 Git，但不扎实；偏好图文课与命令插课"
+        },
+        {
+          "name": "0002-no-editor-soft-squash.md",
+          "path": "git-teach/learning-records/0002-no-editor-soft-squash.md",
+          "title": "无编辑器时倾向用 soft reset 全量压提交"
+        },
+        {
+          "name": "0003-command-fluency-feedback.md",
+          "path": "git-teach/learning-records/0003-command-fluency-feedback.md",
+          "title": "命令熟练度反馈：reset 仍需间隔复习"
+        },
+        {
+          "name": "0004-branch-commit-engineering-granularity.md",
+          "path": "git-teach/learning-records/0004-branch-commit-engineering-granularity.md",
+          "title": "学习重点转向 branch 与 commit 的工程粒度"
+        }
+      ],
+      "extras": [
+        {
+          "name": "docs",
+          "path": "git-teach/docs/",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "CppMemorySafety",
+      "name": "C++ Memory Safety",
+      "firstLesson": "CppMemorySafety/lessons/0001-descriptor-is-not-resource.html",
+      "accent": {
+        "dark": "#6bb8b2",
+        "darkSoft": "#133836",
+        "light": "#0f766e",
+        "lightSoft": "#ccfbf1"
+      },
+      "description": "能独立读懂并修正 C++ 调用 C 风格资源 API 时的生命周期问题，避免 leak、double-free 与 use-after-free。",
+      "lessons": [
+        {
+          "name": "0001-descriptor-is-not-resource.html",
+          "path": "CppMemorySafety/lessons/0001-descriptor-is-not-resource.html",
+          "title": "第 1 课 · 描述符不是资源"
+        },
+        {
+          "name": "0002-shallow-copy-and-ownership-handoff.html",
+          "path": "CppMemorySafety/lessons/0002-shallow-copy-and-ownership-handoff.html",
+          "title": "第 2 课 · 浅拷贝与清理责任交接"
+        },
+        {
+          "name": "0003-call-chain-resource-ledger.html",
+          "path": "CppMemorySafety/lessons/0003-call-chain-resource-ledger.html",
+          "title": "第 3 课 · 调用链资源账本"
+        },
+        {
+          "name": "0004-shared-ptr-is-not-always-owner.html",
+          "path": "CppMemorySafety/lessons/0004-shared-ptr-is-not-always-owner.html",
+          "title": "第 4 课 · shared_ptr 不一定是 owner"
+        }
+      ],
+      "docs": [
+        {
+          "name": "MISSION.md",
+          "path": "CppMemorySafety/MISSION.md",
+          "title": "Mission: 审计 C++ 与 C 风格 API 交界处的资源生命周期"
+        },
+        {
+          "name": "NOTES.md",
+          "path": "CppMemorySafety/NOTES.md",
+          "title": "NOTES"
+        },
+        {
+          "name": "RESOURCES.md",
+          "path": "CppMemorySafety/RESOURCES.md",
+          "title": "Resources"
+        }
+      ],
+      "reference": [
+        {
+          "name": "resource-lifetime-audit.html",
+          "path": "CppMemorySafety/reference/resource-lifetime-audit.html",
+          "title": "资源生命周期审计表"
+        }
+      ],
+      "records": [
+        {
+          "name": "0001-descriptor-vs-resource.md",
+          "path": "CppMemorySafety/learning-records/0001-descriptor-vs-resource.md",
+          "title": "已建立资源分层心智模型"
+        },
+        {
+          "name": "0002-call-chain-ledger.md",
+          "path": "CppMemorySafety/learning-records/0002-call-chain-ledger.md",
+          "title": "已掌握调用链资源账本"
+        },
+        {
+          "name": "0003-borrowed-shared-ptr.md",
+          "path": "CppMemorySafety/learning-records/0003-borrowed-shared-ptr.md",
+          "title": "已识别 vector 搬迁造成的借用失效"
+        }
+      ],
+      "extras": []
+    },
+    {
+      "id": "cppthread",
+      "name": "C++ Thread",
+      "firstLesson": "cppthread/lessons/0001-thread-object-vs-execution.html",
+      "accent": {
+        "dark": "#6ec4a3",
+        "darkSoft": "#11382a",
+        "light": "#059669",
+        "lightSoft": "#d1fae5"
+      },
+      "description": "建立一套可迁移到任意 C++ 项目的线程生命周期心智模型：看到后台工作线程时，能看清它什么时候还在跑、什么时候才算真正停下，理顺停止请求、唤醒、互斥保护和对象析构的先后边界，不再写出“主…",
+      "lessons": [
+        {
+          "name": "0001-thread-object-vs-execution.html",
+          "path": "cppthread/lessons/0001-thread-object-vs-execution.html",
+          "title": "第 1 课：线程对象与执行流——为什么必须 join"
+        },
+        {
+          "name": "0002-join-vs-detach.html",
+          "path": "cppthread/lessons/0002-join-vs-detach.html",
+          "title": "第 2 课：join 与 detach 改变了什么"
+        },
+        {
+          "name": "0003-stop-request-is-cooperation.html",
+          "path": "cppthread/lessons/0003-stop-request-is-cooperation.html",
+          "title": "第 3 课：停止请求是协作，不是强杀"
+        },
+        {
+          "name": "0004-mutex-protects-shared-state.html",
+          "path": "cppthread/lessons/0004-mutex-protects-shared-state.html",
+          "title": "第 4 课：mutex 保护共享状态与锁的边界"
+        },
+        {
+          "name": "0005-condition-variable-wakeup.html",
+          "path": "cppthread/lessons/0005-condition-variable-wakeup.html",
+          "title": "第 5 课：condition_variable 如何等待与唤醒"
+        },
+        {
+          "name": "0006-complete-std-thread-stop-protocol.html",
+          "path": "cppthread/lessons/0006-complete-std-thread-stop-protocol.html",
+          "title": "第 6 课：组合完整的 std::thread 停机协议"
+        },
+        {
+          "name": "0007-jthread-automatic-cleanup-needs-cooperation.html",
+          "path": "cppthread/lessons/0007-jthread-automatic-cleanup-needs-cooperation.html",
+          "title": "第 7 课：jthread 自动收尾仍需协作"
+        },
+        {
+          "name": "0008-stop-aware-condition-wait.html",
+          "path": "cppthread/lessons/0008-stop-aware-condition-wait.html",
+          "title": "第 8 课：支持停止唤醒的 wait"
+        },
+        {
+          "name": "0009-jthread-destructor-vs-explicit-join.html",
+          "path": "cppthread/lessons/0009-jthread-destructor-vs-explicit-join.html",
+          "title": "第 9 课：jthread 析构与显式 join 的边界"
+        },
+        {
+          "name": "0010-stop-aware-wait-boundaries.html",
+          "path": "cppthread/lessons/0010-stop-aware-wait-boundaries.html",
+          "title": "第 10 课：stop-aware wait 的能力边界"
+        },
+        {
+          "name": "0011-reconstruct-thread-stop-protocol.html",
+          "path": "cppthread/lessons/0011-reconstruct-thread-stop-protocol.html",
+          "title": "第 11 课：实战审计——修复陌生线程的停机协议"
+        }
+      ],
+      "docs": [
+        {
+          "name": "MISSION.md",
+          "path": "cppthread/MISSION.md",
+          "title": "Mission: C++ 线程生命周期与安全停机"
+        },
+        {
+          "name": "LEARNING-STATE.md",
+          "path": "cppthread/LEARNING-STATE.md",
+          "title": "C++ 线程生命周期与安全停机: Current Learning State"
+        },
+        {
+          "name": "NOTES.md",
+          "path": "cppthread/NOTES.md",
+          "title": "Teaching Notes"
+        },
+        {
+          "name": "RESOURCES.md",
+          "path": "cppthread/RESOURCES.md",
+          "title": "C++ 线程生命周期与安全停机 Resources"
+        },
+        {
+          "name": "LESSONS.md",
+          "path": "cppthread/LESSONS.md",
+          "title": "Lesson Record"
+        }
+      ],
+      "reference": [
+        {
+          "name": "safe-stop-checklist.html",
+          "path": "cppthread/reference/safe-stop-checklist.html",
+          "title": "后台线程安全停止检查表"
+        },
+        {
+          "name": "thread-lifecycle-glossary.html",
+          "path": "cppthread/reference/thread-lifecycle-glossary.html",
+          "title": "线程生命周期术语速查"
+        },
+        {
+          "name": "thread-state-transitions.html",
+          "path": "cppthread/reference/thread-state-transitions.html",
+          "title": "std::thread 状态转换速查"
+        }
+      ],
+      "records": [],
+      "extras": []
+    },
+    {
+      "id": "GrokingCppEngineering",
+      "name": "Grokking C++ Engineering",
+      "firstLesson": "GrokingCppEngineering/lessons/0001-design-seams-before-code.html",
+      "accent": {
+        "dark": "#a996e0",
+        "darkSoft": "#281f47",
+        "light": "#6d28d9",
+        "lightSoft": "#ede9fe"
+      },
+      "description": "岗位名义是算法，实际要做开发、设计与优化、测试（常与 AI 协同）。当前卡在：语言不熟（现代 C++ / STL / 并发）、先写后改且难改、缺规范与最佳实践语感、CMake/编译工具链…",
+      "lessons": [
+        {
+          "name": "0001-design-seams-before-code.html",
+          "path": "GrokingCppEngineering/lessons/0001-design-seams-before-code.html",
+          "title": "0001 — 先定接缝再写代码"
+        },
+        {
+          "name": "0002-when-to-split-and-where-files-go.html",
+          "path": "GrokingCppEngineering/lessons/0002-when-to-split-and-where-files-go.html",
+          "title": "0002 — 何时拆 + 文件怎么放"
+        },
+        {
+          "name": "0003-bad-smells-before-refactor.html",
+          "path": "GrokingCppEngineering/lessons/0003-bad-smells-before-refactor.html",
+          "title": "0003 — 先闻坏味道，再谈重构"
+        },
+        {
+          "name": "0004-testing-map-seams-and-doubles.html",
+          "path": "GrokingCppEngineering/lessons/0004-testing-map-seams-and-doubles.html",
+          "title": "0004 — 测试地图：接缝、替身、冒烟"
+        }
+      ],
+      "docs": [
+        {
+          "name": "MISSION.md",
+          "path": "GrokingCppEngineering/MISSION.md",
+          "title": "Mission: 成为能独立推进工作的 C++ 工程师"
+        },
+        {
+          "name": "NOTES.md",
+          "path": "GrokingCppEngineering/NOTES.md",
+          "title": "Teaching notes"
+        },
+        {
+          "name": "RESOURCES.md",
+          "path": "GrokingCppEngineering/RESOURCES.md",
+          "title": "C++ Engineering Resources"
+        },
+        {
+          "name": "AGENTS.md",
+          "path": "GrokingCppEngineering/AGENTS.md",
+          "title": "Agent skills"
+        }
+      ],
+      "reference": [
+        {
+          "name": "AI-native Engineering Checklist.md",
+          "path": "GrokingCppEngineering/reference/AI-native Engineering Checklist.md",
+          "title": "AI-Native 软件开发体系 Review Checklist"
+        },
+        {
+          "name": "bad-smells.html",
+          "path": "GrokingCppEngineering/reference/bad-smells.html",
+          "title": "Reference: 坏味道（本课子集）"
+        },
+        {
+          "name": "calculator-pipeline-example.html",
+          "path": "GrokingCppEngineering/reference/calculator-pipeline-example.html",
+          "title": "Reference: 计算器流水线例子"
+        },
+        {
+          "name": "glossary.html",
+          "path": "GrokingCppEngineering/reference/glossary.html",
+          "title": "Reference: 术语表"
+        },
+        {
+          "name": "seams-and-interfaces.html",
+          "path": "GrokingCppEngineering/reference/seams-and-interfaces.html",
+          "title": "Reference: Seams & Interfaces"
+        },
+        {
+          "name": "split-and-file-layout.html",
+          "path": "GrokingCppEngineering/reference/split-and-file-layout.html",
+          "title": "Reference: 何时拆 & 文件怎么放"
+        },
+        {
+          "name": "testing-basics.html",
+          "path": "GrokingCppEngineering/reference/testing-basics.html",
+          "title": "Reference: 测试地图"
+        }
+      ],
+      "records": [
+        {
+          "name": "0001-prior-pain-points.md",
+          "path": "GrokingCppEngineering/learning-records/0001-prior-pain-points.md",
+          "title": "Prior pain points from intake interview"
+        },
+        {
+          "name": "0002-chose-split-and-layout.md",
+          "path": "GrokingCppEngineering/learning-records/0002-chose-split-and-layout.md",
+          "title": "Chose 0002 topic: when to split + file layout"
+        },
+        {
+          "name": "0003-headers-helpers-strategies-batch.md",
+          "path": "GrokingCppEngineering/learning-records/0003-headers-helpers-strategies-batch.md",
+          "title": "0002 追问：头文件边界、策略拆分、Batch 角色"
+        },
+        {
+          "name": "0004-chose-testing-map.md",
+          "path": "GrokingCppEngineering/learning-records/0004-chose-testing-map.md",
+          "title": "指定下一课：测试地图（接缝 × 替身 × 冒烟）"
+        }
+      ],
+      "extras": [
+        {
+          "name": "docs",
+          "path": "GrokingCppEngineering/docs/",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "docker",
+      "name": "Docker",
+      "firstLesson": "docker/lessons/0001-why-docker.html",
+      "accent": {
+        "dark": "#6eb5d9",
+        "darkSoft": "#0c354c",
+        "light": "#0284c7",
+        "lightSoft": "#e0f2fe"
+      },
+      "description": "能在真实的生产与开发环境中真正理解 Docker 的工作原理，并自信地使用和排查它——从看懂“为什么非用容器不可”，到熟练拉起、观测、排障、构建镜像、管理数据卷/网络以及用 Compos…",
+      "lessons": [
+        {
+          "name": "0001-why-docker.html",
+          "path": "docker/lessons/0001-why-docker.html",
+          "title": "第 1 课 · 为什么生产环境离不开 Docker"
+        },
+        {
+          "name": "0002-image-layers.html",
+          "path": "docker/lessons/0002-image-layers.html",
+          "title": "第 2 课 · 镜像是怎么“一层叠一层”的"
+        },
+        {
+          "name": "0003-build-your-image.html",
+          "path": "docker/lessons/0003-build-your-image.html",
+          "title": "第 3 课 · 写出自己的第一个 Dockerfile"
+        },
+        {
+          "name": "0004-startup-and-build-cache.html",
+          "path": "docker/lessons/0004-startup-and-build-cache.html",
+          "title": "第 4 课 · 同一份镜像怎么启动，改代码后怎么少重建"
+        },
+        {
+          "name": "0005-maintain-a-cross-build-image.html",
+          "path": "docker/lessons/0005-maintain-a-cross-build-image.html",
+          "title": "第 5 课 · 接手一份 ROS 交叉编译镜像"
+        },
+        {
+          "name": "0006-use-a-delivered-cross-build-image.html",
+          "path": "docker/lessons/0006-use-a-delivered-cross-build-image.html",
+          "title": "第 6 课 · 把交付的镜像用在开发机上"
+        }
+      ],
+      "docs": [
+        {
+          "name": "MISSION.md",
+          "path": "docker/MISSION.md",
+          "title": "Mission: 生产环境中的 Docker 理解与实战"
+        },
+        {
+          "name": "LEARNING-STATE.md",
+          "path": "docker/LEARNING-STATE.md",
+          "title": "Docker 生产环境理解与实战: Current Learning State"
+        },
+        {
+          "name": "NOTES.md",
+          "path": "docker/NOTES.md",
+          "title": "Notes"
+        },
+        {
+          "name": "RESOURCES.md",
+          "path": "docker/RESOURCES.md",
+          "title": "Docker Resources"
+        }
+      ],
+      "reference": [
+        {
+          "name": "0001-container-first-aid.html",
+          "path": "docker/reference/0001-container-first-aid.html",
+          "title": "容器观察速查卡"
+        },
+        {
+          "name": "0002-container-fundamentals.html",
+          "path": "docker/reference/0002-container-fundamentals.html",
+          "title": "容器基础速查卡"
+        }
+      ],
+      "records": [
+        {
+          "name": "0001-image-layers-feedback.md",
+          "path": "docker/learning-records/0001-image-layers-feedback.md",
+          "title": "第 2 课反馈与后续构建学习"
+        },
+        {
+          "name": "0002-build-your-image-feedback.md",
+          "path": "docker/learning-records/0002-build-your-image-feedback.md",
+          "title": "第 3 课构建尝试与反馈"
+        },
+        {
+          "name": "0003-startup-and-build-cache-feedback.md",
+          "path": "docker/learning-records/0003-startup-and-build-cache-feedback.md",
+          "title": "第 4 课反馈"
+        }
+      ],
+      "extras": []
+    },
+    {
+      "id": "google-cpp-style",
+      "name": "Google C++ Style",
+      "firstLesson": "google-cpp-style/lessons/0001-self-contained-headers.html",
+      "accent": {
+        "dark": "#7baaf7",
+        "darkSoft": "#1e3a5f",
+        "light": "#1a73e8",
+        "lightSoft": "#e8f0fe"
+      },
+      "description": "把 Google C++ Style Guide 从“读过的规范”变成日常编码和 code review 中能直接使用的判断力：看到一段 C++，能迅速定位高频风格问题，并给出符合规范、…",
+      "lessons": [
+        {
+          "name": "0001-self-contained-headers.html",
+          "path": "google-cpp-style/lessons/0001-self-contained-headers.html",
+          "title": "第 1 课 · 自包含头文件"
+        },
+        {
+          "name": "0002-include-guards.html",
+          "path": "google-cpp-style/lessons/0002-include-guards.html",
+          "title": "第 2 课 · Include Guard"
+        },
+        {
+          "name": "0003-include-what-you-use.html",
+          "path": "google-cpp-style/lessons/0003-include-what-you-use.html",
+          "title": "第 3 课 · Include What You Use"
+        },
+        {
+          "name": "0004-include-order.html",
+          "path": "google-cpp-style/lessons/0004-include-order.html",
+          "title": "第 4 课 · Include 顺序"
+        },
+        {
+          "name": "0005-no-using-directives.html",
+          "path": "google-cpp-style/lessons/0005-no-using-directives.html",
+          "title": "第 5 课 · 禁用 using-directive"
+        },
+        {
+          "name": "0006-file-names.html",
+          "path": "google-cpp-style/lessons/0006-file-names.html",
+          "title": "第 6 课 · 文件命名"
+        },
+        {
+          "name": "0007-type-names.html",
+          "path": "google-cpp-style/lessons/0007-type-names.html",
+          "title": "第 7 课 · 类型命名"
+        },
+        {
+          "name": "0008-variable-names.html",
+          "path": "google-cpp-style/lessons/0008-variable-names.html",
+          "title": "第 8 课 · 变量命名"
+        },
+        {
+          "name": "0009-constant-names.html",
+          "path": "google-cpp-style/lessons/0009-constant-names.html",
+          "title": "第 9 课 · 常量命名"
+        },
+        {
+          "name": "0010-function-names.html",
+          "path": "google-cpp-style/lessons/0010-function-names.html",
+          "title": "第 10 课 · 函数命名"
+        },
+        {
+          "name": "0011-namespace-names.html",
+          "path": "google-cpp-style/lessons/0011-namespace-names.html",
+          "title": "第 11 课 · 命名空间命名"
+        },
+        {
+          "name": "0012-comment-the-why.html",
+          "path": "google-cpp-style/lessons/0012-comment-the-why.html",
+          "title": "第 12 课 · 注释解释 why"
+        },
+        {
+          "name": "0013-todo-comments.html",
+          "path": "google-cpp-style/lessons/0013-todo-comments.html",
+          "title": "第 13 课 · TODO 注释"
+        },
+        {
+          "name": "0014-line-length.html",
+          "path": "google-cpp-style/lessons/0014-line-length.html",
+          "title": "第 14 课 · 80 列上限"
+        },
+        {
+          "name": "0015-two-space-indent.html",
+          "path": "google-cpp-style/lessons/0015-two-space-indent.html",
+          "title": "第 15 课 · 两空格缩进"
+        },
+        {
+          "name": "0016-function-format.html",
+          "path": "google-cpp-style/lessons/0016-function-format.html",
+          "title": "第 16 课 · 函数格式"
+        },
+        {
+          "name": "0017-branch-braces.html",
+          "path": "google-cpp-style/lessons/0017-branch-braces.html",
+          "title": "第 17 课 · if…else 使用花括号"
+        },
+        {
+          "name": "0018-preprocessor-column-zero.html",
+          "path": "google-cpp-style/lessons/0018-preprocessor-column-zero.html",
+          "title": "第 18 课 · 预处理从列首开始"
+        },
+        {
+          "name": "0019-class-section-order.html",
+          "path": "google-cpp-style/lessons/0019-class-section-order.html",
+          "title": "第 19 课 · 类分区顺序"
+        },
+        {
+          "name": "0020-namespace-indentation.html",
+          "path": "google-cpp-style/lessons/0020-namespace-indentation.html",
+          "title": "第 20 课 · 命名空间不缩进"
+        },
+        {
+          "name": "0021-structs-vs-classes.html",
+          "path": "google-cpp-style/lessons/0021-structs-vs-classes.html",
+          "title": "第 21 课 · struct 与 class"
+        },
+        {
+          "name": "0022-private-data-members.html",
+          "path": "google-cpp-style/lessons/0022-private-data-members.html",
+          "title": "第 22 课 · 数据成员私有化"
+        },
+        {
+          "name": "0023-explicit-constructors.html",
+          "path": "google-cpp-style/lessons/0023-explicit-constructors.html",
+          "title": "第 23 课 · explicit 构造函数"
+        },
+        {
+          "name": "0024-override-specifier.html",
+          "path": "google-cpp-style/lessons/0024-override-specifier.html",
+          "title": "第 24 课 · 明确标注 override"
+        },
+        {
+          "name": "0025-no-virtual-default-arguments.html",
+          "path": "google-cpp-style/lessons/0025-no-virtual-default-arguments.html",
+          "title": "第 25 课 · 虚函数不用默认实参"
+        },
+        {
+          "name": "0026-nullptr.html",
+          "path": "google-cpp-style/lessons/0026-nullptr.html",
+          "title": "第 26 课 · 空指针用 nullptr"
+        },
+        {
+          "name": "0027-sizeof-variable.html",
+          "path": "google-cpp-style/lessons/0027-sizeof-variable.html",
+          "title": "第 27 课 · sizeof 优先变量"
+        },
+        {
+          "name": "0028-named-casts.html",
+          "path": "google-cpp-style/lessons/0028-named-casts.html",
+          "title": "第 28 课 · 使用具名转换"
+        },
+        {
+          "name": "0029-readable-auto.html",
+          "path": "google-cpp-style/lessons/0029-readable-auto.html",
+          "title": "第 29 课 · auto 不隐藏类型"
+        },
+        {
+          "name": "0030-const-correctness.html",
+          "path": "google-cpp-style/lessons/0030-const-correctness.html",
+          "title": "第 30 课 · 用 const 表达只读"
+        },
+        {
+          "name": "0031-named-namespaces.html",
+          "path": "google-cpp-style/lessons/0031-named-namespaces.html",
+          "title": "第 31 课 · 接口放进具名 namespace"
+        },
+        {
+          "name": "0032-internal-linkage.html",
+          "path": "google-cpp-style/lessons/0032-internal-linkage.html",
+          "title": "第 32 课 · 文件内实现用内部链接"
+        },
+        {
+          "name": "0033-no-unnamed-namespace-in-headers.html",
+          "path": "google-cpp-style/lessons/0033-no-unnamed-namespace-in-headers.html",
+          "title": "第 33 课 · 头文件不用匿名 namespace"
+        },
+        {
+          "name": "0034-declarations-and-definitions.html",
+          "path": "google-cpp-style/lessons/0034-declarations-and-definitions.html",
+          "title": "第 34 课 · 声明与定义分工"
+        },
+        {
+          "name": "0035-forward-declarations.html",
+          "path": "google-cpp-style/lessons/0035-forward-declarations.html",
+          "title": "第 35 课 · 少用前置声明"
+        },
+        {
+          "name": "0036-no-std-forward-declarations.html",
+          "path": "google-cpp-style/lessons/0036-no-std-forward-declarations.html",
+          "title": "第 36 课 · 不前置声明标准库类型"
+        },
+        {
+          "name": "0037-header-function-definitions.html",
+          "path": "google-cpp-style/lessons/0037-header-function-definitions.html",
+          "title": "第 37 课 · 头文件函数定义要短且安全"
+        },
+        {
+          "name": "0038-template-definition-visibility.html",
+          "path": "google-cpp-style/lessons/0038-template-definition-visibility.html",
+          "title": "第 38 课 · 模板定义的可见性"
+        },
+        {
+          "name": "0039-interface-boundary-review.html",
+          "path": "google-cpp-style/lessons/0039-interface-boundary-review.html",
+          "title": "第 39 课 · 接口边界综合 review"
+        }
+      ],
+      "docs": [
+        {
+          "name": "MISSION.md",
+          "path": "google-cpp-style/MISSION.md",
+          "title": "Mission: Google C++ 代码风格"
+        },
+        {
+          "name": "NOTES.md",
+          "path": "google-cpp-style/NOTES.md",
+          "title": "Notes"
+        },
+        {
+          "name": "RESOURCES.md",
+          "path": "google-cpp-style/RESOURCES.md",
+          "title": "Google C++ 代码风格资源"
+        }
+      ],
+      "reference": [
+        {
+          "name": "0001-core-style-checklist.html",
+          "path": "google-cpp-style/reference/0001-core-style-checklist.html",
+          "title": "Google C++ 核心风格检查表"
+        },
+        {
+          "name": "0002-class-and-type-checklist.html",
+          "path": "google-cpp-style/reference/0002-class-and-type-checklist.html",
+          "title": "Google C++ 类与类型速查表"
+        },
+        {
+          "name": "0003-interface-boundaries.html",
+          "path": "google-cpp-style/reference/0003-interface-boundaries.html",
+          "title": "Google C++ 接口边界速查表"
+        }
+      ],
+      "records": [
+        {
+          "name": "0001-direct-header-dependency.md",
+          "path": "google-cpp-style/learning-records/0001-direct-header-dependency.md",
+          "title": "能识别头文件的直接标准库依赖"
+        },
+        {
+          "name": "0002-modernity-and-project-context.md",
+          "path": "google-cpp-style/learning-records/0002-modernity-and-project-context.md",
+          "title": "能区分过期语法与保守工程规则"
+        }
+      ],
+      "extras": [
+        {
+          "name": "research",
+          "path": "google-cpp-style/research/",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "AgenticEngineering",
+      "name": "Agentic Engineering",
+      "firstLesson": "AgenticEngineering/lessons/0001-intent-and-boundaries.html",
+      "accent": {
+        "dark": "#38bdf8",
+        "darkSoft": "#132a3a",
+        "light": "#0284c7",
+        "lightSoft": "#e0f2fe"
+      },
+      "description": "平时从一句模糊的 User Story（“我想要一个什么功能”）出发让 AI 写代码，很容易遇到意图理解偏差、改动范围失控、越聊越蠢、最后靠人肉逐行审 Diff 反而更累的问题。我希望掌…",
+      "lessons": [
+        {
+          "name": "0001-intent-and-boundaries.html",
+          "path": "AgenticEngineering/lessons/0001-intent-and-boundaries.html",
+          "title": "0001 — 意图、边界与验收契约"
+        },
+        {
+          "name": "0002-model-and-harness.html",
+          "path": "AgenticEngineering/lessons/0002-model-and-harness.html",
+          "title": "0002 — Agent = Model + Harness：把黑盒拆开看"
+        },
+        {
+          "name": "0003-agent-loop-and-context-rot.html",
+          "path": "AgenticEngineering/lessons/0003-agent-loop-and-context-rot.html",
+          "title": "0003 — 拆解 Agent Loop：为什么会越聊越蠢（Context Rot）"
+        },
+        {
+          "name": "0004-context-engineering-and-handoff.html",
+          "path": "AgenticEngineering/lessons/0004-context-engineering-and-handoff.html",
+          "title": "0004 — Context Engineering：把注意力窗口当稀缺内存管"
+        },
+        {
+          "name": "0005-memory-and-repo-legibility.html",
+          "path": "AgenticEngineering/lessons/0005-memory-and-repo-legibility.html",
+          "title": "0005 — Memory 分层与仓库可读性基建：写好 AGENTS.md 与 Skills"
+        },
+        {
+          "name": "0006-verification-loop.html",
+          "path": "AgenticEngineering/lessons/0006-verification-loop.html",
+          "title": "0006 — 自动化验证闭环：最小注意力代价换最大掌控力"
+        },
+        {
+          "name": "0007-orchestration-and-personal-harness.html",
+          "path": "AgenticEngineering/lessons/0007-orchestration-and-personal-harness.html",
+          "title": "0007 — 编排与多 Agent 取舍：从单 Agent 到个人 v1 Harness"
+        }
+      ],
+      "docs": [
+        {
+          "name": "MISSION.md",
+          "path": "AgenticEngineering/MISSION.md",
+          "title": "Mission: 掌握 Agentic Engineering 工作范式并用 Pi 搭建个人 Harness"
+        },
+        {
+          "name": "LEARNING-STATE.md",
+          "path": "AgenticEngineering/LEARNING-STATE.md",
+          "title": "Agentic Engineering: Current Learning State"
+        },
+        {
+          "name": "NOTES.md",
+          "path": "AgenticEngineering/NOTES.md",
+          "title": "Working Notes: AgenticEngineering"
+        },
+        {
+          "name": "RESOURCES.md",
+          "path": "AgenticEngineering/RESOURCES.md",
+          "title": "Agentic Engineering Resources"
+        },
+        {
+          "name": "AGENTS.md",
+          "path": "AgenticEngineering/AGENTS.md",
+          "title": "AgenticEngineering Subproject Guidance"
+        }
+      ],
+      "reference": [
+        {
+          "name": "hidden-decisions-checklist.html",
+          "path": "AgenticEngineering/reference/hidden-decisions-checklist.html",
+          "title": "Reference: 隐含决策速查表"
+        }
+      ],
+      "records": [
+        {
+          "name": "0001-exercise-b-contract-rewrite.md",
+          "path": "AgenticEngineering/learning-records/0001-exercise-b-contract-rewrite.md",
+          "title": "将模糊需求改写为四件套任务契约（Lesson 0001 练习 B）"
+        },
+        {
+          "name": "0002-pi-lab-context-leakage.md",
+          "path": "AgenticEngineering/learning-records/0002-pi-lab-context-leakage.md",
+          "title": "Pi 实验中发现工作区边界与上下文泄漏（Lesson 0002 Lab）"
+        }
+      ],
+      "extras": [
+        {
+          "name": "labs",
+          "path": "AgenticEngineering/labs/",
+          "count": 6
+        }
+      ]
+    }
+  ]
+}

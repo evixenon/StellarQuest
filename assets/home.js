@@ -3,6 +3,7 @@
 
   var LAST_READ_KEY = "stellarquest:last-read";
   var EXPANDED_KEY = "stellarquest:home-expanded";
+  var isStaticMode = false;
 
   var FALLBACK_PROJECTS = [
     { id: "NativeEnglishReader", name: "Native English Reader", firstLesson: "NativeEnglishReader/lessons/0001-doc-skeleton.html", accent: { dark: "#7aa2e3", darkSoft: "#1a2940", light: "#2563eb", lightSoft: "#dbeafe" }, description: "Technical English Through Practice", lessons: [], docs: [], reference: [], records: [], extras: [] },
@@ -36,6 +37,13 @@
     return relPath.split("/").map(encodeURIComponent).join("/");
   }
 
+  function buildItemHref(relPath) {
+    if (isStaticMode && /\.(md|markdown)$/i.test(relPath)) {
+      return "viewer.html?file=" + encodeURIComponent(relPath);
+    }
+    return encodeHref(relPath);
+  }
+
   function applyCardThemeColors(card, accent) {
     var isLight = document.documentElement.getAttribute("data-theme") === "light";
     var color = isLight ? accent.light : accent.dark;
@@ -58,7 +66,7 @@
     var chips = createEl("div", "drawer-chips");
     items.forEach(function (item) {
       var link = createEl("a", isDir ? "drawer-chip drawer-chip--dir" : "drawer-chip");
-      link.href = encodeHref(item.path);
+      link.href = isDir ? encodeHref(item.path) : buildItemHref(item.path);
       link.textContent = isDir ? item.name + "/ (" + item.count + ")" : item.name;
       if (item.title && item.title !== item.name) {
         link.title = item.title;
@@ -77,7 +85,7 @@
     items.forEach(function (item) {
       var li = createEl("li");
       var link = createEl("a");
-      link.href = encodeHref(item.path);
+      link.href = buildItemHref(item.path);
       var labelSpan = createEl("span", "", item.title || item.name);
       link.appendChild(labelSpan);
       if (lastReadPath && item.path === lastReadPath) {
@@ -94,7 +102,7 @@
   function buildCard(project, lastReadMap, expandedMap, onToggle) {
     var lastRead = lastReadMap[project.id];
     var targetPath = (lastRead && lastRead.path) || project.firstLesson || (project.id + "/");
-    var targetHref = encodeHref(targetPath);
+    var targetHref = buildItemHref(targetPath);
     var resumeLabel = lastRead && lastRead.path
       ? "继续阅读：" + (lastRead.title || lastRead.path.split("/").pop())
       : (project.firstLesson ? "从第 1 课开始" : "进入课程目录");
@@ -150,10 +158,12 @@
     var recSec = renderListSection("学习记录", project.records, lastRead && lastRead.path);
     if (recSec) rightCol.appendChild(recSec);
 
-    var dirItems = (project.extras || []).slice();
-    dirItems.unshift({ name: project.id + " 根目录", path: project.id + "/", count: "ALL" });
-    var dirSec = renderChipSection("目录浏览", dirItems, true);
-    if (dirSec) rightCol.appendChild(dirSec);
+    if (!isStaticMode) {
+      var dirItems = (project.extras || []).slice();
+      dirItems.unshift({ name: project.id + " 根目录", path: project.id + "/", count: "ALL" });
+      var dirSec = renderChipSection("目录浏览", dirItems, true);
+      if (dirSec) rightCol.appendChild(dirSec);
+    }
 
     if (lessonsSec) {
       drawer.appendChild(leftCol);
@@ -316,21 +326,43 @@
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
+    var isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+    if (!isLocalHost) {
+      isStaticMode = true;
+    }
+
     renderGrid(projectsData);
 
-    fetch("/_sq/catalog.json")
-      .then(function (resp) {
-        if (!resp.ok) throw new Error("catalog error");
-        return resp.json();
-      })
-      .then(function (data) {
-        if (data && Array.isArray(data.projects) && data.projects.length) {
-          projectsData = sortProjectsByName(data.projects);
-          renderGrid(projectsData);
-          if (searchEl && searchEl.value.trim()) applyFilter();
-        }
-      })
-      .catch(function () {});
+    function applyCatalogData(data) {
+      if (data && Array.isArray(data.projects) && data.projects.length) {
+        projectsData = sortProjectsByName(data.projects);
+        renderGrid(projectsData);
+        if (searchEl && searchEl.value.trim()) applyFilter();
+      }
+    }
+
+    function loadStaticCatalog() {
+      isStaticMode = true;
+      return fetch("assets/catalog.json")
+        .then(function (resp) {
+          if (!resp.ok) throw new Error("catalog error");
+          return resp.json();
+        })
+        .then(applyCatalogData)
+        .catch(function () {});
+    }
+
+    if (isLocalHost) {
+      fetch("/_sq/catalog.json")
+        .then(function (resp) {
+          if (!resp.ok) throw new Error("catalog error");
+          return resp.json();
+        })
+        .then(applyCatalogData)
+        .catch(loadStaticCatalog);
+    } else {
+      loadStaticCatalog();
+    }
   }
 
   if (document.readyState === "loading") {

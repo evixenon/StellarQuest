@@ -15,8 +15,11 @@
     ["google-cpp-style", "Google C++ Style", "lessons/0001-self-contained-headers.html"],
     ["AgenticEngineering", "Agentic Engineering", "lessons/0001-intent-and-boundaries.html"]
   ];
-  var path = decodeURIComponent(window.location.pathname).toLowerCase();
-  var pathSegments = path.split("/");
+  var isViewerPage = /\/viewer\.html$/i.test(window.location.pathname);
+  var viewerFile = isViewerPage ? (new URLSearchParams(window.location.search).get("file") || "") : "";
+  var path = decodeURIComponent(isViewerPage ? viewerFile : window.location.pathname).toLowerCase();
+  var pathSegments = path.split("/").filter(Boolean);
+  var isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   var storageKey = "stellarquest-project-nav";
   var lastReadKey = "stellarquest:last-read";
   var nav = document.createElement("details");
@@ -65,7 +68,7 @@
   nav.appendChild(list);
 
   function recordLastRead() {
-    if (!activeProjectId) return;
+    if (!activeProjectId || isViewerPage) return;
     var rawPath = window.location.pathname;
     if (rawPath.endsWith("/")) return;
     var rootPath = root.pathname;
@@ -105,6 +108,34 @@
     document.body.appendChild(homeBtn);
   }
 
+  function setupStaticMarkdownLinks() {
+    if (isLocalHost) return;
+    document.addEventListener("click", function (event) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+      if (!link || link.hasAttribute("download") || link.target === "_blank") return;
+
+      var rawHref = (link.getAttribute("href") || "").trim();
+      if (!rawHref || rawHref.charAt(0) === "#") return;
+
+      try {
+        var resolved = new URL(link.href, window.location.href);
+        if (resolved.origin !== root.origin || resolved.pathname.indexOf(root.pathname) !== 0) return;
+        if (!/\.(md|markdown)$/i.test(resolved.pathname)) return;
+        if (/(?:^|[?&])raw=1(?:&|$)/.test(resolved.search)) return;
+
+        var relPath = decodeURIComponent(resolved.pathname.slice(root.pathname.length));
+        if (!relPath) return;
+
+        event.preventDefault();
+        var viewerUrl = new URL("viewer.html?file=" + encodeURIComponent(relPath) + resolved.hash, root);
+        window.location.href = viewerUrl.href;
+      } catch (error) {}
+    });
+  }
+
   nav.addEventListener("toggle", function () {
     try { localStorage.setItem(storageKey, nav.open ? "open" : "closed"); } catch (error) {}
   });
@@ -112,6 +143,7 @@
     document.body.appendChild(nav);
     mountHomeButton();
     recordLastRead();
+    setupStaticMarkdownLinks();
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", mount, { once: true });

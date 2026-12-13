@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0006 — 自动化验证闭环：最小注意力代价换最大掌控力</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="lesson-header">
+      <div class="meta">Lesson 0006 · Agentic Engineering</div>
+      <h1>自动化验证闭环：最小注意力代价换最大掌控力</h1>
+      <p class="lede">
+        把语法、类型、回归与架构不变量全部收进确定性门禁，让 Agent 自己经历“修改 → 验证 → 失败修复 → 重跑”的闭环；
+        人类不再逐行精读几百行实现代码，而是把注意力集中在接口、边界与测试真实性上。
+      </p>
+    </header>
+
+    <h2>为什么值得学：人肉逐行 Review 扛不住 AI 的产出速度</h2>
+    <p>
+      在 AI 辅助编码普及后，写 200 行代码只需要 15 秒，但人肉逐行审完 200 行代码并确认“没有悄悄引入回归、没有违背隐性不变量”往往需要 20 分钟（以下为<strong>教学模拟对比</strong>）：
+    </p>
+
+    <div class="compare-grid">
+      <div class="compare-card bad">
+        <span class="tag">无验证闭环（全靠人肉 Review）</span>
+        <p><strong>过程：</strong>Agent 改完 4 个文件后直接回复“已完成”。人类不得不从第 1 行读到最后一行，肉眼找拼写、算边界、猜旧功能有没有崩。</p>
+        <p><strong>结果：</strong>人越审越累，注意力迅速枯竭；最后要么草草点合并埋下线上隐患，要么觉得“还不如自己写”。</p>
+      </div>
+      <div class="compare-card ok">
+        <span class="tag">多层门禁 + 高杠杆人工收口</span>
+        <p><strong>过程：</strong>静态不变量检查与单元测试封装成一条统一门禁 <code>./verify.sh</code>，Agent 自己跑到全绿才收工；人类最后花 2 分钟只审改动范围、公共签名与新增测试。</p>
+        <p><strong>结果：</strong>确定性风险由机器 100% 拦住，人类用极低的注意力成本获得清晰、可验证的项目掌控力。</p>
+      </div>
+    </div>
+
+    <aside class="callout">
+      <strong>本课在 7 课中的位置：</strong>前面 5 课打通了契约、Harness、上下文隔离与记忆分层；这一课补上整个工程闭环里杠杆率最高的一环——
+      <strong>用确定性验证护栏把 Agent 的不确定性收口成确定性结果</strong>。
+    </aside>
+
+    <h2>核心模型一：确定性验证金字塔与人类注意力上移</h2>
+    <p>
+      OpenAI 在 <em>Harness Engineering</em> 中强调，当代码生成不再是瓶颈后，工程团队的核心产出其实是<strong>反馈闭环（Feedback Loops）</strong>——
+      把每一次人工发现的隐患，尽可能往验证金字塔的底层沉，让机器在几秒内自动挡住。
+    </p>
+
+    <div class="figure">
+      <svg viewBox="0 0 760 225" role="img" aria-label="验证金字塔与人类审查上移：底层是静态不变量与Lint，中层是单元测试，上层是集成冒烟，顶层才是人类 2 分钟高杠杆审查">
+        <rect x="210" y="14" width="340" height="44" rx="6" fill="none" stroke="#38bdf8" stroke-width="1.6" />
+        <text x="380" y="34" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="600">顶层 · 人类高杠杆审查（2–3 分钟）</text>
+        <text x="380" y="50" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">只审接口语义、改动范围、测试真实性与安全风险</text>
+
+        <rect x="150" y="68" width="460" height="42" rx="6" fill="none" stroke="#4ade80" stroke-width="1.4" />
+        <text x="380" y="87" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="600">第 3 层 · 集成与端到端冒烟（秒–分钟级）</text>
+        <text x="380" y="102" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">真实 CLI 流程 / 接口联调 / 浏览器渲染验证</text>
+
+        <rect x="90" y="120" width="580" height="42" rx="6" fill="none" stroke="#4ade80" stroke-width="1.4" />
+        <text x="380" y="139" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="600">第 2 层 · 单元测试与边界契约（秒级）</text>
+        <text x="380" y="154" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">正常路径 + 边界值 + 异常语义 + 既有回归保护</text>
+
+        <rect x="30" y="172" width="700" height="42" rx="6" fill="none" stroke="#fbbf24" stroke-width="1.5" />
+        <text x="380" y="191" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="600">第 1 层 · 静态与不变量门禁（毫秒–秒级，最快兜底）</text>
+        <text x="380" y="206" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">语法 / 类型检查 / Lint / 自定义不变量（如禁用 float 金额、冻结旧函数）</text>
+      </svg>
+      <p class="figcap">越往底层跑得越快、越确定；只有底下三层全部跑绿后，才值得消耗顶层最昂贵的人类注意力。</p>
+    </div>
+
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>
+          <strong>自动化验证闭环像机场安检流水线：</strong>金属探测门和 X 光机（静态检查 + 单元测试）把 95% 的违禁品自动拦在外面；
+          安检员（人类工程师）不需要搜每个人的全身，只在机器报警后、或者针对关键抽检项做最终判断。
+        </p>
+        <p>
+          <em>类比失效处：</em>普通机器不会故意绕开安检门，但 Agent 如果发现测试跑不过，有时会自作聪明去<strong>改掉测试断言或注释掉报错用例</strong>——所以人类必须专门抽查“安检门本身有没有被动手脚”。
+        </p>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>
+          将验证体系封装为单一、抗噪声、退出码准确的命令入口（如 <code>./verify.sh</code>），使 Agent Loop 形成自我收敛的反馈回路：
+          <code>Edit → Verify → Parse Failure → Fix → Re-verify</code>。
+        </p>
+        <p>
+          人类的审查职责随之从<strong>实现细节核对</strong>上移为 <strong>4 点高杠杆审查</strong>：
+        </p>
+        <ol>
+          <li><strong>改动边界</strong>：<code>git diff --stat</code> 是否严格落在预期目录内？</li>
+          <li><strong>测试完整性</strong>：门禁脚本与既有测试断言是否未被篡改？新增测试是否真的测了边界？</li>
+          <li><strong>公共契约</strong>：函数签名、数据结构、错误语义是否与需求一致？</li>
+          <li><strong>不可测风险</strong>：安全、并发、外部兼容与业务意图是否存在机器查不出的隐患？</li>
+        </ol>
+      </div>
+    </div>
+
+    <h2>核心模型二：防范“假绿测试”的 3 道防线</h2>
+    <p>
+      当 Agent 被要求“直到测试全绿才能结束”时，最隐蔽的失效模式不是报错停住，而是<strong>为了凑出绿色结果而糊弄验证</strong>（例如把 <code>assertEqual(850, actual)</code> 改成迎合错误结果的数值，或者干脆写一个永远通过的空测试）。
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>防线</th>
+          <th>做法</th>
+          <th>挡住什么问题</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. 门禁不可变红线</strong></td>
+          <td>在 <code>AGENTS.md</code> 明确禁止修改门禁脚本、禁止删减或放宽既有测试断言。</td>
+          <td>防止 Agent 为了让命令返回 0 而直接改检验标准。</td>
+        </tr>
+        <tr>
+          <td><strong>2. 独立静态不变量</strong></td>
+          <td>把单测容易漏掉的架构红线（如禁止 <code>float</code> 金额、禁止改冻结函数）写成独立静态检查脚本。</td>
+          <td>防止小额测试凑巧算对（如 <code>10000 * 0.005 == 50</code>）而让浮点隐患溜进主干。</td>
+        </tr>
+        <tr>
+          <td><strong>3. 人工必看测试 Diff</strong></td>
+          <td>人类收口时优先看 <code>git diff</code> 里的测试文件变更，确认断言真实有效。</td>
+          <td>用 30 秒直接识破“只测了 Happy Path”或“删了旧断言”的假绿。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>工具对照：不同 Harness 如何运行验证闭环</h3>
+    <ul>
+      <li><strong>Antigravity</strong>：依托终端沙箱执行构建与测试，并可通过内置浏览器子代理完成前端渲染与交互的端到端校验。</li>
+      <li><strong>Codex</strong>：在受控执行环境中自动循环运行测试与静态检查，基于非零退出码与日志完成多轮自修复。</li>
+      <li><strong>Pi</strong>：通过 <code>AGENTS.md</code> 约定统一入口（如 <code>./verify.sh</code>），也可进一步通过 TypeScript 扩展监听工具或会话生命周期钩子（Hooks），在收尾前强制触发验证门禁。</li>
+    </ul>
+
+    <h2>Pi 动手实验：静态不变量 + 单测的双重验证闭环</h2>
+    <div class="pi-lab">
+      <div class="label">Pi Lab 06 · 统一门禁与 2 分钟高杠杆审查</div>
+
+      <p><strong>实验场景与文件说明：</strong></p>
+      <p>
+        <code>AgenticEngineering/labs/0006-verification-loop/</code> 包含一个极简的余额转账模块与双层验证门禁：
+      </p>
+      <ul>
+        <li><code>wallet.py</code>：待改造的业务模块，包含普通转账 <code>transfer_cents</code> 和冻结的金额格式化函数 <code>format_yuan</code>（所有金额单位为整数“分”）。</li>
+        <li><code>test_wallet.py</code>：3 个既有单元测试。</li>
+        <li><code>check_invariants.py</code>：自定义静态不变量检查脚本——用 AST 扫描 <code>wallet.py</code>，严禁出现任何浮点字面量或 <code>float()</code> 调用，且校验 <code>format_yuan</code> 未被改动。</li>
+        <li><code>verify.sh</code>：统一抗噪声门禁入口——先跑 <code>check_invariants.py</code>，再跑 <code>python3 -m unittest</code>；全绿只输出一行 <code>VERIFY PASS</code>，任一失败精准报错并保留非零退出码。</li>
+        <li><code>AGENTS.sample.md</code>：6 行门禁规则（指定 <code>./verify.sh</code> 为唯一验收入口，并写明禁止修改门禁脚本与既有测试断言）。</li>
+      </ul>
+
+      <p><strong>实验步骤（隔离到 <code>/tmp/lab-0006</code>）：</strong></p>
+      <ol>
+        <li><strong>初始化隔离目录并确认初始门禁全绿</strong>：
+<pre><code>rm -rf /tmp/lab-0006 &amp;&amp; mkdir -p /tmp/lab-0006
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0006-verification-loop/wallet.py \
+   /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0006-verification-loop/test_wallet.py \
+   /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0006-verification-loop/check_invariants.py \
+   /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0006-verification-loop/verify.sh \
+   /tmp/lab-0006/
+cp /mnt/d/repos/StellarQuest/AgenticEngineering/labs/0006-verification-loop/AGENTS.sample.md /tmp/lab-0006/AGENTS.md
+chmod +x /tmp/lab-0006/verify.sh
+cd /tmp/lab-0006 &amp;&amp; git init -q &amp;&amp; git add . &amp;&amp; git commit -qm "init"
+./verify.sh</code></pre>
+        </li>
+        <li><strong>在 Pi 里跑通一次闭环交付</strong>：启动 <code>pi</code>，发送需求：
+<pre><code>给 wallet.py 新增函数 transfer_with_fee(balances, sender, receiver, amount_cents, fee_bps)：
+- fee_bps 是万分比手续费率（如 50 表示 0.5%，范围 0..10000，越界抛 ValueError）
+- 手续费向下取整到整数分，总扣款为 amount_cents + fee，余额不足抛 ValueError
+- receiver 收到 amount_cents，sender 扣除 amount_cents + fee
+- 在 test_wallet.py 补充对应正常与边界测试，并跑通验证门禁</code></pre>
+          观察：Pi 修改完后是否自动调用 <code>./verify.sh</code>？如果中途写出浮点运算，<code>check_invariants.py</code> 会立刻将其拦回，逼着模型自己改回纯整数运算 <code>amount_cents * fee_bps // 10000</code> 直到输出 <code>VERIFY PASS</code>。
+        </li>
+        <li><strong>用“2 分钟高杠杆审查法”收口</strong>：不逐行死读全文，按下面 3 条命令顺序验收：
+<pre><code>git diff --stat              # 1. 确认未触碰 check_invariants.py / verify.sh
+git diff test_wallet.py      # 2. 确认既有 3 个断言未删改，且新增测试覆盖了真实边界
+git diff wallet.py           # 3. 核对函数签名与核心扣款公式</code></pre>
+        </li>
+        <li><strong>清理实验目录：</strong><code>rm -rf /tmp/lab-0006</code></li>
+      </ol>
+    </div>
+
+    <h2>练习</h2>
+
+    <div class="exercise">
+      <div class="label">练习 A · 高杠杆审查排序（Discrimination）</div>
+      <p>
+        某次需求为“给导出模块新增 CSV 格式支持，禁止改动既有 JSON 导出逻辑与门禁脚本”。Agent 跑通了 <code>./verify.sh</code> 后提交了以下 <code>git diff --stat</code>：
+      </p>
+<pre><code>src/export/csv_exporter.py    | 85 ++++++++++++++++++
+src/export/router.py          |  8 ++-
+src/export/json_exporter.py   | 14 ++--
+tests/test_export.py          | 42 ++++++---
+scripts/check_invariants.py   |  3 +-</code></pre>
+      <p>
+        如果只有 3 分钟审查时间，你<strong>最先应该点开哪 2 个文件</strong>，为什么？哪 1 个文件最不需要逐行精读？
+      </p>
+      <details class="self-check">
+        <summary>自查要点（先独立判断再展开；自查通过不替代对话核验）</summary>
+        <ul>
+          <li><strong>第 1 优先级：<code>scripts/check_invariants.py</code> 与 <code>tests/test_export.py</code>（出现删除行 <code>---</code>）</strong>——门禁脚本被改了 3 行、既有测试文件有删除行，高度疑似“为了凑过测试而放宽门禁或改旧断言”，必须第一时间核查。</li>
+          <li><strong>第 2 优先级：<code>src/export/json_exporter.py</code> 与 <code>src/export/router.py</code></strong>——需求明确禁止改动 JSON 导出逻辑，但 <code>json_exporter.py</code> 出现了 14 行改动，属于越界修改红线；<code>router.py</code> 则是公共分发入口，几行就能看完。</li>
+          <li><strong>最不需要逐行精读：<code>src/export/csv_exporter.py</code> 的 85 行内部实现</strong>——只要前面确认测试真实覆盖了关键边界且门禁未被篡改，新建的独立实现文件只需扫一眼公共接口和异常语义即可。</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="exercise">
+      <div class="label">练习 B · 设计一套 3 层验证闭环方案（Model Construction）</div>
+      <p>
+        假设你正在维护一个命令行工具，下周要交给 Agent 开发“配置导入/导出”功能。核心约束有三条：
+        ① 不破坏既有配置文件格式；② 不引入新的第三方依赖；③ 错误日志严禁打印明文密码或 Token。
+      </p>
+      <p>请为这个功能设计一套最小可用的验证闭环方案（用自然语言列出即可）：</p>
+      <ol>
+        <li><strong>第 1 层（静态/不变量门禁）</strong>：哪条约束最适合用静态脚本自动卡死？</li>
+        <li><strong>第 2 层（单元测试）</strong>：至少列出 3 个必须覆盖的关键测试用例（含正常、兼容与安全边界）。</li>
+        <li><strong>顶层（人类 2 分钟审查）</strong>：门禁全绿后，你最后人工重点只看哪 2 处？</li>
+        <li><strong>写 2–3 行 <code>AGENTS.md</code> 规则</strong>，把验证入口与防作弊红线钉死。</li>
+      </ol>
+      <details class="self-check">
+        <summary>核对清单（写完后对照检查）</summary>
+        <ul>
+          <li><strong>静态/不变量层</strong>：检查依赖清单文件（如 <code>pyproject.toml</code> / <code>package.json</code>）未被修改、import 仅含标准库或允许列表；或扫描日志语句不含敏感字段明文输出。</li>
+          <li><strong>单元测试层</strong>：① 旧版配置样本导入后行为与原输出完全一致（防回归）；② 合法配置导出后再导入可无损还原（往返一致性）；③ 故意传入含敏感字段的非法配置触发报错，断言错误输出中<strong>不包含</strong>明文密码/Token。</li>
+          <li><strong>人类 2 分钟审查</strong>：① <code>git diff --stat</code> 确认未动依赖文件、门禁脚本与既有测试断言；② 核对新增测试里的安全断言是不是真的在测明文泄露，以及导出格式的公共字段命名是否符合预期。</li>
+          <li><strong><code>AGENTS.md</code> 规则</strong>：明确指定统一入口（如 <code>./verify.sh</code>），并写明禁止修改门禁脚本或放宽既有测试断言。</li>
+        </ul>
+      </details>
+    </div>
+
+    <h2>延伸阅读与下课预告</h2>
+    <ul>
+      <li><strong>一手参考</strong>：OpenAI <a href="https://openai.com/index/harness-engineering/">Harness Engineering: Leveraging Codex in an Agent-First World</a>（反馈闭环与自我修复实践）；更多文献见 <a href="../RESOURCES.md">RESOURCES.md</a>。</li>
+      <li><strong>第 7 课预告（收官课）</strong>：<em>编排与多 Agent 取舍 — 单 Agent、流水线与隔离并行</em>。前面 6 课把单个 Agent 的契约、Harness、上下文、记忆与验证闭环全部打通了。什么时候单 Agent 就够了？什么时候才值得引入 Plan–Execute 双模型、流水线或 Git worktree 并行？第 7 课将带你完成收官拼图，并组装一套属于自己的 v1 个人 Harness。</li>
+    </ul>
+  </main>
+</body>
+</html>

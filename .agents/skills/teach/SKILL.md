@@ -107,6 +107,8 @@ Ground factual teaching in inspected, high-trust sources, preferring primary doc
 
 Inspect and reuse course assets before authoring. Use readable typography and consistent shared styling. Put genuinely reusable components in `assets/`; do not create infrastructure merely to satisfy reuse. Link related lessons and lookup references and invite follow-up questions.
 
+Write lesson HTML as standalone course material, not a conversation log or changelog. Do not leak chat-history callbacks, revision meta-commentary, or personal tool/setup references (e.g. "the tools you use" or "as we just saw in your earlier session") into lesson prose; present concrete tools and examples in a neutral, self-contained textbook voice.
+
 Every lesson must load the subproject's `assets/course-nav.css` and `assets/course-nav.js` (normally `../assets/...`). Navigation must expand/collapse, mark the current lesson and link to every course lesson. Update the manifest after additions, removals, renames or reordering and verify every course link.
 
 Use port `8766` for HTML preview, never `8765`. Open the lesson with an available preview/file tool when possible. Check prerequisite and solution paths, factual support, links and navigation, interactions and readable rendering before delivery. Report checks that could not be performed.

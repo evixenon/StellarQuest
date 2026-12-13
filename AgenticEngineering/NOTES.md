@@ -6,14 +6,16 @@
 - **日常成品 IDE**：Codex、Antigravity（课程中作为成品 Harness 对照案例）。
 - **实验与自建框架**：Pi (`pi-coding-agent`)——4 核心工具（`read` / `write` / `edit` / `bash`）、极短系统提示词、扩展优先。
 
-## 暂定 7 课路线图（随学习反馈动态调整）
-1. **0001**：Vibe Coding vs Agentic Engineering — 意图、边界与验收契约（已生成）
-2. **0002**：Agent = Model + Harness — 把黑盒拆开看（已生成，附带 `labs/0002-harness-anatomy/`）
-3. **0003**：拆解 Agent Loop — 为什么会越聊越蠢（已生成，附带 `labs/0003-context-rot/`）
-4. **0004**：Context Engineering — 把注意力窗口当稀缺内存管（已生成，附带 `labs/0004-context-handoff/`）
-5. **0005**：Memory 分层与仓库可读性基建 — 写好 `AGENTS.md` 与 Skills（已生成，附带 `labs/0005-memory-and-skills/`）
-6. **0006**：自动化验证闭环 — 最小注意力代价换最大掌控力
-7. **0007**：编排与多 Agent 取舍 — 单 Agent、流水线与隔离并行（完成个人 v1 Harness）
+## 核心 7 课路线图（已完成；后续按真实需求加餐）
+1. **0001**：Vibe Coding vs Agentic Engineering — 意图、边界与验收契约（已完成）
+2. **0002**：Agent = Model + Harness — 把黑盒拆开看（已完成，附带 `labs/0002-harness-anatomy/`）
+3. **0003**：拆解 Agent Loop — 为什么会越聊越蠢（已完成，附带 `labs/0003-context-rot/`）
+4. **0004**：Context Engineering — 把注意力窗口当稀缺内存管（已完成，附带 `labs/0004-context-handoff/`）
+5. **0005**：Memory 分层与仓库可读性基建 — 写好 `AGENTS.md` 与 Skills（已完成，附带 `labs/0005-memory-and-skills/`）
+6. **0006**：自动化验证闭环 — 最小注意力代价换最大掌控力（已完成，附带 `labs/0006-verification-loop/`）
+7. **0007**：编排与多 Agent 取舍 — 单 Agent、流水线与隔离并行（已完成，附带 `labs/0007-orchestration-and-worktree/`）
+
+> 仓库已于 2026-12-13 迁至 `/home/nk/Projects/StellarQuest`，后续新开会话可直接基于新路径按需答疑或扩写专题课。
 
 ## 练习与实验设计约束（来自学习者反馈）
 - **练习必须附完整可读上下文**：涉及具体模块改造的练习，题面必须直接给出小段可读源码与真实数据结构，不让学习者对着未展示源码的模块名词凭空猜业务细节。
@@ -22,4 +24,4 @@
 - **先用大白话说清场景与各文件角色，再贴源码**：任何实验或练习在展示源码前，必须先用 2–3 句白话讲清楚“哪个文件是目标业务代码、哪个文件只是模拟工具/噪声生成器、我们要观察什么现象”，绝不靠贴源码让学习者自己猜意图。
 - **禁止偏题考未教过的语言或 Shell 语法**：本课程考的是 **Agentic Engineering 决策与 Harness 设计**，不是考手写 Bash/Python 语法。需要包装脚本时，要么直接提供现成脚本，要么让学习者用自然语言提出 3 条行为要求**交给 Agent 去生成**，并明确讲清如何通过 `AGENTS.md` / Harness 机制让 Agent 每次自动调用它。
 - **实验步骤线性自洽、现象肉眼可见**：不要让实验中间跳去“先做练习 B 再回来做实验”；同时考虑到现代 Agent 会自动重定向或 `grep` 过滤长日志，实验设计要确保核心观察指标（例如 token 消耗对比或模型真实观测内容）对学习者是直接可见的。
-- **课程正文保持独立教材口吻**：修订或重写课时，严禁把对聊天反馈的元解释、防御性括号说明（如“无需写一行脚本”“不用自己猜”“不跳题”）写进课程标题和正文。
+- **课程正文保持独立教材口吻**：严禁把聊天修订过程的元解释、防御性括号说明，或私人对话细节（如“你手里的三个工具”“你平时用的”“你刚发现的 ponytail / Luna 5.6”“本仓库 teach skill”）写进课程正文；用 Codex / Antigravity / Pi 举例时一律采用中立、独立的教材口吻。

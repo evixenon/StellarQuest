@@ -12,9 +12,14 @@
 | 把“抗噪声验证入口”的 3 条行为要求委派给 Agent 生成，并通过 `AGENTS.md` 接入工作流，在 `/tmp/lab-0003` 中对比观测效果 | action | Self-reported understanding | 学习者反馈已完成第 3 课且练习无疑问，并主动弄清了 `check.sh` 逐行语义；尚未提交真实项目中的委派契约或实验输出 | [lessons/0003-agent-loop-and-context-rot.html](lessons/0003-agent-loop-and-context-rot.html) |
 | 在不同开发处境下正确选择上下文治理策略（继续聊 / Compact / Handoff + 开新会话） | learning | Self-reported understanding | 学习者反馈已完成第 4 课且练习与自查无疑问；尚未在对话中提交独立作答核验 | [lessons/0004-context-engineering-and-handoff.html](lessons/0004-context-engineering-and-handoff.html) |
 | 审查与产出高密度 `HANDOFF.md` 交接单，并在 Pi 隔离目录 `/tmp/lab-0004` 中跑通两阶段交付 | action | Self-reported understanding | 学习者反馈第 4 课实验执行顺畅无阻塞并已完成；尚未提交 `HANDOFF.md` 产物核验 | [lessons/0004-context-engineering-and-handoff.html](lessons/0004-context-engineering-and-handoff.html) |
-| 按记忆 3 层架构与分级路由表，区分 `AGENTS.md`、按需 Skill、自动化检查与临时信息 | learning | Exposed | Lesson 0005 已生成，尚未阅读与作答 | [lessons/0005-memory-and-repo-legibility.html](lessons/0005-memory-and-repo-legibility.html) |
-| 在 `/tmp/lab-0005` 中用 Pi 对比臃肿 `AGENTS.md` 与“12 行地图 + 按需 Skill”，并验证 Skill 按需触发 | action | Exposed | Lesson 0005 与 `labs/0005-memory-and-skills/` 已生成，尚未实操反馈 | [lessons/0005-memory-and-repo-legibility.html](lessons/0005-memory-and-repo-legibility.html) |
+| 按记忆 3 层架构与分级路由表，区分 `AGENTS.md`、按需 Skill、自动化检查与临时信息 | learning | Self-reported understanding | 学习者反馈已完成第 5 课；尚未在对话中提交独立作答核验 | [lessons/0005-memory-and-repo-legibility.html](lessons/0005-memory-and-repo-legibility.html) |
+| 在 `/tmp/lab-0005` 中用 Pi 对比臃肿 `AGENTS.md` 与“12 行地图 + 按需 Skill”，并验证 Skill 按需触发 | action | Self-reported understanding | 学习者反馈已完成第 5 课；尚未提交实操结果核验 | [lessons/0005-memory-and-repo-legibility.html](lessons/0005-memory-and-repo-legibility.html) |
+| 设计多层自动化验证闭环（静态不变量 + 单测 + 防假绿红线）并运用高杠杆审查法分配人类注意力 | learning | Self-reported understanding | 学习者反馈已完成第 6 课；尚未在对话中提交独立作答核验 | [lessons/0006-verification-loop.html](lessons/0006-verification-loop.html) |
+| 在 `/tmp/lab-0006` 中用 Pi 跑通 `verify.sh`（AST 静态不变量 + 单测）闭环并用 3 步高杠杆审查收口 | action | Self-reported understanding | 学习者反馈已完成第 6 课；尚未提交实操结果核验 | [lessons/0006-verification-loop.html](lessons/0006-verification-loop.html) |
+| 运用编排复杂度阶梯（Single / Pipeline / Parallel Worktree / Orchestrator）为任务选型并识别过度编排风险 | learning | Self-reported understanding | 学习者反馈已完成第 7 课且沙箱验收通过；尚未在对话中提交独立作答核验 | [lessons/0007-orchestration-and-personal-harness.html](lessons/0007-orchestration-and-personal-harness.html) |
+| 在 `/tmp/lab-0007` 中用 `git worktree` 并行运行两个 Pi 会话、合并跑集成门禁并用全新只读 Pi 会话独立审校，以及对照 6 件套盘点真实项目 | action | Self-reported understanding | 学习者反馈已完成第 7 课且 `verify.sh` 验收通过；尚未提交真实项目 6 件套盘点表核验 | [lessons/0007-orchestration-and-personal-harness.html](lessons/0007-orchestration-and-personal-harness.html) |
 
 ## Current gaps and next useful steps
-- **第 5 课已就绪**：[lessons/0005-memory-and-repo-legibility.html](lessons/0005-memory-and-repo-legibility.html) 与隔离沙箱 `labs/0005-memory-and-skills/` 已建立，重点演练记忆 3 层模型、踩坑分级路由与 `AGENTS.md` + Skill 渐进披露。
-- **下一步**：请学习者阅读第 5 课，在 `/tmp/lab-0005` 跑通地图与按需 Skill 对照实验并完成练习 A/B 后反馈体验，再推进第 6 课（`自动化验证闭环`）。
+- **阶段里程碑**：核心 7 课（契约 → Harness 拆解 → Agent Loop 与 Context Rot → 隔离与交接 → 记忆分层与 `AGENTS.md`/Skills → 自动化验证闭环 → 编排阶梯与 v1 个人 Harness）已全部学完。
+- **状态说明**：第 1、2 课有部分对话级实证记录（见 `learning-records/`），第 3–7 课目前以学习者自评完成为主，尚待真实项目实战检验。
+- **后续方向**：进入按需支持阶段——未来在真实项目搭建个人 Pi Harness 或使用 Codex / Antigravity 遇到具体卡点时，再按需答疑、复盘或针对性扩写专题加餐课。

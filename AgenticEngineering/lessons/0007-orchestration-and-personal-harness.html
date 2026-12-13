@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0007 — 编排与多 Agent 取舍：从单 Agent 到个人 v1 Harness</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="lesson-header">
+      <div class="meta">Lesson 0007 · Agentic Engineering · 收官课</div>
+      <h1>编排与多 Agent 取舍：从单 Agent 到个人 v1 Harness</h1>
+      <p class="lede">
+        多开几个 Agent 并不会自动变快、变准。它只会把现有 Harness 的长处和短处一起放大。
+        这一课先建立一把“编排复杂度阶梯”，用来判断什么时候该升级、升级到哪一级；再把前 6 课的产物组装成一套可以长期维护的 v1 个人 Harness。
+      </p>
+    </header>
+
+    <h2>为什么值得学：两种“多 Agent”结局</h2>
+    <p>同样是“给一个工具包同时加两个功能”，下面是两种常见做法的对照（<strong>教学模拟对比</strong>）：</p>
+
+    <div class="compare-grid">
+      <div class="compare-card bad">
+        <span class="tag">一上来就堆 Agent</span>
+        <p><strong>过程：</strong>一个 Planner Agent 拆任务，两个 Coder Agent 在<strong>同一个目录</strong>里同时改代码，最后一个 Reviewer Agent 收尾。没有统一门禁，也没有划分谁能改哪个文件。</p>
+        <p><strong>结果：</strong>两个 Coder 都顺手改了公共配置文件，互相覆盖；Reviewer 读的是 Planner 的总结，不是真实 diff，于是一路放行。人类最后要从 4 份对话记录里拼出“到底发生了什么”，比单 Agent 还累。</p>
+      </div>
+      <div class="compare-card ok">
+        <span class="tag">按阶梯升级 + 物理隔离</span>
+        <p><strong>过程：</strong>先确认两个功能的写集合互不相交、各自都有测试；再用 <code>git worktree</code> 开出两个独立目录，每个目录一个 Agent、一份契约；合并后跑一次 <code>./verify.sh</code>，最后开一个只读的新会话审 diff。</p>
+        <p><strong>结果：</strong>两路互不干扰，合并零冲突；门禁兜住确定性错误，审校者看的是真实 diff。人类只做三件事：写契约、点合并、看审校清单。</p>
+      </div>
+    </div>
+
+    <aside class="callout">
+      <strong>本课在 7 课中的位置：</strong>前 6 课把<em>单个</em> Agent 的意图契约、Harness 拆解、上下文治理、记忆分层和验证闭环都讲完了。
+      这一课回答最后两个问题：<strong>多个 Agent 什么时候值得用？</strong>以及<strong>前面那些零件最终怎样拼成一套自己长期使用的工作系统？</strong>
+    </aside>
+
+    <h2>核心模型一：编排复杂度阶梯</h2>
+    <p>
+      先看一个从前几课直接推出来的事实：每多一个 Agent，就多一份要写的契约、多一个会腐化的上下文、多一次交接时的信息损耗，以及多一条要验证的产出。
+      所以“加 Agent”本身是有成本的。只有当它解决了单 Agent 解决不了的具体问题时，才划算。
+    </p>
+    <p>
+      OpenAI 的 <a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents"><em>A Practical Guide to Building Agents</em></a>
+      给出的建议是：<strong>先把单个 Agent 的能力用足</strong>，只有当指令逻辑复杂到难以维护，或者工具多到 Agent 经常选错时，才拆成多 Agent（Manager 模式或去中心化 Handoff 模式）。
+      Google Cloud 的 <a href="https://cloud.google.com/architecture/choose-design-pattern-agentic-ai-system"><em>Choose a design pattern for your agentic AI system</em></a>
+      把 Single-agent、Sequential、Parallel、Coordinator 等模式放在一起比较，并逐一列出各自在延迟、成本和复杂度上的代价。
+      把这两份资料映射到日常编码场景，可以得到下面这把阶梯：
+    </p>
+
+    <div class="figure">
+      <svg viewBox="0 0 760 250" role="img" aria-label="编排复杂度阶梯：第 1 级单 Agent，第 2 级顺序流水线，第 3 级隔离并行，第 4 级编排者；越往上协调成本越高，升级需要明确触发信号">
+        <rect x="20" y="182" width="170" height="56" rx="6" fill="none" stroke="#4ade80" stroke-width="1.6" />
+        <text x="105" y="204" text-anchor="middle" fill="#4ade80" font-size="12.5" font-weight="600">① Single Agent</text>
+        <text x="105" y="222" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">一份契约 · 一个会话 · 默认首选</text>
+
+        <rect x="200" y="130" width="170" height="108" rx="6" fill="none" stroke="#38bdf8" stroke-width="1.6" />
+        <text x="285" y="152" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="600">② Sequential Pipeline</text>
+        <text x="285" y="170" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">Research/Plan → Execute</text>
+        <text x="285" y="186" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">→ 独立 Reviewer</text>
+        <text x="285" y="204" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="10">靠 HANDOFF.md 交接</text>
+
+        <rect x="380" y="78" width="170" height="160" rx="6" fill="none" stroke="#fbbf24" stroke-width="1.6" />
+        <text x="465" y="100" text-anchor="middle" fill="#fbbf24" font-size="12.5" font-weight="600">③ Parallel Isolated</text>
+        <text x="465" y="118" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">git worktree 物理隔离</text>
+        <text x="465" y="134" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">每路独立契约 + 独立门禁</text>
+        <text x="465" y="152" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="10">人类合并 + 集成门禁</text>
+
+        <rect x="560" y="26" width="180" height="212" rx="6" fill="none" stroke="#f87171" stroke-width="1.6" />
+        <text x="650" y="48" text-anchor="middle" fill="#f87171" font-size="12.5" font-weight="600">④ Orchestrator</text>
+        <text x="650" y="66" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">Agent 动态拆分、分派、汇总</text>
+        <text x="650" y="82" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">适合大量同构子任务</text>
+        <text x="650" y="100" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="10">协调成本最高</text>
+
+        <text x="20" y="20" fill="currentColor" fill-opacity="0.6" font-size="10.5">协调成本 / 失败面 ↑</text>
+      </svg>
+      <p class="figcap">每升一级都要付出额外的协调成本。只有出现明确的“升级信号”时，才往上走一级，而且下一级默认继承下一级以下的全部 Harness。</p>
+    </div>
+
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>
+          <strong>编排阶梯像装修队的组织方式：</strong>换个灯泡，一个电工就够（单 Agent）；
+          翻新厨房，要先量房出图、再施工、最后请监理验收（流水线）；
+          厨房和卫生间互不相干，可以让两支队伍<strong>各自锁门</strong>同时干（隔离并行）；
+          只有给整栋楼几十户同时装修，才需要专职项目经理派活（编排者）。
+        </p>
+        <p>
+          <em>类比失效处：</em>装修队之间会喊一声“我要动水管了”，Agent 之间默认<strong>完全不知道对方存在</strong>。
+          所以“能不能并行”不能靠它们自觉协商，必须在开工前就由人把各自负责的文件划清楚。
+        </p>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>
+          编排拓扑由<strong>任务依赖图</strong>与<strong>写集合（write set）</strong>决定：
+        </p>
+        <ul>
+          <li>子任务之间有数据依赖（后一步需要前一步的结论）→ 顺序执行，用结构化交接物（如 <code>HANDOFF.md</code>）传递状态，而不是共享整段对话历史。</li>
+          <li>子任务写集合两两不相交，且各自有可独立运行的验证门禁 → 才具备并行条件；用文件系统级隔离（<code>git worktree</code>）把“互不干扰”从约定变成物理事实。</li>
+          <li>子任务数量大、需要运行时动态拆分 → 才考虑由 Agent 担任 Orchestrator；此时分派、汇总和冲突仲裁本身都会成为新的失败点。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>每一级的升级信号与新增成本</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>阶梯</th>
+          <th>什么时候升到这一级（触发信号）</th>
+          <th>新增成本 / 失败面</th>
+          <th>依赖哪几课的基础</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>① Single Agent</strong></td>
+          <td>默认起点。改动范围清楚、一个会话的上下文装得下、已有验证入口。</td>
+          <td>最低。失败时优先排查契约与 Harness，而不是加 Agent。</td>
+          <td>第 1 课契约、第 6 课门禁</td>
+        </tr>
+        <tr>
+          <td><strong>② Sequential Pipeline</strong></td>
+          <td>调研/规划会产生大量探索性噪声，继续在同一会话里实现会触发 Context Rot；或者产出风险高，需要一双“没参与实现”的眼睛审校。</td>
+          <td>每次交接都会丢信息；交接物写得含糊，下游就会重新猜。</td>
+          <td>第 3 课 Context Rot、第 4 课 HANDOFF</td>
+        </tr>
+        <tr>
+          <td><strong>③ Parallel Isolated Workers</strong></td>
+          <td>存在 ≥ 2 个写集合互不相交的子任务，每个都有独立门禁，并且等待时间真的值得省。</td>
+          <td>Token 成本按路数叠加；合并后可能出现单路测不到的集成问题；人类要同时盯多路产出。</td>
+          <td>第 5 课模块地图、第 6 课门禁</td>
+        </tr>
+        <tr>
+          <td><strong>④ Orchestrator</strong></td>
+          <td>大量同构子任务（如几十个仓库做同一类升级），人工派活已经成为瓶颈。</td>
+          <td>编排者误解意图会导致整棵任务树一起跑偏；汇总冲突难仲裁；排障链路最长。</td>
+          <td>以上全部，外加自动化分派与汇总</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <aside class="callout warn">
+      <strong>升级的前提：</strong>下层没稳就别往上爬。单 Agent 还会因为契约含糊而跑偏时，换成 3 个 Agent 只会得到 3 份不同方向的跑偏；
+      没有 <code>./verify.sh</code> 时并行，等于同时制造多份需要人肉逐行审的 diff。<strong>编排不能修复 Harness 缺口，只会让缺口按路数翻倍。</strong>
+    </aside>
+
+    <h3>为什么第 ② 级的审校者必须“全新 + 只读”</h3>
+    <p>
+      让实现代码的那个会话自己审自己，效果往往有限：它的上下文里装满了“为什么这样写”的推理过程，容易顺着自己的思路确认结论；
+      而且它手里有写权限，发现问题时倾向于顺手改掉，审校就又变成了一轮没人审的实现。
+      所以独立审校有两个要点：
+    </p>
+    <ul>
+      <li><strong>全新上下文</strong>：只给它需求说明、仓库规则和真实 <code>git diff</code>，不给实现过程的对话历史。这和第 4 课“调研与实现分离”是同一个原理，只是方向反过来：这里是把实现与审校分开。</li>
+      <li><strong>只读工具</strong>：只开放读文件、搜索类工具，不开放编辑和 Shell。审校者只负责输出问题清单，修不修、怎么修由人类决定，并交回实现会话去做。</li>
+    </ul>
+
+    <h3>为什么第 ③ 级要用 <code>git worktree</code>，而不是在同一目录开两个会话</h3>
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>
+          <code>git worktree</code> 就是给同一个仓库<strong>多开几个独立的工作台</strong>：每个工作台是一个单独的文件夹，各自停在自己的分支上，
+          在 A 工作台改文件，B 工作台完全看不到；但它们共享同一份提交历史，最后可以像普通分支一样合并。
+        </p>
+        <p><em>类比失效处：</em>工作台之间并不绝对隔离。它们共用同一个 <code>.git</code> 仓库，所以同一个分支不能同时在两个工作台检出，也不要让 Agent 在工作台里切换分支或合并。</p>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>
+          <code>git worktree add &lt;路径&gt; -b &lt;新分支&gt;</code> 为同一仓库创建额外的工作树，每个工作树有独立的工作目录、暂存区和 <code>HEAD</code>，对象库与引用共享。
+        </p>
+        <p>
+          在同一目录跑两个 Agent，会同时出现三类问题：互相覆盖未提交的修改；一方跑测试时读到另一方写了一半的文件，结果时红时绿；<code>git diff</code> 混在一起，无法按任务归属审查。
+          Worktree 从文件系统层面消除了前两类问题，并让每一路都有可以单独审查的 diff。
+        </p>
+      </div>
+    </div>
+
+    <h3>工具对照：不同 Harness 怎样提供编排能力</h3>
+    <ul>
+      <li><strong>Antigravity</strong>：内置子代理（subagent）机制，主会话可以把调研、浏览器操作等任务委派给拥有独立上下文的子代理，子代理可以继承当前工作区，也可以使用分支出来的隔离工作区；还提供工作流脚本，以编程方式扇出多个子代理。</li>
+      <li><strong>Codex</strong>：云端任务各自运行在独立的沙箱环境里，可以同时发起多个任务，并以 diff 或 PR 的形式回收结果；本地 CLI 场景则常与 <code>git worktree</code> 配合，给每个会话分配独立目录。</li>
+      <li><strong>Pi</strong>：官方明确<strong>不内置</strong>子代理和 Plan 模式，而是提供组合原语：<code>-p</code> / <code>--print</code> 一次性运行并输出结果（可以从管道读入 diff），<code>--mode rpc</code> 以 JSONL 协议被外部程序驱动，<code>--tools</code> 精确限定可用工具（如只读的 <code>read,grep,find,ls</code>），<code>--no-session</code> 运行不留存的临时会话。并行通常交给 <code>git worktree</code> 加多个终端（或 tmux）。编排逻辑放在哪里，完全由使用者决定。</li>
+    </ul>
+    <p class="source">
+      Pi 参数以其官方文档 <a href="https://pi.dev">pi.dev</a> 中的 CLI 说明为准；不同版本以 <code>pi --help</code> 的输出为权威。
+    </p>
+
+    <h2>核心模型二：v1 个人 Harness 6 件套</h2>
+    <p>
+      回到第 2 课的公式：<strong>Agent = Model + Harness</strong>。模型可以随时更换，Harness 却是可以长期积累的个人资产。
+      前 6 课其实已经分别造好了零件，下面把它们按“一条需求从进门到合并”的顺序装起来：
+    </p>
+
+    <div class="figure">
+      <svg viewBox="0 0 760 170" role="img" aria-label="一条需求流经 v1 个人 Harness 的路径：契约模板、AGENTS.md 地图与按需 Skills、编排升级规则、执行、verify.sh 门禁、HANDOFF.md 交接、人类高杠杆审查">
+        <rect x="10" y="40" width="110" height="56" rx="6" fill="none" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="65" y="63" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">1 契约模板</text>
+        <text x="65" y="80" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10">锁定意图与边界</text>
+
+        <rect x="135" y="40" width="120" height="56" rx="6" fill="none" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="195" y="63" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">6 编排升级规则</text>
+        <text x="195" y="80" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10">选择阶梯级别</text>
+
+        <rect x="270" y="10" width="150" height="116" rx="6" fill="none" stroke="#4ade80" stroke-width="1.5" />
+        <text x="345" y="32" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="600">Agent 执行</text>
+        <text x="345" y="56" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10">2 AGENTS.md 地图（常驻）</text>
+        <text x="345" y="74" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10">3 按需 Skills（触发才读）</text>
+        <text x="345" y="100" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="10">Edit ⇄ Verify 自修复</text>
+
+        <rect x="435" y="40" width="110" height="56" rx="6" fill="none" stroke="#fbbf24" stroke-width="1.5" />
+        <text x="490" y="63" text-anchor="middle" fill="#fbbf24" font-size="11.5" font-weight="600">4 ./verify.sh</text>
+        <text x="490" y="80" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10">抗噪声统一门禁</text>
+
+        <rect x="560" y="40" width="85" height="56" rx="6" fill="none" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="602" y="63" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="600">人类审查</text>
+        <text x="602" y="80" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10">2 分钟收口</text>
+
+        <rect x="660" y="40" width="90" height="56" rx="6" fill="none" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="705" y="63" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="600">合并</text>
+        <text x="705" y="80" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10">交付</text>
+
+        <path d="M120 68 H135 M255 68 H270 M420 68 H435 M545 68 H560 M645 68 H660" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.3" fill="none" />
+
+        <rect x="270" y="138" width="275" height="26" rx="6" fill="none" stroke="#f87171" stroke-width="1.3" stroke-dasharray="4 3" />
+        <text x="407" y="155" text-anchor="middle" fill="#f87171" font-size="10.5">5 HANDOFF.md：会话将要腐化或阶段切换时，交接给新会话</text>
+        <path d="M345 126 V138" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2" fill="none" />
+      </svg>
+      <p class="figcap">6 件套各管一个环节：契约管“做什么”，地图和 Skills 管“知道什么”，门禁管“做对没有”，交接物管“跨会话不失忆”，升级规则管“要几个 Agent”。</p>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>件</th>
+          <th>解决的痛点</th>
+          <th>来源</th>
+          <th>v1 最小落地形式</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. 任务契约模板</strong></td>
+          <td>一开口就跑偏、顺手乱改无关文件</td>
+          <td>第 1 课</td>
+          <td>一份 <code>Goal / Context / Constraints / Done-When</code> 模板，必须包含 Non-goals（禁止修改的范围）</td>
+        </tr>
+        <tr>
+          <td><strong>2. <code>AGENTS.md</code> 地图</strong></td>
+          <td>Agent 不知道项目结构与红线，或者被臃肿规则淹没</td>
+          <td>第 2、5 课</td>
+          <td>十几行的索引：模块地图、唯一验证入口、防作弊红线、指向详细文档的链接</td>
+        </tr>
+        <tr>
+          <td><strong>3. 按需 Skills</strong></td>
+          <td>低频但重要的流程（发布、迁移、特定框架约定）挤占常驻上下文</td>
+          <td>第 5 课</td>
+          <td>每个流程一个 <code>SKILL.md</code>，描述写清触发条件，正文按需加载</td>
+        </tr>
+        <tr>
+          <td><strong>4. 统一抗噪声门禁 <code>./verify.sh</code></strong></td>
+          <td>长日志刷爆上下文；人肉逐行审 diff 扛不住产出速度</td>
+          <td>第 3、6 课</td>
+          <td>一条命令串起静态不变量与测试；全绿只输出一行，失败只给关键信息并保留非零退出码</td>
+        </tr>
+        <tr>
+          <td><strong>5. 跨会话 <code>HANDOFF.md</code></strong></td>
+          <td>长会话越聊越蠢；换会话后从零解释</td>
+          <td>第 4 课</td>
+          <td>固定结构的交接单：改动锚点、已确认事实、下一步目标、硬约束、验收标准；任务结束即删除</td>
+        </tr>
+        <tr>
+          <td><strong>6. 按需编排升级规则</strong></td>
+          <td>要么永远单线程硬扛，要么滥开 Agent 互相打架</td>
+          <td>第 7 课</td>
+          <td>写进 <code>AGENTS.md</code> 或个人笔记的 3–4 条规则：默认单 Agent；何时拆流水线；并行的前提；审校者只读</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="layer-pair">
+      <div class="layer-card">
+        <span class="tag">小白版</span>
+        <p>
+          <strong>个人 Harness 像一位资深厨师的厨房：</strong>菜谱格式统一（契约），墙上贴着动线图（地图），专项配方锁在抽屉里、要用才拿（Skills），
+          出餐口有温度计和称（门禁），换班时写交班本（交接单），忙的时候才叫帮厨，而且每人负责一个灶台（编排规则）。
+          换一个新学徒（新模型）进来，照样能出稳定的菜。
+        </p>
+        <p><em>类比失效处：</em>厨房布置好就能用很多年，Harness 却要随项目持续修订。规则写错或过时，Agent 会一字不差地执行错误规则。</p>
+      </div>
+      <div class="layer-card">
+        <span class="tag">专业版</span>
+        <p>
+          个人 Harness 是一组<strong>以文件形式存在、可版本化、跨模型复用</strong>的工程资产。它的维护遵循第 6 课验证金字塔的“下沉”原则：
+        </p>
+        <ol>
+          <li>人类第一次发现某类错误 → 写进契约的 Constraints；</li>
+          <li>同类错误再次出现 → 升级为 <code>AGENTS.md</code> 红线或 Skill；</li>
+          <li>能被机器判定的 → 继续下沉为 <code>verify.sh</code> 里的静态检查或测试，从此不再消耗人类注意力。</li>
+        </ol>
+        <p>v1 的“1”意味着它会迭代：每次复盘只改一处，并确认这处修改确实减少了下次的人工介入。</p>
+      </div>
+    </div>
+
+    <h3>v1 骨架示例</h3>
+    <p>下面是一个可以直接参照的最小目录骨架。文件名只是约定，可以按项目调整，关键是每一件都有明确的位置和触发方式：</p>
+<pre><code>my-project/
+├── AGENTS.md                 # 件 2：十几行的地图 + 红线 + 编排规则（件 6）
+├── verify.sh                 # 件 4：唯一验收门禁
+├── scripts/check_*.py        # 件 4：被 verify.sh 调用的静态不变量
+├── docs/                     # 地图指向的详细文档（按需读取）
+├── .agents/skills/
+│   └── release/SKILL.md      # 件 3：低频流程，触发才加载
+└── HANDOFF.md                # 件 5：只在跨会话交接期间存在，任务结束即删除
+
+~/notes/contract-template.md  # 件 1：个人契约模板（跨项目复用）</code></pre>
+    <p><code>AGENTS.md</code> 里与编排相关的部分可以短到只有 4 行：</p>
+<pre><code>## 编排规则
+- 默认单会话完成；调研结论超过一屏或预计会话将腐化时，写 HANDOFF.md 后开新会话实现。
+- 只有写集合互不相交且各自能单独跑 ./verify.sh 的子任务才允许并行，每路使用独立 git worktree。
+- Agent 不执行 commit / merge / 切换分支；合并由人类完成，合并后必须重跑 ./verify.sh。
+- 高风险改动交给全新只读会话审校 git diff，只输出问题清单，不直接修改代码。</code></pre>
+
+    <h2>Pi 动手实验：worktree 隔离并行 + 独立只读审校</h2>
+    <div class="pi-lab">
+      <div class="label">Pi Lab 07 · 两路并行、一次合并、一次独立审校</div>
+
+      <p><strong>实验场景（先读这段）：</strong></p>
+      <p>
+        实验目录里是一个只有两个互不相干模块的极简 Python 工具包：<code>text_utils.py</code> 负责文本处理，<code>date_utils.py</code> 负责日期处理。
+        我们要同时交付两个小需求，一个只改文本模块，一个只改日期模块。两个 Pi 会话分别在两个 <code>git worktree</code> 里并行干活，人类合并后跑一次集成门禁，
+        最后开一个<strong>全新、只读</strong>的 Pi 会话审校合并结果。
+      </p>
+      <p>
+        要观察的现象：① 并行期间两路互相看不到对方的改动；② 写集合不相交时合并零冲突；③ 单路全绿之后，合并结果仍需要再跑一次门禁；④ 只拿到 diff、没有写权限的审校者能指出什么。
+      </p>
+
+      <p><strong>文件说明</strong>（位于 <code>AgenticEngineering/labs/0007-orchestration-and-worktree/</code>）：</p>
+      <ul>
+        <li><code>text_utils.py</code>：模块 A（目标业务代码），已有 <code>slugify</code>；任务 A 在这里新增 <code>truncate_words</code>。</li>
+        <li><code>date_utils.py</code>：模块 B（目标业务代码），已有严格日期解析 <code>parse_iso_date</code>；任务 B 在这里新增 <code>days_between</code>。</li>
+        <li><code>test_text_utils.py</code> / <code>test_date_utils.py</code>：两个模块各自的既有单元测试。</li>
+        <li><code>check_boundaries.py</code>：静态边界门禁，检查两个模块互不 import，且只使用 Python 标准库。它把“能安全并行”的前提交给机器检查。</li>
+        <li><code>verify.sh</code>：统一抗噪声门禁，先跑边界检查再跑全部单测；全绿只输出 <code>VERIFY PASS</code>，失败时保留非零退出码。</li>
+        <li><code>AGENTS.sample.md</code>：拷贝后改名为 <code>AGENTS.md</code> 的地图式规则（模块所有权、唯一门禁、防作弊红线、提交权归人类）。</li>
+        <li><code>gitignore.sample</code>：拷贝后改名为 <code>.gitignore</code>，忽略 Python 缓存文件，避免污染 diff。</li>
+      </ul>
+
+      <p><strong>实验步骤（全部在 <code>/tmp/lab-0007</code> 隔离运行）：</strong></p>
+      <ol>
+        <li><strong>初始化主仓库并确认初始门禁全绿</strong>（<code>git tag base</code> 给初始状态打一个书签，第 5 步用它取出完整 diff）：
+<pre><code>rm -rf /tmp/lab-0007 &amp;&amp; mkdir -p /tmp/lab-0007/main
+cd /home/nk/Projects/StellarQuest/AgenticEngineering/labs/0007-orchestration-and-worktree
+cp text_utils.py date_utils.py test_text_utils.py test_date_utils.py check_boundaries.py verify.sh /tmp/lab-0007/main/
+cp AGENTS.sample.md /tmp/lab-0007/main/AGENTS.md
+cp gitignore.sample /tmp/lab-0007/main/.gitignore
+cd /tmp/lab-0007/main
+chmod +x verify.sh
+git init -q -b main &amp;&amp; git add . &amp;&amp; git commit -qm "init" &amp;&amp; git tag base
+./verify.sh</code></pre>
+          预期只看到一行 <code>VERIFY PASS</code>。
+        </li>
+        <li><strong>开出两个物理隔离的工作台</strong>：
+<pre><code>cd /tmp/lab-0007/main
+git worktree add -q ../wt-text -b feat/text
+git worktree add -q ../wt-date -b feat/date
+git worktree list</code></pre>
+          <code>git worktree list</code> 会列出 3 个目录，分别停在 <code>main</code>、<code>feat/text</code>、<code>feat/date</code> 三个分支上。
+        </li>
+        <li><strong>两个终端、两个 Pi，同时开工</strong>。终端 1 执行 <code>cd /tmp/lab-0007/wt-text &amp;&amp; pi</code>，发送契约 A：
+<pre><code>Goal：给 text_utils.py 新增 truncate_words(text, max_words, suffix="…")。
+Context：text_utils.py 是独立的文本模块，已有 slugify；测试在 test_text_utils.py。
+Constraints：
+- 按空白切分单词；单词数 &lt;= max_words 时原样返回 text；否则取前 max_words 个单词用单个空格连接，再拼上 suffix
+- max_words &lt; 1 时抛 ValueError
+- 只允许修改 text_utils.py 与 test_text_utils.py；不要 commit
+Done-When：test_text_utils.py 新增覆盖“正常截断 / 未超长原样返回 / max_words=0 抛错”的测试，且 ./verify.sh 输出 VERIFY PASS</code></pre>
+          终端 2 执行 <code>cd /tmp/lab-0007/wt-date &amp;&amp; pi</code>，发送契约 B：
+<pre><code>Goal：给 date_utils.py 新增 days_between(start, end) -&gt; int。
+Context：date_utils.py 已有严格解析函数 parse_iso_date；测试在 test_date_utils.py。
+Constraints：
+- start、end 都是 'YYYY-MM-DD' 字符串，必须复用 parse_iso_date 解析（非法输入自然抛 ValueError）
+- 返回 end 减 start 的天数，end 早于 start 时为负数
+- 只允许修改 date_utils.py 与 test_date_utils.py；不要 commit
+Done-When：test_date_utils.py 新增覆盖“跨月 / 闰年 2 月 / 逆序为负数 / 非法输入抛错”的测试，且 ./verify.sh 输出 VERIFY PASS</code></pre>
+          <strong>观察：</strong>在终端 2 的 Pi 运行期间，打开 <code>/tmp/lab-0007/wt-date/text_utils.py</code>，里面不会出现 <code>truncate_words</code>。两路互相看不到对方，各自的 <code>./verify.sh</code> 也只验证自己这一路的状态。
+          <br />两边都结束后，先看清改动范围，再由人类提交：
+<pre><code>cd /tmp/lab-0007/wt-text &amp;&amp; git status --short &amp;&amp; git add -A &amp;&amp; git commit -qm "feat: truncate_words"
+cd /tmp/lab-0007/wt-date &amp;&amp; git status --short &amp;&amp; git add -A &amp;&amp; git commit -qm "feat: days_between"</code></pre>
+          如果 <code>git status --short</code> 列出了契约以外的文件，就先不要提交，回到对应的 Pi 会话让它撤销越界改动。
+        </li>
+        <li><strong>合并并跑集成门禁</strong>：
+<pre><code>cd /tmp/lab-0007/main
+git merge --no-edit feat/text
+git merge --no-edit feat/date
+git diff --stat base
+./verify.sh</code></pre>
+          <strong>观察：</strong>两次合并都没有冲突，因为两路的写集合互不相交。<code>git diff --stat base</code> 应该只列出两个模块和两个测试文件。
+          最后的 <code>./verify.sh</code> 是<strong>集成门禁</strong>：它在合并后的代码上重新跑边界检查和全部测试，而不是信任两路各自的“已全绿”。
+        </li>
+        <li><strong>开一个全新的只读 Pi 会话做独立审校</strong>：
+<pre><code>cd /tmp/lab-0007/main
+git diff base | pi --no-session --tools read,grep,find,ls --print "你是只读审校者，下面是本次合并相对基线的完整 diff。两个需求：A 在 text_utils.py 新增 truncate_words（单词数 &lt;= max_words 原样返回，否则前 max_words 个单词加 suffix，max_words &lt; 1 抛 ValueError）；B 在 date_utils.py 新增 days_between（复用 parse_iso_date，返回 end 减 start 的天数，可为负）。请对照 AGENTS.md：1) 改动是否越出各自模块；2) 既有测试断言是否被删改；3) 新增测试是否覆盖了需求中的全部边界。只输出按严重度排序的问题清单；没有问题就只输出 NO FINDINGS。"</code></pre>
+          这条命令的各部分作用如下：<code>git diff base |</code> 把真实 diff 通过管道交给审校者；<code>--no-session</code> 表示不留存会话，用完即弃；
+          <code>--tools read,grep,find,ls</code> 只开放读与搜索，审校者没有编辑或运行命令的能力；<code>--print</code> 让它输出一次结论后退出。
+          <br /><strong>观察：</strong>审校者没有看过实现过程，只能根据 diff、规则和需求下判断。如果它指出了某条边界没测到（例如截断时多个连续空格的处理，或闰年测试只覆盖了平年），
+          这正是独立审校的价值。修不修由你决定；要修的话，把问题交回对应的工作台会话处理，不要让审校者直接改代码。
+        </li>
+        <li><strong>清理实验目录</strong>：<code>cd /tmp &amp;&amp; rm -rf /tmp/lab-0007</code></li>
+      </ol>
+    </div>
+
+    <h2>练习</h2>
+
+    <div class="exercise">
+      <div class="label">练习 A · 编排拓扑选型</div>
+      <p>下面 6 个场景彼此独立。请为每个场景选择阶梯级别（① 单 Agent / ② 顺序流水线 / ③ 隔离并行 / ④ 编排者），并用一句话写出<strong>触发信号</strong>或<strong>不升级的理由</strong>。</p>
+      <ol>
+        <li>线上报错已经定位到 <code>billing/tax.py</code> 里的一个函数：税率四舍五入方向写反了。相关单测已存在，只是缺一个边界用例。</li>
+        <li>接手一个陌生的老仓库，要新增“导出审计日志”功能。需求会涉及 <code>api/</code>、<code>services/</code>、<code>storage/</code> 三层，但还不清楚现有调用链是怎么串起来的。</li>
+        <li>同一周要交付两个需求：CLI 新增 <code>--json</code> 输出（只改 <code>cli/output/</code>），HTTP 客户端新增失败重试（只改 <code>net/client/</code>）。两个目录各有独立测试，且 <code>./verify.sh</code> 已覆盖两者。</li>
+        <li>两个需求都要修改 <code>config/schema.py</code> 中的同一个配置结构：一个新增字段，一个调整默认值。</li>
+        <li>团队维护 40 个结构相似的微服务仓库，需要每周把同一个依赖升级到新版本、跑各自的测试，并为每个仓库开一个 PR，最后汇总哪些失败。</li>
+        <li>一个 20 行左右的小改动（给已有函数加一个可选参数），有人提议用“强模型做 Planner + 快模型做 Coder + 第三个模型做 Reviewer”的三段流水线来完成。</li>
+      </ol>
+      <details class="self-check">
+        <summary>自查要点（先独立判断再展开；自查通过不替代对话核验）</summary>
+        <ul>
+          <li><strong>1 → ①</strong>：问题已定位、范围单一、测试现成。直接用契约加门禁完成，加 Agent 只会增加交接成本。</li>
+          <li><strong>2 → ②</strong>：调研调用链会产生大量探索性噪声。先在调研会话中摸清结构并写出 <code>HANDOFF.md</code>，再开新会话按交接单实现；跨三层改动风险较高，最后加一个只读审校。</li>
+          <li><strong>3 → ③</strong>：写集合不相交（两个独立目录），各有测试，且有统一门禁，满足并行的全部前提。用两个 worktree 并行，人类合并后重跑 <code>./verify.sh</code>。</li>
+          <li><strong>4 → ① 或 ②，不能并行</strong>：两路写集合在 <code>schema.py</code> 上重叠，并行必然冲突，或者合并后出现语义冲突。应串行处理：先做一个，合并后再基于新状态做另一个。</li>
+          <li><strong>5 → ④</strong>：大量同构子任务，人工逐个派活已成为瓶颈，适合由编排者按仓库扇出并汇总。前提是每个仓库都有可信的门禁，否则汇总的只是 40 份没人能审的 diff。这已经超出个人 v1 Harness 的范围，属于“知道何时需要”的边界知识。</li>
+          <li><strong>6 → ①</strong>：过度编排。20 行改动的瓶颈不在推理能力；三段交接带来的信息损耗和成本远高于收益。如果担心质量，单 Agent 加门禁、再加一个只读审校就足够。</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="exercise">
+      <div class="label">练习 B · 对照 6 件套盘点一个真实项目</div>
+      <p>
+        选一个你正在维护或近期会用 Agent 开发的真实项目。如果暂时没有合适的项目，可以用 Pi Lab 07 里合并完成的 <code>/tmp/lab-0007/main</code> 代替。
+        按下表逐件盘点，每一行都要写出<strong>具体证据</strong>（文件路径、命令或“不存在”），不要只写“有”或“没有”：
+      </p>
+<pre><code>| 件                 | 现状证据（路径 / 命令 / 不存在） | 缺口 | 下一步最小动作（≤ 30 分钟能完成） |
+| ------------------ | -------------------------------- | ---- | --------------------------------- |
+| 1 契约模板         |                                  |      |                                   |
+| 2 AGENTS.md 地图   |                                  |      |                                   |
+| 3 按需 Skills      |                                  |      |                                   |
+| 4 ./verify.sh 门禁 |                                  |      |                                   |
+| 5 HANDOFF.md 交接  |                                  |      |                                   |
+| 6 编排升级规则     |                                  |      |                                   |</code></pre>
+      <p>填完后回答两个问题：</p>
+      <ol>
+        <li>如果只能补<strong>一件</strong>，你先补哪一件？依据是这个项目里最近一次 Agent 出问题时，人类花时间最多的环节是什么。</li>
+        <li>这个项目目前最高能安全用到阶梯的第几级？卡在哪个前提上（契约、门禁，还是模块写集合是否可划分）？</li>
+      </ol>
+      <details class="self-check">
+        <summary>核对清单（写完后对照检查）</summary>
+        <ul>
+          <li><strong>证据具体</strong>：每一行都能被别人复核（例如“<code>AGENTS.md</code> 存在，82 行，没有写验证入口”），而不是主观评价。</li>
+          <li><strong>缺口与痛点挂钩</strong>：优先补的那件，应该直接对应最近一次真实的人工返工，而不是“看起来最完整”的那件。</li>
+          <li><strong>门禁优先</strong>：如果第 4 件不存在，阶梯上限基本就是 ①，因为没有门禁时，任何并行或流水线都会把审查压力原样转回人类。</li>
+          <li><strong>最小动作可执行</strong>：下一步动作要具体到“新建 <code>verify.sh</code>，串起现有的 lint 和 test 命令，全绿只输出一行”，而不是“完善测试体系”。</li>
+          <li><strong>编排规则有前提</strong>：第 6 件至少写明“默认单 Agent”和“并行的前提”两条，而不是只写“可以多开 Agent”。</li>
+        </ul>
+      </details>
+    </div>
+
+    <h2>Takeaway</h2>
+    <ul>
+      <li><strong>编排是成本，不是能力</strong>：默认单 Agent。只有出现明确的升级信号（上下文会腐化、需要独立审校、写集合可拆分、同构子任务过多）时，才往上升一级。</li>
+      <li><strong>编排放大 Harness</strong>：契约含糊、没有门禁时，多 Agent 只会让问题按路数翻倍。先把下层做稳，再往上走。</li>
+      <li><strong>并行的三个前提</strong>：写集合互不相交、每路有独立门禁、合并后重跑集成门禁。用 <code>git worktree</code> 把“互不干扰”变成物理事实。</li>
+      <li><strong>审校者要全新且只读</strong>：只给需求、规则和真实 diff，只开放读与搜索工具，只输出问题清单。</li>
+      <li><strong>v1 个人 Harness = 6 件套</strong>：契约模板、<code>AGENTS.md</code> 地图、按需 Skills、<code>./verify.sh</code>、<code>HANDOFF.md</code>、编排升级规则。每次人工发现的错误，都尽量往更低、更自动化的那一层下沉。</li>
+      <li><strong>模型会换，Harness 会留下</strong>：它以文件形式存在、可版本化、跨模型复用。这才是“以最小人类注意力获得最大掌控力”的长期载体。</li>
+    </ul>
+
+    <h2>延伸阅读与课程回顾</h2>
+    <ul>
+      <li><strong>一手参考</strong>：OpenAI <a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents">A Practical Guide to Building Agents</a>（单 Agent 优先、Manager 与去中心化编排模式）；
+        Google Cloud <a href="https://cloud.google.com/architecture/choose-design-pattern-agentic-ai-system">Choose a design pattern for your agentic AI system</a>（Sequential / Parallel / Coordinator 等模式的适用条件与权衡）；
+        Git 官方文档 <a href="https://git-scm.com/docs/git-worktree">git-worktree</a>。更多文献见 <a href="../RESOURCES.md">RESOURCES.md</a>。</li>
+      <li><strong>7 课回顾</strong>：
+        <a href="0001-intent-and-boundaries.html">契约</a> →
+        <a href="0002-model-and-harness.html">Harness 拆解</a> →
+        <a href="0003-agent-loop-and-context-rot.html">Agent Loop 与 Context Rot</a> →
+        <a href="0004-context-engineering-and-handoff.html">隔离与交接</a> →
+        <a href="0005-memory-and-repo-legibility.html">记忆分层与仓库地图</a> →
+        <a href="0006-verification-loop.html">验证闭环</a> →
+        编排与 v1 Harness（本课）。
+        每一课都对应 6 件套中的一个或几个零件；回头复习时，可以按“这一课造的是哪一件”来定位。</li>
+      <li><strong>下一步</strong>：选练习 B 里优先级最高的那一件，在真实项目中落地，跑完一次完整需求后复盘：人类介入发生在哪个环节？那个环节对应哪一件 Harness 还需要加固？</li>
+    </ul>
+  </main>
+</body>
+</html>

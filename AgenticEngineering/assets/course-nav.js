@@ -29,7 +29,9 @@
       { file: "0002-model-and-harness.html", title: "Lesson 0002 · Agent = Model + Harness" },
       { file: "0003-agent-loop-and-context-rot.html", title: "Lesson 0003 · 拆解 Agent Loop 与 Context Rot" },
       { file: "0004-context-engineering-and-handoff.html", title: "Lesson 0004 · Context Engineering：隔离与交接" },
-      { file: "0005-memory-and-repo-legibility.html", title: "Lesson 0005 · Memory 分层与 AGENTS.md / Skills" }
+      { file: "0005-memory-and-repo-legibility.html", title: "Lesson 0005 · Memory 分层与 AGENTS.md / Skills" },
+      { file: "0006-verification-loop.html", title: "Lesson 0006 · 自动化验证闭环与高杠杆审查" },
+      { file: "0007-orchestration-and-personal-harness.html", title: "Lesson 0007 · 编排与多 Agent 取舍：v1 个人 Harness" }
     ]
   };
 

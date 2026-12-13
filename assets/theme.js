@@ -127,6 +127,7 @@
   }
 
   applyTheme(savedTheme());
+  document.addEventListener("stellarquest:content-updated", mountCopyButtons);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", mount);
   } else {

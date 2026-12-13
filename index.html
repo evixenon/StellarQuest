@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StellarQuest · 个人知识与课程工作台</title>
+  <link rel="stylesheet" href="assets/lesson-base.css">
+  <link rel="stylesheet" href="assets/theme-toggle.css">
+  <link rel="stylesheet" href="assets/home.css">
+  <script src="assets/theme.js" defer></script>
+  <script src="assets/home.js" defer></script>
+</head>
+<body class="sq-home">
+  <main class="home-wrap">
+    <header class="home-hero">
+      <div class="home-hero__top">
+        <div>
+          <p class="home-eyebrow">StellarQuest</p>
+          <h1 class="home-title">课程与学习工作台</h1>
+          <p class="home-subtitle">点击收起的课程卡片可直达上次阅读；展开卡片即可浏览文档、课时、速查表与学习记录。</p>
+        </div>
+        <div class="home-stats" id="home-stats" aria-live="polite"></div>
+      </div>
+
+      <div class="home-toolbar">
+        <label class="home-search">
+          <span class="sr-only">搜索课程、课时或文档</span>
+          <svg class="home-search__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            id="sq-search"
+            type="search"
+            placeholder="搜索课程、课时、速查或文档…（按 / 聚焦）"
+            autocomplete="off"
+          >
+        </label>
+        <div class="home-toolbar__actions">
+          <button type="button" id="sq-expand-all" class="home-btn">全部展开</button>
+        </div>
+      </div>
+    </header>
+
+    <section id="course-grid" class="course-grid" aria-label="课程列表"></section>
+    <p id="sq-empty" class="home-empty" hidden>没有找到匹配的课程、课时或文档。</p>
+  </main>
+</body>
+</html>

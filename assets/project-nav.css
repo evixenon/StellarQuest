@@ -78,6 +78,17 @@
   list-style: none;
 }
 
+.project-nav__home-item {
+  margin-bottom: 0.35rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border, #2d2d38);
+}
+
+.project-nav__link--home {
+  font-weight: 600;
+  color: var(--accent, #7aa2e3);
+}
+
 .project-nav__link {
   display: block;
   padding: 0.6rem 0.7rem;
@@ -92,16 +103,81 @@
   font-weight: 700;
 }
 
+/* Always-visible Home Button next to Theme Toggle */
+.sq-home-btn {
+  position: fixed;
+  top: 1rem;
+  right: 4.1rem;
+  z-index: 1000;
+  height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.78rem;
+  border: 1px solid var(--border, #2d2d38);
+  border-radius: 999px;
+  background: var(--surface, #1a1a22);
+  color: var(--text, #e8e6e3);
+  font-family: var(--font-heading, system-ui, sans-serif);
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+}
+
+.sq-home-btn:hover {
+  background: var(--surface-hover, #2a2a36);
+  border-color: var(--accent, #60a5fa);
+  color: var(--accent, #60a5fa);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.sq-home-btn:focus-visible {
+  outline: 2px solid var(--accent, #60a5fa);
+  outline-offset: 2px;
+}
+
+.sq-home-btn__icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
 @media (max-width: 640px) {
   .project-nav {
     top: 0.75rem;
     left: 0.75rem;
     width: min(17rem, calc(100vw - 1.5rem));
   }
+
+  .sq-home-btn {
+    top: 0.75rem;
+    right: 3.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .sq-home-btn {
+    width: 2.5rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .sq-home-btn__label {
+    display: none;
+  }
 }
 
 @media print {
-  .project-nav {
+  .project-nav,
+  .sq-home-btn {
     display: none !important;
   }
 }

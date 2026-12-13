@@ -16,7 +16,9 @@
     ["AgenticEngineering", "Agentic Engineering", "lessons/0001-intent-and-boundaries.html"]
   ];
   var path = decodeURIComponent(window.location.pathname).toLowerCase();
+  var pathSegments = path.split("/");
   var storageKey = "stellarquest-project-nav";
+  var lastReadKey = "stellarquest:last-read";
   var nav = document.createElement("details");
   nav.id = "stellarquest-project-nav";
   nav.className = "project-nav";
@@ -36,25 +38,80 @@
 
   var list = document.createElement("ul");
   list.className = "project-nav__list";
+
+  var homeItem = document.createElement("li");
+  homeItem.className = "project-nav__home-item";
+  var homeLink = document.createElement("a");
+  homeLink.className = "project-nav__link project-nav__link--home";
+  homeLink.href = root.href;
+  homeLink.textContent = "首页 · StellarQuest";
+  homeItem.appendChild(homeLink);
+  list.appendChild(homeItem);
+
+  var activeProjectId = null;
   projects.forEach(function (project) {
     var item = document.createElement("li");
     var link = document.createElement("a");
     link.className = "project-nav__link";
     link.href = new URL(project[0] + "/" + project[2], root).href;
     link.textContent = project[1];
-    if (path.split("/").indexOf(project[0].toLowerCase()) !== -1) {
+    if (pathSegments.indexOf(project[0].toLowerCase()) !== -1) {
       link.setAttribute("aria-current", "page");
+      activeProjectId = project[0];
     }
     item.appendChild(link);
     list.appendChild(item);
   });
   nav.appendChild(list);
 
+  function recordLastRead() {
+    if (!activeProjectId) return;
+    var rawPath = window.location.pathname;
+    if (rawPath.endsWith("/")) return;
+    var rootPath = root.pathname;
+    var relPath = rawPath.indexOf(rootPath) === 0 ? rawPath.slice(rootPath.length) : rawPath.replace(/^\/+/, "");
+    if (!relPath) return;
+
+    try {
+      var raw = localStorage.getItem(lastReadKey);
+      var map = raw ? JSON.parse(raw) : {};
+      if (!map || typeof map !== "object") map = {};
+      var fallbackName = decodeURIComponent(relPath.split("/").pop() || "");
+      map[activeProjectId] = {
+        path: relPath,
+        title: (document.title || fallbackName).trim(),
+        ts: Date.now()
+      };
+      localStorage.setItem(lastReadKey, JSON.stringify(map));
+    } catch (error) {}
+  }
+
+  function mountHomeButton() {
+    if (document.body.classList.contains("sq-home")) return;
+    if (window.location.pathname === root.pathname) return;
+    if (document.getElementById("stellarquest-home-btn")) return;
+
+    var homeBtn = document.createElement("a");
+    homeBtn.id = "stellarquest-home-btn";
+    homeBtn.className = "sq-home-btn";
+    homeBtn.href = root.href;
+    homeBtn.setAttribute("aria-label", "返回首页");
+    homeBtn.setAttribute("title", "返回 StellarQuest 首页");
+    homeBtn.innerHTML =
+      '<svg class="sq-home-btn__icon" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5.5v-6h3v6H19V9.5"/>' +
+      "</svg>" +
+      '<span class="sq-home-btn__label">首页</span>';
+    document.body.appendChild(homeBtn);
+  }
+
   nav.addEventListener("toggle", function () {
     try { localStorage.setItem(storageKey, nav.open ? "open" : "closed"); } catch (error) {}
   });
   function mount() {
     document.body.appendChild(nav);
+    mountHomeButton();
+    recordLastRead();
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", mount, { once: true });

@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>0001 — 向量、点积与投影 (Vectors, Dot Product &amp; Projection)</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <link rel="stylesheet" href="../assets/course-nav.css" />
+  <script src="../assets/course-nav.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="lesson-header">
+      <p class="meta">Lesson 0001 · Optimization Intuition · 阶段一：数学肌肉重启</p>
+      <h1>向量、点积与投影：把坐标变成“方向、夹角与正交分解”</h1>
+      <p class="lede">
+        面对三维坐标点云与运动帧序列，原始的 <code>(x, y, z)</code> 数字往往随相机视角和物体位置剧烈漂移。本课从向量（Vector）、模长（Norm）、点积（Dot Product）与正交投影（Orthogonal Projection）重建几何直觉，让你只用加减乘除与开方，就能捕获运动突变、校验骨骼姿态并拆分速度分量。
+      </p>
+    </header>
+
+    <section aria-labelledby="sec-hook">
+      <h2 id="sec-hook">1. 为什么值得学：原始坐标和欧氏距离在哪些地方会失灵？</h2>
+      <p>
+        在 3D 计算机视觉与运动追踪中，算法最先拿到的是相机坐标系下的一连串三维坐标点 <code>(x, y, z)</code>。但在真实工程里，只盯着坐标数值或两点间的距离，很容易掉进“看不出方向与局部结构”的盲区：
+      </p>
+
+      <div class="compare-grid">
+        <article class="compare-card bad">
+          <span class="tag">场景 A · 球体轨迹误检 / 折返</span>
+          <p>
+            <strong>痛点：</strong>追踪一个飞行中的球，连续几帧位置为
+            <code>p<sub>1</sub>=(0.5, 0, 1.2)</code>、<code>p<sub>2</sub>=(1.0, 0, 1.3)</code>，下一帧突然跳到
+            <code>p<sub>3</sub>=(0.2, 0, 1.1)</code>。如果只算帧间欧氏距离，<code>‖p<sub>3</sub> - p<sub>2</sub>‖ ≈ 0.825 m</code>，看起来只像“球加速往前飞了一步”，阈值报警根本抓不出来。
+          </p>
+          <p>
+            <strong>几何破局：</strong>把相邻两帧的位移写成向量 <code>d<sub>2</sub>=(0.5, 0, 0.1)</code> 与
+            <code>d<sub>3</sub>=(-0.8, 0, -0.2)</code>，算一次点积 <code>d<sub>2</sub> · d<sub>3</sub> = -0.42 &lt; 0</code>——负号立刻暴露出“夹角大于 90° 的反向折返”。
+          </p>
+        </article>
+
+        <article class="compare-card ok">
+          <span class="tag">场景 B · 人体肘关节夹角合理性校验</span>
+          <p>
+            <strong>痛点：</strong>骨架检测给出肩 <code>S</code>、肘 <code>E</code>、腕 <code>W</code> 的 3D 坐标。只要人在房间里走动两步，或者相机微微转个视角，<code>S</code>、<code>E</code>、<code>W</code> 的 <code>(x, y, z)</code> 就会全部面目全非，没法直接写死坐标规则来判断“肘部有没有反折”。
+          </p>
+          <p>
+            <strong>几何破局：</strong>先用减法构造以肘关节为起点的两根骨骼方向向量 <code>S - E</code> 与 <code>W - E</code>，再各自归一化为单位向量（Unit Vector）做点积，就能直接得到平移不变、旋转不变的真实关节夹角 <code>cos θ</code>。
+          </p>
+        </article>
+      </div>
+
+      <aside class="callout">
+        <strong>全局路线与本课定位：</strong>
+        整个 12 课旅程的终局，是能独立对真实 3D 视觉/运动优化问题完成“参数化建模 → 残差与雅可比推导 → SVD 退化诊断 → LM 与鲁棒核求解 → C++（Eigen / Ceres）工程落地”。
+        <strong>而第 1 课（本课）的局部收获</strong>，是先把“几何方向、对齐度与正交分解”三把核心工具焊死在脑子里——今天全程不碰导数、矩阵或叉积，只靠向量、点积与投影就能解决上述运动判别与姿态校验问题。
+      </aside>
+    </section>
+
+    <section aria-labelledby="sec-model-1">
+      <h2 id="sec-model-1">2. 核心模型一：向量、模长与单位向量 (Vector, Norm &amp; Unit Vector)</h2>
+      <p>
+        拿到两个 3D 坐标点 <code>p<sub>t</sub></code> 与 <code>p<sub>t+1</sub></code> 时，工程上第一步往往不是直接处理坐标本身，而是用后一点减去前一点，构造位移向量（Displacement Vector）：
+      </p>
+      <div class="formula-box">
+        Δp = p<sub>t+1</sub> - p<sub>t</sub> = (x<sub>t+1</sub> - x<sub>t</sub>, y<sub>t+1</sub> - y<sub>t</sub>, z<sub>t+1</sub> - z<sub>t</sub>)<br />
+        ‖v‖ = √(v<sub>x</sub><sup>2</sup> + v<sub>y</sub><sup>2</sup> + v<sub>z</sub><sup>2</sup>)<br />
+        û = u / ‖u‖ &nbsp;&nbsp;（仅当 ‖u‖ &gt; 0，即 u ≠ 0）
+      </div>
+
+      <div class="layer-pair">
+        <div class="layer-card">
+          <span class="tag">小白版 · 剥掉步长，只留“激光笔指向”</span>
+          <p>
+            <strong>点 vs 向量：</strong>坐标点像地图上的“门牌号”（取决于原点设在哪）；位移向量像“从这里往东北走 3 步”的导航指令——不管你把相机原点挪到哪，只要相对移动没变，这个箭头就完全不变。
+          </p>
+          <p>
+            <strong>归一化（Normalization）：</strong>求模长 <code>‖u‖</code> 就是量出这根箭头有多长；把每个分量都除以 <code>‖u‖</code>，相当于把箭头缩放成长度恰好为 <code>1</code> 的“标准激光笔”。无论原本是长臂还是短臂、高速还是低速，归一化后只保留纯粹的<strong>方向</strong>。
+          </p>
+          <p>
+            <strong>类比边界：</strong>物理世界里的激光笔总能指出一个方向，但数学上的零向量 <code>(0, 0, 0)</code> 长度为 <code>0</code>，没有方向可言；工程代码里如果球静止不动或两个关键点重合，直接除以 <code>‖u‖</code> 就会触发除零产生 <code>NaN</code>，必须加防零保护。
+          </p>
+        </div>
+
+        <div class="layer-card">
+          <span class="tag">专业版 · 欧几里得范数与零向量边界</span>
+          <p>
+            <strong>Vector（向量）与位置点区分：</strong>在三维欧氏空间中，状态点（Position）依赖于坐标系原点的选取，而差向量 <code>Δp = p<sub>t+1</sub> - p<sub>t</sub></code> 具有<strong>平移不变性（Translation Invariance）</strong>，同时编码了方向（Direction）与大小（Magnitude）。
+          </p>
+          <p>
+            <strong>Norm / L2 Norm（模长 / 欧几里得范数）：</strong>向量 <code>v</code> 的 L2 范数定义为各分量平方和的平方根 <code>‖v‖ = √(∑ v<sub>i</sub><sup>2</sup>)</code>，对应空间中的欧氏长度，恒满足 <code>‖v‖ ≥ 0</code>。
+          </p>
+          <p>
+            <strong>Unit Vector（单位向量 / 归一化向量）：</strong>对非零向量 <code>u ≠ 0</code>，<code>û = u / ‖u‖</code> 满足 <code>‖û‖ = 1</code>。在骨骼方向、平面法线、重力基准轴等只需朝向信息的建模中，必须先执行归一化（并在数值计算中用 <code>max(‖u‖, ε)</code> 规避退化零向量）。
+          </p>
+        </div>
+      </div>
+
+      <p>
+        <strong>手算示例：</strong>若一段位移为 <code>u = (3, 4, 0)</code>，则模长 <code>‖u‖ = √(3<sup>2</sup> + 4<sup>2</sup> + 0<sup>2</sup>) = 5</code>，单位向量为 <code>û = (3/5, 4/5, 0) = (0.6, 0.8, 0)</code>。验算模长：<code>√(0.6<sup>2</sup> + 0.8<sup>2</sup>) = √(0.36 + 0.64) = 1</code>。
+      </p>
+    </section>
+
+    <section aria-labelledby="sec-model-2">
+      <h2 id="sec-model-2">3. 核心模型二：点积的双面性——代数算法 vs 几何本质 (Dot Product)</h2>
+      <p>
+        点积（Dot Product，又称内积 Inner Product）是连接“数组算术”和“空间几何”的第一座桥梁。同一件事有两张完全等价的面孔：
+      </p>
+      <div class="formula-box">
+        代数计算（好写代码）： a · b = a<sub>x</sub>b<sub>x</sub> + a<sub>y</sub>b<sub>y</sub> + a<sub>z</sub>b<sub>z</sub><br />
+        几何本质（好做判断）： a · b = ‖a‖ ‖b‖ cos θ<br />
+        提取纯净夹角： cos θ = (a · b) / (‖a‖ ‖b‖) = â · b̂ &nbsp;&nbsp;（a ≠ 0, b ≠ 0）
+      </div>
+
+      <div class="layer-pair">
+        <div class="layer-card">
+          <span class="tag">小白版 · 顺风推车，还是逆风拖后腿？</span>
+          <p>
+            想象两个人用绳子同时拉一辆小车，<code>a</code> 是车想前进的方向，<code>b</code> 是你的拉力：
+          </p>
+          <ul>
+            <li><strong><code>a · b &gt; 0</code>（锐角 <code>0° ≤ θ &lt; 90°</code>）：</strong>往同一个大致半边使劲，你在帮忙往前推；</li>
+            <li><strong><code>a · b = 0</code>（直角 <code>θ = 90°</code>）：</strong>你完全横着拉，对前进方向既不帮忙也不捣乱；</li>
+            <li><strong><code>a · b &lt; 0</code>（钝角 <code>90° &lt; θ ≤ 180°</code>）：</strong>你在往反方向拖后腿，发生了倒退或折返。</li>
+          </ul>
+          <p>
+            <strong>类比边界：</strong>拉车看总效应，所以“力气大小”和“方向准不准”混在了一起；如果你只想看两个人<strong>方向是否一致</strong>（比如比对夹角），就必须先把两根箭头都缩成单位长度再点积，否则力气大的人斜着拉，点积也能比力气小的人正着拉更大。
+          </p>
+        </div>
+
+        <div class="layer-card">
+          <span class="tag">专业版 · 正交判别、双线性尺度与夹角公式</span>
+          <p>
+            <strong>Dot Product / Inner Product（点积 / 内积）：</strong>接收两个同维向量并返回一个标量。因 <code>‖a‖ ≥ 0</code> 且 <code>‖b‖ ≥ 0</code>，对非零向量而言，点积的正负号完全由 <code>cos θ</code> 决定：正值对应锐角（同向半空间），负值对应钝角（反向半空间）。
+          </p>
+          <p>
+            <strong>Orthogonality（正交）：</strong>两个向量成 <code>90°</code> 垂直关系，在代数上等价于 <code>a · b = 0</code>（注意零向量与任何向量点积也为 <code>0</code>，因此工程判别前常需先排除零向量）。
+          </p>
+          <p>
+            <strong>尺度耦合与数值边界：</strong>由柯西-施瓦茨不等式 <code>|a · b| ≤ ‖a‖ ‖b‖</code> 可知 <code>cos θ ∈ [-1, 1]</code>。工程代码中求 <code>θ = acos(cos θ)</code> 前，务必将比值截断（clamp）在 <code>[-1, 1]</code> 内，防止浮点舍入产生 <code>1.0000000000000002</code> 导致 <code>acos</code> 返回 <code>NaN</code>。
+          </p>
+        </div>
+      </div>
+
+      <aside class="callout warn">
+        <strong>经典工程陷阱：绝不要拿未归一化的点积直接比较“谁更对齐”！</strong><br />
+        看两组位移：第一组 <code>a = (0.1, 0)</code> 与 <code>b = (0.1, 0)</code> 完全同向（<code>θ = 0°</code>），但点积只有 <code>a · b = 0.01</code>；第二组 <code>c = (10, 0)</code> 与 <code>d = (1, 10)</code> 几乎垂直（<code>θ ≈ 84.3°</code>），未归一化点积却高达 <code>c · d = 10</code>！
+        <br />原因很简单：原始点积同时受 <code>‖a‖</code>、<code>‖b‖</code> 长度和 <code>cos θ</code> 影响。<strong>测方向一致度或夹角时，必须先归一化：</strong><code>cos θ = â · b̂</code>。
+      </aside>
+    </section>
+
+    <section aria-labelledby="sec-model-3">
+      <h2 id="sec-model-3">4. 核心模型三：标量投影、向量投影与正交分解 (Projection &amp; Orthogonal Decomposition)</h2>
+      <p>
+        点积不仅能算夹角、判正负，还能做一件优化和物理建模里极其核心的事：把任意一个向量 <code>v</code>，沿给定参考方向 <code>u</code>（<code>u ≠ 0</code>）唯一拆成“顺着 <code>u</code> 的部分”和“垂直于 <code>u</code> 的部分”。
+      </p>
+      <div class="formula-box">
+        1) 标量投影（有符号影子长度）： s = v · û = (v · u) / ‖u‖<br />
+        2) 向量投影（平行分量）： v<sub>∥</sub> = proj<sub>u</sub>(v) = s · û = ((v · u) / (u · u)) · u<br />
+        3) 正交残差（垂直分量）： v<sub>⊥</sub> = v - v<sub>∥</sub> &nbsp;&nbsp;（满足 v<sub>⊥</sub> · u = 0）
+      </div>
+
+      <div class="layer-pair">
+        <div class="layer-card">
+          <span class="tag">小白版 · 阳光照在地面上的“影子”与“高度”</span>
+          <p>
+            假设一条笔直的跑道代表参考轴 <code>u</code>，从原点斜着飞出一只箭头 <code>v</code>。太阳从跑道正上方垂直照下来：
+          </p>
+          <ul>
+            <li><strong>标量投影 <code>s</code>：</strong>影子落在跑道上有几米长（顺着跑道正方向为正，倒退到反方向为负）。</li>
+            <li><strong>向量投影 <code>v<sub>∥</sub></code>：</strong>把那个影子的长度乘上跑道的单位方向 <code>û</code>，得到一条实实在在沿着跑道的箭头。</li>
+            <li><strong>正交分量 <code>v<sub>⊥</sub></code>：</strong>用原箭头 <code>v</code> 减去影子箭头 <code>v<sub>∥</sub></code>，剩下的就是“垂直离开跑道”的那一段（正好是从影子尖端垂直指回原箭头尖端）。</li>
+          </ul>
+          <p>
+            <strong>类比边界：</strong>阳光影子默认只往同一侧投射；而数学上的投影允许箭头反向（<code>s &lt; 0</code>），这时影子向量 <code>v<sub>∥</sub></code> 会沿着 <code>-u</code> 方向伸出，并且原箭头 <code>v = v<sub>∥</sub> + v<sub>⊥</sub></code> 依然严丝合缝地构成直角三角形。
+          </p>
+        </div>
+
+        <div class="layer-card">
+          <span class="tag">专业版 · 正交分解与勾股能量守恒</span>
+          <p>
+            <strong>Scalar &amp; Vector Projection（标量投影与向量投影）：</strong>在直角三角形中，邻边带符号的长度为 <code>s = ‖v‖ cos θ = v · û</code>。将其沿 <code>û</code> 恢复为向量即得 <code>v<sub>∥</sub> = (v · û) û</code>。写成 <code>((v · u) / (u · u)) u</code> 时，分母的两个 <code>‖u‖</code> 恰好合并为 <code>u · u</code>，代码实现时甚至省去了一次开方。
+          </p>
+          <p>
+            <strong>Orthogonal Decomposition（正交分解）：</strong>令 <code>v<sub>⊥</sub> = v - v<sub>∥</sub></code>，代入点积可直接验算：
+            <code>v<sub>⊥</sub> · u = v · u - ((v · u)/(u · u))(u · u) = 0</code>。
+            这保证了分解的唯一性，且满足空间勾股定理：<code>‖v‖<sup>2</sup> = ‖v<sub>∥</sub>‖<sup>2</sup> + ‖v<sub>⊥</sub>‖<sup>2</sup></code>。
+          </p>
+        </div>
+      </div>
+
+      <p><strong>把正交分解直接放回两个真实场景里：</strong></p>
+      <ul>
+        <li>
+          <strong>球的 3D 飞行速度分解：</strong>令参考轴为向下的重力单位方向 <code>ĝ = (0, 0, -1)</code>。球的瞬时速度 <code>v</code> 分解后，<code>v<sub>∥</sub></code> 是纯竖直升降速度（受重力加速度改变），而 <code>v<sub>⊥</sub></code> 是纯水平飞行速度（若忽略空气阻力则保持恒定）。
+        </li>
+        <li>
+          <strong>刚性前臂上的手腕速度分解：</strong>令 <code>û</code> 为“肘 → 腕”的骨骼方向。手腕的观测速度 <code>v<sub>wrist</sub></code> 分解后，<code>v<sub>⊥</sub></code> 对应真实的肘关节转动挥臂；而沿骨骼方向的 <code>v<sub>∥</sub></code> 意味着“前臂在被拉长或缩短”——对于刚性骨头来说，这正是关键点检测抖动或骨骼长度漂移的直接信号！
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="sec-lab">
+      <h2 id="sec-lab">5. 交互式几何实验室：拖拽向量，实时观察点积与正交分解</h2>
+      <p>
+        用鼠标或手指拖动下方画布中 <strong><code>u</code>（参考轴，琥珀色）</strong> 或 <strong><code>v</code>（目标向量，亮色）</strong> 的箭头端点，或直接点击预设场景按钮，观察代数点积、夹角 <code>θ</code>、标量投影与正交分解三角形如何同步联动。
+      </p>
+
+      <div class="interactive-lab" id="projection-lab">
+        <div class="label">Interactive Lab · 2D Dot Product &amp; Orthogonal Decomposition</div>
+        <div class="lab-toolbar" role="group" aria-label="场景预设">
+          <button type="button" class="lab-btn is-active" data-preset="ball">球斜向飞行速度分解</button>
+          <button type="button" class="lab-btn" data-preset="elbow">肘关节 90° 正交</button>
+          <button type="button" class="lab-btn" data-preset="reversal">反弹 / 误检折返</button>
+        </div>
+
+        <div class="lab-layout">
+          <div class="lab-canvas-wrap">
+            <canvas id="projCanvas" width="600" height="420" aria-label="向量点积与正交分解交互画布"></canvas>
+          </div>
+
+          <div class="lab-readout" aria-live="polite">
+            <dl>
+              <dt>参考向量 u 与模长 ‖u‖</dt>
+              <dd id="ro-u">—</dd>
+
+              <dt>目标向量 v 与模长 ‖v‖</dt>
+              <dd id="ro-v">—</dd>
+
+              <dt>代数点积 u · v = u<sub>x</sub>v<sub>x</sub> + u<sub>y</sub>v<sub>y</sub></dt>
+              <dd id="ro-dot">—</dd>
+
+              <dt>夹角 θ 与归一化对齐度 cos θ = û · v̂</dt>
+              <dd id="ro-angle">—</dd>
+
+              <dt>标量投影 s = v · û</dt>
+              <dd id="ro-scalar">—</dd>
+
+              <dt>向量投影 v<sub>∥</sub> = proj<sub>u</sub>(v)</dt>
+              <dd id="ro-vpar">—</dd>
+
+              <dt>正交残差 v<sub>⊥</sub> = v - v<sub>∥</sub>（校验 v<sub>⊥</sub> · u）</dt>
+              <dd id="ro-vperp">—</dd>
+            </dl>
+            <div class="sign-badge is-neg" id="ro-badge">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-bilingual">
+      <h2 id="sec-bilingual">6. 中英双语术语与工程表达速查卡</h2>
+      <div class="bilingual-grid">
+        <div class="bilingual-card">
+          <span class="tag">核心术语对照 · Core Terminology</span>
+          <ul>
+            <li><strong>Vector (向量)：</strong>既有方向又有大小的几何量，或状态空间中的有序元组（避免仅理解为无几何意义的“数组”）。</li>
+            <li><strong>Euclidean Norm / Magnitude (欧几里得范数 / 模长)：</strong><code>‖v‖ = √(∑ v<sub>i</sub><sup>2</sup>)</code>，向量的几何长度。</li>
+            <li><strong>Unit Vector / Normalize (单位向量 / 归一化)：</strong>将非零向量除以自身模长得到 <code>û = u / ‖u‖</code>，只保留纯方向。</li>
+            <li><strong>Dot Product / Inner Product (点积 / 内积)：</strong><code>a · b = ∑ a<sub>i</sub>b<sub>i</sub> = ‖a‖‖b‖cos θ</code>（不要说“向量乘法”，容易与叉积混淆）。</li>
+            <li><strong>Orthogonal / Perpendicular (正交 / 垂直)：</strong>两向量夹角为 <code>90°</code>，代数判据为 <code>a · b = 0</code>。</li>
+            <li><strong>Scalar &amp; Vector Projection (标量投影与向量投影)：</strong>带符号投影长度 <code>s = v · û</code> 与平行分量向量 <code>v<sub>∥</sub> = s û</code>。</li>
+            <li><strong>Orthogonal Decomposition (正交分解)：</strong>将 <code>v</code> 唯一拆为 <code>v<sub>∥</sub> + v<sub>⊥</sub></code>，满足 <code>v<sub>⊥</sub> · u = 0</code>。</li>
+          </ul>
+        </div>
+
+        <div class="bilingual-card">
+          <span class="tag">地道工程与论文表达 · Paper &amp; Code Phrases</span>
+          <ul>
+            <li>
+              <code>Normalize the displacement vector to obtain a unit direction.</code><br />
+              对位移向量进行归一化以提取单位方向。
+            </li>
+            <li>
+              <code>A negative dot product indicates an abrupt reversal between consecutive frames.</code><br />
+              负的点积表明相邻帧之间发生了突然的反向折返。
+            </li>
+            <li>
+              <code>Decompose the velocity into components parallel and orthogonal to gravity.</code><br />
+              将速度分解为平行于重力与正交于重力的两个分量。
+            </li>
+            <li>
+              <code>Clamp the cosine similarity to [-1, 1] before calling std::acos to avoid NaNs.</code><br />
+              在调用 <code>std::acos</code> 之前将余弦相似度截断到 <code>[-1, 1]</code>，避免出现 <code>NaN</code>。
+            </li>
+            <li>
+              <code>Verify that the residual component is orthogonal to the reference axis.</code><br />
+              校验残差分量与参考轴是否正交。
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-practice">
+      <h2 id="sec-practice">7. 分层练习与外部延伸</h2>
+
+      <h3>Part A · 场景判别练习（先做判断，再展开校验）</h3>
+
+      <article class="exercise-card">
+        <div class="ex-meta">A1 · 球体触地反弹的速度方向判别</div>
+        <p>
+          已知地面朝上的单位法线为 <code>n̂ = (0, 0, 1)</code>。追踪系统在三个时刻测得球的瞬时速度（单位：m/s）如下：
+        </p>
+        <ul>
+          <li>时刻 1：<code>v<sub>1</sub> = (2.4, -1.1, -3.2)</code></li>
+          <li>时刻 2：<code>v<sub>2</sub> = (2.4, -1.1, 2.6)</code></li>
+          <li>时刻 3：<code>v<sub>3</sub> = (2.4, -1.1, 0.0)</code></li>
+        </ul>
+        <p>请分别判断这三个时刻球处于“下坠接近地面”、“触地后向上反弹”还是“贴地水平滚动”，并说明为何只看速度大小 <code>‖v‖</code> 无法区分它们。</p>
+        <details class="self-check">
+          <summary>展开参考解析</summary>
+          <p>
+            分别计算速度在地面法线上的标量投影 <code>v · n̂</code>（即比较角度与 90° 的关系）：
+          </p>
+          <ul>
+            <li><code>v<sub>1</sub> · n̂ = -3.2 &lt; 0</code>（钝角）：速度有朝向地面内部的反向分量，处于<strong>下坠接近地面</strong>阶段。</li>
+            <li><code>v<sub>2</sub> · n̂ = +2.6 &gt; 0</code>（锐角）：速度与朝上法线同半空间，处于<strong>向上反弹离开地面</strong>阶段。</li>
+            <li><code>v<sub>3</sub> · n̂ = 0.0</code>（正交）：垂直速度为零，处于<strong>贴地水平滑动/滚动</strong>状态。</li>
+          </ul>
+          <p>
+            由于三者都带有约 <code>2.64 m/s</code> 的水平速度（<code>√(2.4<sup>2</sup> + 1.1<sup>2</sup>) ≈ 2.64</code>），它们的速率 <code>‖v‖</code> 都很接近甚至正负完全不可分，只有带符号的点积能把朝向分开。
+          </p>
+        </details>
+      </article>
+
+      <article class="exercise-card">
+        <div class="ex-meta">A2 · 人体肘关节夹角代码 Bug 排查</div>
+        <p>
+          某位工程师在相机坐标系下拿到肩、肘、腕三个 3D 关键点（单位：m）：
+          <code>S = (0.20, 0.50, 2.00)</code>，<code>E = (0.20, 0.80, 2.00)</code>，<code>W = (0.50, 0.80, 2.00)</code>。
+          他直接计算了 <code>S · W = 0.20×0.50 + 0.50×0.80 + 2.00×2.00 = 4.50</code>，于是下结论：“点积很大且为正，说明上臂和前臂夹角很小，几乎贴在一起。”请指出这段逻辑中的<strong>两个错误</strong>，并算出真实的肘关节夹角。
+        </p>
+        <details class="self-check">
+          <summary>展开参考解析</summary>
+          <p><strong>两个核心错误：</strong></p>
+          <ol>
+            <li>
+              <strong>拿坐标点直接代替关节向量：</strong><code>S</code> 和 <code>W</code> 是从相机原点 <code>(0,0,0)</code> 出发的绝对位置，人站在距离相机 2 米处，<code>S</code> 和 <code>W</code> 的 <code>z</code> 分量都是 2.00，直接点积主要反映的是“人整体离相机很远且在相机前方”，与肘关节弯了多少毫无关系。必须先减去肘关节 <code>E</code> 构造局部肢体向量：
+              <code>u = S - E = (0.00, -0.30, 0.00)</code>，<code>w = W - E = (0.30, 0.00, 0.00)</code>。
+            </li>
+            <li>
+              <strong>未做归一化就解读点积数值大小：</strong>即使减去了 <code>E</code>，裸点积仍受骨骼长度影响，必须归一化成单位向量：
+              <code>û = (0, -1, 0)</code>，<code>ŵ = (1, 0, 0)</code>。
+            </li>
+          </ol>
+          <p>
+            <strong>真实结果：</strong><code>cos θ = û · ŵ = 0×1 + (-1)×0 + 0×0 = 0</code>，所以真实肘关节夹角为 <code>θ = 90°</code>（标准直角弯曲，完全合理）。
+          </p>
+        </details>
+      </article>
+
+      <article class="exercise-card">
+        <div class="ex-meta">A3 · 裸点积比较对齐度的陷阱</div>
+        <p>
+          在追踪日志中发现两对连续帧的位移向量（单位：m）：
+          第一对 <code>d<sub>1</sub> = (0.02, 0, 0)</code>，<code>d<sub>2</sub> = (0.02, 0, 0)</code>；
+          第二对 <code>d'<sub>1</sub> = (1.00, 0, 0)</code>，<code>d'<sub>2</sub> = (0.50, 2.00, 0)</code>。
+          同事看到 <code>d'<sub>1</sub> · d'<sub>2</sub> = 0.50</code> 而 <code>d<sub>1</sub> · d<sub>2</sub> = 0.0004</code>，认为“第二对的运动方向一致性比第一对高 1250 倍”。这个结论哪里错了？请用数值验证真实的一致性。
+        </p>
+        <details class="self-check">
+          <summary>展开参考解析</summary>
+          <p>
+            错在<strong>没有除以各自模长</strong>，把步长大小当成了方向一致度：
+          </p>
+          <ul>
+            <li>第一对：<code>‖d<sub>1</sub>‖ = 0.02</code>，<code>‖d<sub>2</sub>‖ = 0.02</code>，<code>cos θ<sub>1</sub> = 0.0004 / (0.02 × 0.02) = 1.0</code>，夹角 <code>θ<sub>1</sub> = 0°</code>——球只是走得慢，方向 100% 一致！</li>
+            <li>第二对：<code>‖d'<sub>1</sub>‖ = 1.00</code>，<code>‖d'<sub>2</sub>‖ = √(0.50<sup>2</sup> + 2.00<sup>2</sup>) = √4.25 ≈ 2.062</code>，<code>cos θ<sub>2</sub> = 0.50 / 2.062 ≈ 0.2425</code>，夹角 <code>θ<sub>2</sub> ≈ 76.0°</code>——已经发生了接近 76° 的剧烈侧向急转！</li>
+          </ul>
+        </details>
+      </article>
+
+      <h3>Part B · 手算基本功（不借助计算器完成结构验算）</h3>
+
+      <article class="exercise-card">
+        <div class="ex-meta">B1 · 模长、归一化与夹角余弦</div>
+        <p>
+          给定两个三维向量 <code>a = (3, -4, 0)</code> 与 <code>b = (1, 2, 2)</code>：
+          (1) 分别求 <code>‖a‖</code>、<code>‖b‖</code> 与单位向量 <code>â</code>、<code>b̂</code>；
+          (2) 计算 <code>a · b</code> 与 <code>cos θ</code>，并判断两向量成锐角、直角还是钝角。
+        </p>
+        <details class="self-check">
+          <summary>展开分步解答</summary>
+          <ol>
+            <li><code>‖a‖ = √(3<sup>2</sup> + (-4)<sup>2</sup> + 0<sup>2</sup>) = √25 = 5</code>，因此 <code>â = (0.6, -0.8, 0)</code>。</li>
+            <li><code>‖b‖ = √(1<sup>2</sup> + 2<sup>2</sup> + 2<sup>2</sup>) = √9 = 3</code>，因此 <code>b̂ = (1/3, 2/3, 2/3)</code>。</li>
+            <li><code>a · b = 3×1 + (-4)×2 + 0×2 = 3 - 8 = -5</code>。</li>
+            <li><code>cos θ = (a · b) / (‖a‖ ‖b‖) = -5 / (5 × 3) = -1/3 ≈ -0.3333</code>（用 <code>â · b̂</code> 验算同样为 <code>0.6/3 - 1.6/3 = -1/3</code>）。</li>
+            <li>因为 <code>cos θ &lt; 0</code>，所以两向量成<strong>钝角</strong>（约 <code>109.5°</code>）。</li>
+          </ol>
+        </details>
+      </article>
+
+      <article class="exercise-card">
+        <div class="ex-meta">B2 · 构造正交向量参数</div>
+        <p>
+          已知参考向量 <code>u = (2, -1, 3)</code> 与待定向量 <code>v = (1, k, 2)</code>。请求出使 <code>u</code> 与 <code>v</code> 正交的 <code>k</code> 值，并代回验算。
+        </p>
+        <details class="self-check">
+          <summary>展开分步解答</summary>
+          <p>
+            正交的充要条件是 <code>u · v = 0</code>：
+          </p>
+          <p>
+            <code>2×1 + (-1)×k + 3×2 = 2 - k + 6 = 8 - k = 0</code> ⇒ <code>k = 8</code>。
+          </p>
+          <p>
+            <strong>代回验算：</strong>取 <code>v = (1, 8, 2)</code>，计算 <code>u · v = 2×1 + (-1)×8 + 3×2 = 2 - 8 + 6 = 0</code>，成立。
+          </p>
+        </details>
+      </article>
+
+      <article class="exercise-card">
+        <div class="ex-meta">B3 · 完整正交分解与双重校验</div>
+        <p>
+          求向量 <code>v = (5, 0)</code> 沿参考向量 <code>u = (3, 4)</code> 的：
+          (1) 标量投影 <code>s</code>；(2) 向量投影 <code>v<sub>∥</sub></code>；(3) 正交残差 <code>v<sub>⊥</sub></code>；
+          最后分别用 <code>v<sub>⊥</sub> · u = 0</code> 与勾股定理 <code>‖v<sub>∥</sub>‖<sup>2</sup> + ‖v<sub>⊥</sub>‖<sup>2</sup> = ‖v‖<sup>2</sup></code> 进行验算。
+        </p>
+        <details class="self-check">
+          <summary>展开分步解答</summary>
+          <ol>
+            <li><code>‖u‖ = √(3<sup>2</sup> + 4<sup>2</sup>) = 5</code>，<code>û = (0.6, 0.8)</code>，<code>v · u = 5×3 + 0×4 = 15</code>。</li>
+            <li><strong>标量投影：</strong><code>s = v · û = 15 / 5 = 3</code>。</li>
+            <li><strong>向量投影：</strong><code>v<sub>∥</sub> = s · û = 3 × (0.6, 0.8) = (1.8, 2.4)</code>（或直接算 <code>(15 / 25) × (3, 4) = (1.8, 2.4)</code>）。</li>
+            <li><strong>正交残差：</strong><code>v<sub>⊥</sub> = v - v<sub>∥</sub> = (5 - 1.8, 0 - 2.4) = (3.2, -2.4)</code>。</li>
+            <li><strong>正交校验：</strong><code>v<sub>⊥</sub> · u = 3.2×3 + (-2.4)×4 = 9.6 - 9.6 = 0</code>。</li>
+            <li><strong>勾股校验：</strong><code>‖v<sub>∥</sub>‖<sup>2</sup> = 1.8<sup>2</sup> + 2.4<sup>2</sup> = 3.24 + 5.76 = 9</code>；<code>‖v<sub>⊥</sub>‖<sup>2</sup> = 3.2<sup>2</sup> + (-2.4)<sup>2</sup> = 10.24 + 5.76 = 16</code>；两者相加 <code>9 + 16 = 25 = ‖v‖<sup>2</sup></code>，完全吻合。</li>
+          </ol>
+        </details>
+      </article>
+
+      <h3>Part C · 代码小实验：Python (NumPy) 原型与 C++ (Eigen) 对照</h3>
+      <p>
+        下面这段 20 行左右的 Python 脚本可以直接在本地运行：它模拟了一段含 1 帧异常跳变（Outlier）的 3D 球轨迹，通过相邻位移归一化点积捕获折返异常，并演示了速度沿重力轴的正交分解：
+      </p>
+      <pre><code>import numpy as np
+
+# 6 frames of 3D ball positions (meters); index 3 is a noisy backward jump
+pts = np.array([
+    [0.0, 0.0, 1.0],
+    [0.5, 0.0, 1.2],
+    [1.0, 0.0, 1.3],
+    [0.2, 0.0, 1.1],  # outlier frame!
+    [1.5, 0.0, 1.2],
+    [2.0, 0.0, 1.0],
+])
+
+diffs = np.diff(pts, axis=0)                                  # shape (5, 3)
+norms = np.linalg.norm(diffs, axis=1, keepdims=True)
+unit_dirs = diffs / np.maximum(norms, 1e-9)                   # zero-vector guard
+
+cos_angles = np.sum(unit_dirs[:-1] * unit_dirs[1:], axis=1)   # consecutive u_hat dot products
+reversal_steps = np.where(cos_angles &lt; 0.0)[0] + 1
+print("Consecutive cos_theta:", np.round(cos_angles, 3))
+print("Reversal steps in diffs:", reversal_steps)             # steps 2 and 3 bracket pts[3]
+
+# Orthogonal decomposition of 3D velocity along downward gravity axis
+v = np.array([3.5, 0.0, 2.5])
+g_hat = np.array([0.0, 0.0, -1.0])
+s = np.dot(v, g_hat)
+v_parallel = s * g_hat
+v_perp = v - v_parallel
+print("v_parallel:", v_parallel, "| v_perp:", v_perp, "| check dot:", np.dot(v_perp, g_hat))</code></pre>
+      <p>
+        预期输出：<code>Consecutive cos_theta: [ 0.983 -0.999 -0.986  0.897]</code>，其中 <code>diffs[2]</code>（跳去异常点）和 <code>diffs[3]</code>（从异常点跳回正常轨迹）连续两次触发 <code>cos_theta &lt; 0</code>，从而把夹在它们中间的 <code>pts[3]</code> 精准锁定为误检点；下方速度分解输出 <code>v_parallel: [-0. -0. 2.5]</code>、<code>v_perp: [3.5 0. 0.]</code>、<code>check dot: 0.0</code>。
+      </p>
+
+      <p>在 C++ 生产代码中使用 <strong>Eigen</strong> 时，上述核心计算可以一对一映射为 4 行简洁表达式：</p>
+      <pre><code>#include &lt;Eigen/Dense&gt;
+
+Eigen::Vector3d v(3.5, 0.0, 2.5);
+Eigen::Vector3d g_hat = Eigen::Vector3d(0.0, 0.0, -1.0).normalized();
+double s = v.dot(g_hat);                   // Scalar projection (标量投影)
+Eigen::Vector3d v_parallel = s * g_hat;    // Vector projection (向量投影)
+Eigen::Vector3d v_perp = v - v_parallel;   // Orthogonal residual (正交残差)</code></pre>
+
+      <h3>Part D · 外部延伸精学指引</h3>
+      <div class="ext-practice">
+        <div class="ex-meta">Verified Visual &amp; Code Study</div>
+        <ol>
+          <li>
+            <strong>3Blue1Brown — <em>Essence of Linear Algebra</em>, Chapter 9: <a href="https://www.youtube.com/watch?v=LyGKycYT2v0" target="_blank" rel="noopener noreferrer">"Dot products and duality"</a></strong><br />
+            <strong>观看指引：</strong>重点看前半段关于“点积如何把任意向量投影到一条数轴上”的几何动画（为什么投影与对应分量相乘是一回事）。视频后半段提到的“对偶性（Duality）与线性变换矩阵视角”会在第 0002 课正式展开，本课先专注巩固投影几何。
+          </li>
+          <li>
+            <strong>《鸢尾花书：矩阵力量》(Visualize-ML / <a href="https://github.com/Visualize-ML/Book4_Power-of-Matrix" target="_blank" rel="noopener noreferrer">Book4_Power-of-Matrix</a>)</strong><br />
+            <strong>精读与实操章节：</strong>建议阅读并运行仓库中 <code>Bk4_Ch01</code>（向量）、<code>Bk4_Ch02</code>（向量运算与内积）、<code>Bk4_Ch03</code>（向量范数）的配套 Python/Matplotlib 可视化脚本，把二维/三维向量加减、夹角与 L2 范数图景过一遍。
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="takeaway" aria-labelledby="sec-takeaway">
+      <h2 id="sec-takeaway">Takeaway · 本课核心带走清单</h2>
+      <ul>
+        <li><strong>去原点化看方向：</strong>用 <code>Δp = p<sub>t+1</sub> - p<sub>t</sub></code> 消去相机原点依赖，再用 <code>û = u / ‖u‖</code>（附防零保护）剥去长度只留纯净方向。</li>
+        <li><strong>点积的正确打开方式：</strong>代数上算 <code>∑ a<sub>i</sub>b<sub>i</sub></code>，几何上是 <code>‖a‖‖b‖cos θ</code>；<strong>判断夹角或对齐度前必须先归一化</strong>，不要拿裸点积跨尺度比较。</li>
+        <li><strong>万物皆可正交分解：</strong>任意向量 <code>v</code> 沿非零方向 <code>u</code> 都能唯一拆成 <code>v = v<sub>∥</sub> + v<sub>⊥</sub></code>，其中 <code>v<sub>∥</sub> = (v · û) û</code> 且 <code>v<sub>⊥</sub> · u = 0</code>——这是分离“平行主动作”与“垂直扰动/残差”的基本工具。</li>
+        <li><strong>通往下一课：</strong>今天我们把一个向量投影到<strong>一条轴</strong>（1 个点积）上；下一课（Lesson 0002），当把多个点积并排堆在一起时，<strong>矩阵（Matrix）</strong>就会作为“坐标变换与多轴同步投影的机器”自然登场。</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("projCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      const presets = {
+        ball: { u: [0, -3], v: [3.5, 2.5] },
+        elbow: { u: [3, 0], v: [0, 2.5] },
+        reversal: { u: [3, 1], v: [-2.5, -1] }
+      };
+
+      const state = {
+        u: [...presets.ball.u],
+        v: [...presets.ball.v],
+        dragging: null
+      };
+
+      const elU = document.getElementById("ro-u");
+      const elV = document.getElementById("ro-v");
+      const elDot = document.getElementById("ro-dot");
+      const elAngle = document.getElementById("ro-angle");
+      const elScalar = document.getElementById("ro-scalar");
+      const elVpar = document.getElementById("ro-vpar");
+      const elVperp = document.getElementById("ro-vperp");
+      const elBadge = document.getElementById("ro-badge");
+      const buttons = Array.from(document.querySelectorAll(".lab-btn[data-preset]"));
+
+      const logicalW = 600;
+      const logicalH = 420;
+      const scale = 54;
+      const originX = logicalW / 2;
+      const originY = logicalH / 2;
+
+      function getThemeColors() {
+        const s = getComputedStyle(document.documentElement);
+        const val = (name, fallback) => s.getPropertyValue(name).trim() || fallback;
+        return {
+          bg: val("--pre-bg", "#181820"),
+          text: val("--text", "#e8e6e3"),
+          muted: val("--muted", "#9ca3af"),
+          border: val("--border", "#2d2d38"),
+          accent: val("--accent", "#fbbf24"),
+          ok: val("--ok", "#4ade80"),
+          bad: val("--bad", "#f87171"),
+          warn: val("--warn", "#fbbf24")
+        };
+      }
+
+      function toCanvas(pt) {
+        return [originX + pt[0] * scale, originY - pt[1] * scale];
+      }
+
+      function toMath(cx, cy) {
+        return [(cx - originX) / scale, (originY - cy) / scale];
+      }
+
+      function clampVec(pt, minNorm) {
+        const maxX = (logicalW / 2 - 26) / scale;
+        const maxY = (logicalH / 2 - 26) / scale;
+        let x = Math.max(-maxX, Math.min(maxX, pt[0]));
+        let y = Math.max(-maxY, Math.min(maxY, pt[1]));
+        const n = Math.hypot(x, y);
+        if (minNorm > 0 && n < minNorm) {
+          if (n < 1e-6) {
+            x = minNorm;
+            y = 0;
+          } else {
+            x = (x / n) * minNorm;
+            y = (y / n) * minNorm;
+          }
+        }
+        return [x, y];
+      }
+
+      function drawArrow(from, to, color, width, dashed) {
+        const [x1, y1] = toCanvas(from);
+        const [x2, y2] = toCanvas(to);
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 1.5) return;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = "round";
+        if (dashed) ctx.setLineDash([5, 4]);
+
+        const headLen = Math.min(11, Math.max(7, len * 0.25));
+        const ang = Math.atan2(dy, dx);
+        const endX = x2 - Math.cos(ang) * (headLen * 0.65);
+        const endY = y2 - Math.sin(ang) * (headLen * 0.65);
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(ang - Math.PI / 6), y2 - headLen * Math.sin(ang - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(ang + Math.PI / 6), y2 - headLen * Math.sin(ang + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawLabel(text, mathPt, offsetX, offsetY, color) {
+        const [cx, cy] = toCanvas(mathPt);
+        ctx.save();
+        ctx.font = '600 13px "JetBrains Mono", Consolas, monospace';
+        ctx.fillStyle = color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, cx + offsetX, cy + offsetY);
+        ctx.restore();
+      }
+
+      function fmt(n) {
+        const rounded = Math.abs(n) < 0.005 ? 0 : n;
+        return rounded.toFixed(2);
+      }
+
+      function render() {
+        const c = getThemeColors();
+        const rect = canvas.getBoundingClientRect();
+        const cssW = rect.width || logicalW;
+        const cssH = cssW * (logicalH / logicalW);
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+
+        const zoom = cssW / logicalW;
+        ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+
+        // Background
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, logicalW, logicalH);
+
+        // Grid
+        ctx.save();
+        ctx.strokeStyle = c.border;
+        ctx.lineWidth = 1;
+        const maxGX = Math.floor(logicalW / (2 * scale));
+        const maxGY = Math.floor(logicalH / (2 * scale));
+        for (let gx = -maxGX; gx <= maxGX; gx++) {
+          const x = originX + gx * scale;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, logicalH);
+          ctx.stroke();
+        }
+        for (let gy = -maxGY; gy <= maxGY; gy++) {
+          const y = originY - gy * scale;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(logicalW, y);
+          ctx.stroke();
+        }
+
+        // Origin axes
+        ctx.strokeStyle = c.muted;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, originY);
+        ctx.lineTo(logicalW, originY);
+        ctx.moveTo(originX, 0);
+        ctx.lineTo(originX, logicalH);
+        ctx.stroke();
+        ctx.restore();
+
+        const [ux, uy] = state.u;
+        const [vx, vy] = state.v;
+        const normU = Math.hypot(ux, uy);
+        const normV = Math.hypot(vx, vy);
+        const uHat = [ux / normU, uy / normU];
+        const dot = ux * vx + uy * vy;
+        const scalarProj = dot / normU;
+        const vPar = [scalarProj * uHat[0], scalarProj * uHat[1]];
+        const vPerp = [vx - vPar[0], vy - vPar[1]];
+        const normPerp = Math.hypot(vPerp[0], vPerp[1]);
+
+        let cosTheta = normV > 1e-6 ? dot / (normU * normV) : 0;
+        cosTheta = Math.max(-1, Math.min(1, cosTheta));
+        const thetaDeg = normV > 1e-6 ? (Math.acos(cosTheta) * 180) / Math.PI : 0;
+
+        // Extended line along u
+        ctx.save();
+        ctx.strokeStyle = c.accent;
+        ctx.globalAlpha = 0.25;
+        ctx.setLineDash([4, 5]);
+        ctx.lineWidth = 1.2;
+        const pLine1 = toCanvas([-uHat[0] * 8, -uHat[1] * 8]);
+        const pLine2 = toCanvas([uHat[0] * 8, uHat[1] * 8]);
+        ctx.beginPath();
+        ctx.moveTo(pLine1[0], pLine1[1]);
+        ctx.lineTo(pLine2[0], pLine2[1]);
+        ctx.stroke();
+        ctx.restore();
+
+        // Angle arc between u and v
+        if (normV > 0.25) {
+          const angU = Math.atan2(-uy, ux);
+          const angV = Math.atan2(-vy, vx);
+          let diff = angV - angU;
+          while (diff > Math.PI) diff -= 2 * Math.PI;
+          while (diff < -Math.PI) diff += 2 * Math.PI;
+          ctx.save();
+          ctx.strokeStyle = c.accent;
+          ctx.globalAlpha = 0.65;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(originX, originY, 26, angU, angU + diff, diff < 0);
+          ctx.stroke();
+          const midAng = angU + diff / 2;
+          ctx.fillStyle = c.accent;
+          ctx.font = '600 12px "JetBrains Mono", Consolas, monospace';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("θ", originX + Math.cos(midAng) * 38, originY + Math.sin(midAng) * 38);
+          ctx.restore();
+        }
+
+        // Right-angle square at vPar if both vPar and vPerp are non-tiny
+        if (Math.abs(scalarProj) > 0.2 && normPerp > 0.2) {
+          const sz = 0.22;
+          const dirPar = scalarProj >= 0 ? uHat : [-uHat[0], -uHat[1]];
+          const dirPerp = [vPerp[0] / normPerp, vPerp[1] / normPerp];
+          const pA = toCanvas([vPar[0] - dirPar[0] * sz, vPar[1] - dirPar[1] * sz]);
+          const pB = toCanvas([
+            vPar[0] - dirPar[0] * sz + dirPerp[0] * sz,
+            vPar[1] - dirPar[1] * sz + dirPerp[1] * sz
+          ]);
+          const pC = toCanvas([vPar[0] + dirPerp[0] * sz, vPar[1] + dirPerp[1] * sz]);
+          ctx.save();
+          ctx.strokeStyle = c.muted;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(pA[0], pA[1]);
+          ctx.lineTo(pB[0], pB[1]);
+          ctx.lineTo(pC[0], pC[1]);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // v_parallel
+        const parColor = scalarProj >= -1e-4 ? c.ok : c.bad;
+        if (Math.abs(scalarProj) > 0.04) {
+          drawArrow([0, 0], vPar, parColor, 3.2, false);
+          drawLabel("v∥", [vPar[0] * 0.55, vPar[1] * 0.55], -uHat[1] * 14, -uHat[0] * 14, parColor);
+        }
+
+        // v_perp (from vPar to v)
+        if (normPerp > 0.04) {
+          const outSign = scalarProj >= 0 ? 1 : -1;
+          drawArrow(vPar, [vx, vy], c.muted, 2.2, true);
+          drawLabel(
+            "v⊥",
+            [(vPar[0] + vx) / 2, (vPar[1] + vy) / 2],
+            outSign * uHat[0] * 16,
+            -outSign * uHat[1] * 16,
+            c.muted
+          );
+        }
+
+        // u vector and unit vector tick
+        drawArrow([0, 0], [ux, uy], c.accent, 2.6, false);
+        const [uhx, uhy] = toCanvas(uHat);
+        ctx.save();
+        ctx.fillStyle = c.accent;
+        ctx.beginPath();
+        ctx.arc(uhx, uhy, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        drawLabel("û", uHat, -uHat[1] * 14, -uHat[0] * 14, c.accent);
+        drawLabel("u", [ux, uy], uHat[0] * 14, -uHat[1] * 14, c.accent);
+
+        // v vector
+        drawArrow([0, 0], [vx, vy], c.text, 2.8, false);
+        const vNormSafe = normV > 0.1 ? normV : 1;
+        drawLabel("v", [vx, vy], (vx / vNormSafe) * 14, -(vy / vNormSafe) * 14, c.text);
+
+        // Draggable tip handles
+        [
+          { pt: state.u, color: c.accent },
+          { pt: state.v, color: c.text }
+        ].forEach((h) => {
+          const [hx, hy] = toCanvas(h.pt);
+          ctx.save();
+          ctx.fillStyle = c.bg;
+          ctx.strokeStyle = h.color;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Canvas legend (top-left)
+        ctx.save();
+        ctx.font = '600 11.5px system-ui, -apple-system, "PingFang SC", sans-serif';
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const legend = [
+          { label: "u / û 参考轴", color: c.accent },
+          { label: "v 目标向量", color: c.text },
+          { label: "v∥ 向量投影", color: parColor },
+          { label: "v⊥ 正交残差", color: c.muted }
+        ];
+        legend.forEach((item, idx) => {
+          const ly = 16 + idx * 17;
+          ctx.fillStyle = item.color;
+          ctx.fillRect(12, ly - 2, 12, 4);
+          ctx.fillStyle = c.text;
+          ctx.fillText(item.label, 30, ly);
+        });
+        ctx.restore();
+
+        // Update readout
+        const perpCheck = vPerp[0] * ux + vPerp[1] * uy;
+        elU.textContent = `(${fmt(ux)}, ${fmt(uy)})  |  ‖u‖ = ${fmt(normU)}`;
+        elV.textContent = `(${fmt(vx)}, ${fmt(vy)})  |  ‖v‖ = ${fmt(normV)}`;
+        elDot.textContent = `${fmt(dot)}`;
+        elAngle.textContent = normV > 1e-4 ? `θ = ${thetaDeg.toFixed(1)}°  |  cos θ = ${fmt(cosTheta)}` : "零向量无夹角";
+        elScalar.textContent = `${fmt(scalarProj)}`;
+        elVpar.textContent = `(${fmt(vPar[0])}, ${fmt(vPar[1])})`;
+        elVperp.textContent = `(${fmt(vPerp[0])}, ${fmt(vPerp[1])})  |  v⊥·u = ${fmt(perpCheck)}`;
+
+        elBadge.className = "sign-badge";
+        if (normV < 1e-4) {
+          elBadge.classList.add("is-zero");
+          elBadge.textContent = "v = 0：零向量（点积恒为 0）";
+        } else if (Math.abs(dot) < 1e-4) {
+          elBadge.classList.add("is-zero");
+          elBadge.textContent = "u · v = 0：正交 90°（无平行投影）";
+        } else if (Math.abs(cosTheta) < 0.018) {
+          elBadge.classList.add("is-zero");
+          elBadge.textContent = "u · v ≈ 0：近乎正交（≈ 90°）";
+        } else if (dot > 0) {
+          elBadge.classList.add("is-pos");
+          elBadge.textContent = "u · v > 0：锐角 / 同向分量（投影为正）";
+        } else {
+          elBadge.classList.add("is-neg");
+          elBadge.textContent = "u · v < 0：钝角 / 反向分量（投影为负）";
+        }
+      }
+
+      function pointerToLogical(e) {
+        const rect = canvas.getBoundingClientRect();
+        const ratio = logicalW / (rect.width || logicalW);
+        return [(e.clientX - rect.left) * ratio, (e.clientY - rect.top) * ratio];
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        const [lx, ly] = pointerToLogical(e);
+        const [ux, uy] = toCanvas(state.u);
+        const [vx, vy] = toCanvas(state.v);
+        const du = Math.hypot(lx - ux, ly - uy);
+        const dv = Math.hypot(lx - vx, ly - vy);
+        const hitR = 24;
+        if (dv <= hitR && dv <= du) {
+          state.dragging = "v";
+        } else if (du <= hitR) {
+          state.dragging = "u";
+        } else {
+          return;
+        }
+        canvas.setPointerCapture(e.pointerId);
+        buttons.forEach((b) => b.classList.remove("is-active"));
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!state.dragging) return;
+        const [lx, ly] = pointerToLogical(e);
+        const m = toMath(lx, ly);
+        if (state.dragging === "u") {
+          state.u = clampVec(m, 0.35);
+        } else {
+          state.v = clampVec(m, 0);
+        }
+        render();
+      });
+
+      function endDrag(e) {
+        if (!state.dragging) return;
+        state.dragging = null;
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      }
+
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = presets[btn.dataset.preset];
+          if (!p) return;
+          state.u = [...p.u];
+          state.v = [...p.v];
+          buttons.forEach((b) => b.classList.toggle("is-active", b === btn));
+          render();
+        });
+      });
+
+      const themeObserver = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.attributeName === "data-theme") {
+            render();
+            break;
+          }
+        }
+      });
+      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+      window.addEventListener("resize", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

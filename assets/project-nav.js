@@ -13,7 +13,8 @@
     ["GrokingCppEngineering", "Grokking C++ Engineering", "lessons/0001-design-seams-before-code.html"],
     ["docker", "Docker", "lessons/0001-why-docker.html"],
     ["google-cpp-style", "Google C++ Style", "lessons/0001-self-contained-headers.html"],
-    ["AgenticEngineering", "Agentic Engineering", "lessons/0001-intent-and-boundaries.html"]
+    ["AgenticEngineering", "Agentic Engineering", "lessons/0001-intent-and-boundaries.html"],
+    ["OptimizationIntuition", "Optimization Intuition", "lessons/0001-vectors-dot-product-projection.html"]
   ];
   var isViewerPage = /\/viewer\.html$/i.test(window.location.pathname);
   var viewerFile = isViewerPage ? (new URLSearchParams(window.location.search).get("file") || "") : "";

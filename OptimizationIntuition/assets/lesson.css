@@ -275,3 +275,9 @@ details.self-check[open] > summary {
     grid-template-columns: 1fr;
   }
 }
+
+@media (min-width: 641px) {
+  body:has(.project-nav[open]) .wrap {
+    margin-left: max(18rem, (100% - var(--max-width)) / 2);
+  }
+}

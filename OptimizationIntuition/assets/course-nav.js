@@ -27,7 +27,7 @@
     lessons: [
       {
         file: "0001-vectors-dot-product-projection.html",
-        title: "Lesson 0001 · 向量、点积与投影 (Vectors, Dot Product & Projection)"
+        title: "Lesson 0001 · 从球的折返到最近点：向量、点积与投影"
       }
     ]
   };

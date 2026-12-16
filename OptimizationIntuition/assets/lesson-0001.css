@@ -1,0 +1,113 @@
+:is(#track-lab, #fit-lab) {
+  --oi-blue: #74d7ff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .7rem;
+  margin-block: 1.25rem;
+  padding: clamp(.6rem, 2vw, 1.15rem);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: .95rem;
+  line-height: 1.55;
+}
+
+html[data-theme="light"] :is(#track-lab, #fit-lab) {
+  --oi-blue: #006694;
+}
+
+:is(#track-lab, #fit-lab) :is(strong, .oi-gold) { color: var(--accent); }
+:is(#track-lab, #fit-lab) .oi-blue { color: var(--oi-blue); }
+#fit-lab .oi-green { color: var(--ok); }
+
+:is(#track-lab, #fit-lab) .oi-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+
+:is(#track-lab, #fit-lab) button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: .4rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+:is(#track-lab, #fit-lab) button:hover { border-color: var(--accent); }
+#track-lab button[aria-pressed="true"], #fit-lab [data-best] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+:is(#track-lab, #fit-lab) :focus-visible {
+  outline: 3px solid var(--oi-blue);
+  outline-offset: 2px;
+}
+
+:is(#track-lab, #fit-lab) .oi-note {
+  border-inline-start: 3px solid var(--accent);
+  padding: .5rem .75rem;
+  background: var(--accent-soft);
+}
+
+#fit-lab .oi-plots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: .6rem;
+}
+
+:is(#track-lab, #fit-lab) .oi-panel {
+  padding: .65rem .4rem;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  text-align: center;
+  font-size: .88rem;
+}
+
+:is(#track-lab, #fit-lab) svg {
+  display: block;
+  width: 100%;
+  max-width: 29rem;
+  height: auto;
+  margin: .35rem auto;
+  fill: currentColor;
+  text-anchor: middle;
+  font: 17px var(--font-body);
+}
+
+:is(#track-lab, #fit-lab) svg :is(.oi-blue, .oi-gold, .oi-green) { fill: currentColor; }
+
+:is(#track-lab, #fit-lab) .oi-data {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .25rem .5rem;
+  max-width: 30rem;
+  width: 100%;
+  margin: auto;
+  text-align: left;
+  font-size: .9rem;
+}
+
+:is(#track-lab, #fit-lab) .oi-data b {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+#track-lab .oi-wide { grid-column: 1 / -1; }
+#fit-lab label { cursor: pointer; }
+#fit-lab .oi-row label { display: flex; align-items: center; min-height: 44px; }
+#fit-lab input { accent-color: var(--oi-blue); cursor: pointer; }
+#fit-lab input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin-right: .5rem; }
+#fit-lab input[type="range"] { width: 100%; height: 44px; margin: -.6rem 0; }
+
+#track-lab label { display: block; padding: .65rem 0; cursor: pointer; }
+#track-lab input { accent-color: var(--accent); }
+#track-lab .oi-panel:has(input:checked) :is(svg, .oi-detail) { display: none; }

@@ -41,7 +41,7 @@ Allow lookup by default when it matches real use. Identifying missing informatio
 
 ## Plan from the existing foundation
 
-Read the mission, preferences, current state and relevant evidence. Check historical claims against underlying evidence and current context; past assertions do not automatically upgrade into mastery.
+Read the mission, preferences, any existing course outline, current state and relevant evidence. Check historical claims against underlying evidence and current context; past assertions do not automatically upgrade into mastery.
 
 Identify the intended capability: what situations or inputs should the learner handle, and what judgments, outputs or actions should become possible? Compare new material with existing models and prerequisites:
 
@@ -52,7 +52,7 @@ Identify the intended capability: what situations or inputs should the learner h
 
 A new example can improve an existing model without introducing a new topic. Recognizing a term does not establish the prerequisite model. Identify the prerequisites of both the explanations and exercises before authoring.
 
-When a learner's goal spans multiple unfamiliar concepts, break the prerequisite path across a sequence of lessons and dedicate each lesson to 1–2 closely connected foundational models, clearly stating which step this lesson builds toward the larger destination.
+When a learner's goal spans multiple unfamiliar concepts, break the prerequisite path across a sequence of lessons and dedicate each lesson to 1–2 closely connected foundational models, clearly stating which step this lesson builds toward the larger destination. For a recurring case, identify what the learner can now decide that was previously out of reach. Revisit it when a later model changes the answer or removes an earlier assumption. Let demonstrated gaps guide any split or supplement.
 
 ## Show why it is worth learning
 
@@ -68,13 +68,17 @@ Organize each complete lesson around its purpose and the learner's foundation. E
 
 For key knowledge, show why it is needed and how it arises from understood facts, goals and constraints. Expose where an intuitive approach fails and what the new idea makes possible. Distinguish logical consequences from empirical findings, conventions and design choices; never fabricate an inevitable derivation. Start at the learner's established foundation, not the beginning of the discipline.
 
-Seek useful additions through historical cases and failures, cross-domain connections, and first-principles reasoning. Keep additions that change understanding: a boundary, counterexample, causal explanation, meaningful tradeoff or usable connection. These are optional thinking lenses, not mandatory sections or a requirement to spawn agents.
+Make the crucial inference visible. Work through a concrete case from the learner's starting point to the new judgment. When switching representations (diagram, notation, code, prose), follow the same example across the switch and explain why the two descriptions agree. If someone could repeat the rule yet still be unable to reconstruct that step, supply the missing reasoning. Keep history and cross-domain connections when they change a judgment or reveal a boundary.
 
 “Non-trivial” is relative to the learner. Expert-obvious steps may be missing foundations; do not omit them for concision. Avoid explaining one new concept entirely through other unexplained concepts. Use analogies only when the source is familiar and identify consequential limits.
 
 When introducing a new concept or technical distinction, pair two layers of explanation: a **plain-language layer** (e.g., **小白版** in Chinese lessons) that conveys the core idea in direct, everyday words (using concrete, familiar imagery and stating where any analogy stops holding), and a **precise technical layer** (e.g., **专业版** in Chinese lessons) that states the concept rigorously with standard domain terminology, semantics and boundaries. Use this pairing as a compact concept anchor for substantive new concepts, while building the main body of each section from concrete domain instances, contrasting cases, and causal reasoning so real phenomena carry the explanation.
 
-Use enough concrete and contrasting cases to connect explanations to situations, distinguishing essential from incidental features. Later-course ideas must not silently carry the explanation. When the learner is confused, identify the missing relation or prerequisite and supplement it rather than repeating the same abstraction at greater length.
+Use contrasts that isolate the decisive feature. Where a conclusion depends on assumptions, try to construct a case with the same observations and a different explanation. If it works, narrow the conclusion, state the missing condition and show what evidence could distinguish the alternatives. For instance, a steady water level in a tank can mean no flow or equal inflow and outflow. Measuring the inlet distinguishes these cases.
+
+Use a demonstration when it reveals a relationship. For an exploration, ask for a prediction before revealing the outcome, specify what to vary and hold fixed, and give a visible check with an explanation. A static pair of examples can suffice. In a runnable example, give the learner a meaningful change to make and a way to interpret the result.
+
+Later-course ideas must not silently carry the explanation. When the learner is confused, identify the missing relation or prerequisite and supplement it rather than repeating the same abstraction at greater length.
 
 Write lesson objectives, body prose, exercise headings, and summaries directly in terms of the learner's real-world problems, domain phenomena, and target capabilities, keeping teaching methodology and assessment labels behind the scenes. Close every complete lesson with a concise, high-signal **Takeaway** distilling the core models, judgments, and boundaries the learner can carry into real situations.
 
@@ -85,7 +89,7 @@ For each exercise, identify its purpose: recall, model construction, discriminat
 Audit a valid solution against the learner's supported foundation and the lesson. Every necessary command, concept, notation and lookup operation must be taught, supported by prior evidence or supplied as explicit instructional support. Teaching command A does not license requiring untaught B. “You can look it up” does not repair a missing prerequisite unless discovering and using B is within supported lookup ability or explicitly taught here.
 
 - Memory goals: test retrieval under relevant conditions.
-- Learning goals: use unseen cases within the taught model's scope. Require relevant judgments or actions, not finding a sentence. Comprehension checks may help construction but do not establish generalization.
+- Learning goals: use unseen cases within the taught model's scope. Include an independent task where the learner must choose or adapt the model. Withhold the method from the title and prompt when choosing it is part of the task. Changing only the numbers tests execution. In the solution, identify the cue that justified the choice and address a plausible mistake. Comprehension checks may help construction but do not establish generalization.
 - Lookup goals: exercise the retrieval-and-application process. Evaluate efficiency where relevant without inventing timing thresholds.
 - Exploratory challenges introducing new knowledge: label them and supply the needed support. Failure on an unsupported challenge is not evidence of a learner deficit.
 
@@ -111,7 +115,9 @@ Write lesson HTML as standalone course material, not a conversation log or chang
 
 Every lesson must load the subproject's `assets/course-nav.css` and `assets/course-nav.js` (normally `../assets/...`). Navigation must expand/collapse, mark the current lesson and link to every course lesson. Update the manifest after additions, removals, renames or reordering and verify every course link.
 
-Use port `8766` for HTML preview, never `8765`. Open the lesson with an available preview/file tool when possible. Check prerequisite and solution paths, factual support, links and navigation, interactions and readable rendering before delivery. Report checks that could not be performed.
+Before delivery, trace the opening problem through the explanation, independent task and answer. Solve the task using only supported prerequisites. Compare the strength of the answer with what the input establishes. For executable examples and interactive claims, check a normal case and a consequential boundary against an independently derived expectation, including the displayed interpretation.
+
+Follow the repository preview settings. Open the lesson when possible. Check factual support, links and navigation, interactions and readable rendering. Report checks that could not be performed.
 
 ## Provenance
 

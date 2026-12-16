@@ -20,11 +20,11 @@
 
     <section aria-labelledby="sec-hook">
       <h2 id="sec-hook">01 · 只留下两段距离，还能看出球掉头了吗？</h2>
-      <p>在这组三帧模拟观测里，先比较前进和折返。遮住轨迹，只看相邻帧之间的距离，试着区分两者。再切到停顿，想想第二步还有没有朝向。</p>
+      <p>在这组三帧模拟观测里，先比较前进和折返。遮住轨迹，只看相邻帧之间的距离，试着区分两者。再切到“位置重合”。后两帧拍到同一个位置，能断定球在两次采样之间一直没动吗？</p>
       <div id="track-lab"></div>
       <details>
         <summary>用一条数轴复现这三个情形</summary>
-        <p>读数 0 → 1 → 2 和 0 → 1 → 0 都走了两段长为 1 的路。保留减法的符号，第二步就分别是 +1 和 −1。换成 0 → 1 → 1，第二步为 0，谈不上转了多少度。三维空间里没有天然的“前方”，我们可以把<strong>上一步的方向</strong>当作临时的正方向。</p>
+        <p>读数 0 → 1 → 2 和 0 → 1 → 0 的两段帧间位移长度都为 1。保留减法的符号，第二步就分别是 +1 和 −1。换成 0 → 1 → 1，第二步的位移为 0，没有方向。球可能一直没动，也可能离开又返回。单凭这三次采样无法区分。三维空间里没有天然的“前方”，我们可以把<strong>上一步的方向</strong>当作临时的正方向。</p>
       </details>
     </section>
 
@@ -38,18 +38,99 @@
         <div class="layer-card"><span class="tag">把箭头搬到原点</span><p>箭尾放在 A，箭头指向 B。把整根箭头平移到纸上的另一处，它仍告诉你同一件事，向右 3、向上 4。</p></div>
         <div class="layer-card"><span class="tag">位移 · Displacement</span><p>位移向量（vector）是终点减起点。这里使用互相垂直、尺度一致的坐标轴。两帧须在同一坐标系中表达，移动相机拍到的像素差还混有相机运动和透视效应。</p></div>
       </div>
-      <p>用勾股定理量这根箭头。位移 d = (3, 4) 的<strong>模长（Euclidean norm）</strong>为 ‖d‖ = √(3² + 4²) = 5 米。三维时先算水平面的长度，再把高度作为另一条直角边，得到 √(x² + y² + z²)。</p>
-      <p>要留方向、去掉步长，就把每个分量都除以 5。得到的<strong>单位向量（unit vector）</strong> d̂ = d / ‖d‖ = (0.6, 0.8)，长度恰为 1。这一步叫归一化（normalization）。零向量没有方向，不能这样除。</p>
-      <p>若这一步花了 1 秒，平均速度 v = d / Δt = (3, 4) m/s。花 2 秒则速度减半，方向不变。比较不同帧间隔的速度，别漏掉时间戳。</p>
+      <p>把向右 3 米和向上 4 米的两段位移首尾相接。它们互相垂直，夹角为 90°，也叫直角。从起点直接连到终点，得到直角对面的那条边，叫作斜边。勾股定理说，斜边长度的平方等于两条直角边长度的平方之和。位移 d = (3, 4) 的<strong>模长（Euclidean norm）</strong>为 ‖d‖ = √(3² + 4²) = 5 米。三维时先算水平面的长度，再把高度作为另一条直角边，得到 √(x² + y² + z²)。</p>
+      <p>要只保留方向，就把两个分量都除以模长 5 米。这样每条边按同一比例缩短，箭头方向不变，米的单位也约掉了。得到的<strong>单位向量（unit vector）</strong> d̂ = d / ‖d‖ = (0.6, 0.8)，长度恰为 1。这一步叫归一化（normalization）。零向量没有方向，不能这样除。</p>
+      <p>两帧的时间差记作 Δt。若 Δt = 1 s，平均速度 v = d / Δt = (3, 4) m/s，模长为 5 m/s。若 Δt = 2 s，同一位移对应的平均速度为 (1.5, 2) m/s。下面用第一种情况，速度图中一个长度单位代表 1 m/s。</p>
     </section>
 
     <section aria-labelledby="sec-model-2">
       <h2 id="sec-model-2">03 · 把速度读在一把斜尺上</h2>
-      <p>速度 v = (3, 4) m/s，水平读 3，竖直读 4。现在沿斜轨放一把尺，正方向是单位向量 û = (0.8, 0.6)。把速度箭头的起点、终点分别向尺作垂线。两个落点的刻度差，就是要找的<strong>有符号分量</strong>。朝反方向走，刻度差为负。</p>
-      <h3>为什么横走一步，尺上走了 0.8？</h3>
-      <p>设尺与水平正向的夹角为 α。尺上走 1，水平走 0.8，所以 cos α = 邻边 / 斜边 = 0.8。反过来，水平走 1 再向尺作垂线，新直角三角形的斜边是水平这一步，夹角仍是 α，沿尺的邻边也是 0.8。竖直方向同理，单位步贡献 0.6。若某个正轴指向尺的负侧，落点在零刻度后方，贡献就取负。</p>
+      <p>球的平均速度是 v = (3, 4) m/s。假设斜轨向右 4 米就升高 3 米，沿轨向右上为正。把轨道方向 u = (4, 3) 除以模长 5，得到单位方向 û = (0.8, 0.6)。注意它和球的方向 d̂ = (0.6, 0.8) 不同。</p>
+      <p><strong>先凭直觉看影子。</strong>在速度图上放一把平行于轨道的尺。想象光线垂直照向尺，速度箭头的两端各在尺上留下一个影子。用箭尖的刻度减去箭尾的刻度，就得到沿轨的<strong>有符号分量</strong>，往正方向算正，往反方向算负。</p>
+      <h3>水平分量和沿尺分量，已知的究竟是哪一个？</h3>
+      <p>以 O 为原点，沿水平正方向平移一个单位得到 A = (1, 0)。过 O 画出斜尺，用 α 表示尺的正方向与水平正方向之间的夹角。两图的 OA 都长 1。符号 ⟂ 表示垂直，小方框标出直角。</p>
+      <p><strong>图①</strong> 过 A 作垂直于水平线 OA 的直线，与斜尺交于 B。<strong>图②</strong> 过 A 作垂直于斜尺的直线，与斜尺交于 P。哪条虚线对应前面所说的光线？</p>
+      <div id="ruler-comparison" class="layer-pair">
+        <figure style="margin:0;min-width:0">
+          <svg viewBox="0 0 300 246" role="img" aria-labelledby="vertical-title vertical-desc" style="display:block;width:100%;color:var(--text)">
+            <title id="vertical-title">从 A 竖直向上找 B</title>
+            <desc id="vertical-desc">AB 垂直 OA，直角在 A。角 α 在 O，邻边 OA 长 1，斜边 OB 沿尺，长 1.25。</desc>
+            <g fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M40 204H240"/>
+              <path d="M240 204V54" stroke-dasharray="5 4"/>
+              <path d="M40 204L272 30l-13 3m13-3-6 12" stroke="var(--accent)"/>
+              <path d="M228 204v-12h12 M80 204A40 40 0 0 0 72 180" stroke-width="1.6"/>
+            </g>
+            <g fill="currentColor" font-size="16">
+              <circle cx="40" cy="204" r="3"/><circle cx="240" cy="204" r="3"/><circle cx="240" cy="54" r="3"/>
+              <text x="19" y="210">O</text><text x="250" y="210">A</text><text x="247" y="69">B</text>
+              <text x="91" y="192">α</text>
+              <g text-anchor="middle">
+                <text x="140" y="230">邻边 OA = 1</text>
+                <text transform="translate(132 118) rotate(-36.87)" fill="var(--accent)">斜边 OB = 1.25</text>
+                <text transform="translate(262 132) rotate(90)">AB = 0.75</text>
+              </g>
+            </g>
+          </svg>
+          <figcaption>① AB ⟂ OA。沿尺要走多远，水平才前进 1？</figcaption>
+        </figure>
+        <figure style="margin:0;min-width:0">
+          <svg viewBox="0 0 300 246" role="img" aria-labelledby="foot-title foot-desc" style="display:block;width:100%;color:var(--text)">
+            <title id="foot-title">从 A 向斜尺作垂线找 P</title>
+            <desc id="foot-desc">AP 垂直 OP，直角在 P。角 α 在 O，斜边 OA 长 1，邻边 OP 沿尺，长 0.8。</desc>
+            <g fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M40 204H240"/>
+              <path d="M240 204L168 108" stroke-dasharray="5 4"/>
+              <path d="M40 204L272 30l-13 3m13-3-6 12" stroke="var(--accent)"/>
+              <path d="M158.4 115.2l7.2 9.6 9.6-7.2 M80 204A40 40 0 0 0 72 180" stroke-width="1.6"/>
+            </g>
+            <g fill="currentColor" font-size="16">
+              <circle cx="40" cy="204" r="3"/><circle cx="240" cy="204" r="3"/><circle cx="168" cy="108" r="3"/>
+              <text x="19" y="210">O</text><text x="250" y="210">A</text><text x="147" y="99">P</text>
+              <text x="91" y="192">α</text>
+              <g text-anchor="middle">
+                <text x="140" y="230">斜边 OA = 1</text>
+                <text transform="translate(96 145) rotate(-36.87)" fill="var(--accent)">邻边 OP = 0.8</text>
+                <text transform="translate(218 146) rotate(53.13)">AP = 0.6</text>
+              </g>
+            </g>
+          </svg>
+          <figcaption>② AP ⟂ OP。水平前进 1，影子沿尺前进多少？</figcaption>
+        </figure>
+      </div>
+      <p><strong>精确作图时，先认直角。</strong>过 A 作垂直于斜尺的直线，与尺相交的点叫垂足。图②的 P 才是垂足。直角对面的边叫<strong>斜边</strong>，以 α 的顶点为端点的那条直角边叫 α 的<strong>邻边</strong>。图①直角在 A，斜边是 OB。图②直角移到 P，水平的 OA 反倒成了斜边。</p>
+      <p><strong>再从单位方向读比例。</strong>从 O 沿尺的正方向取长为 1 的线段。由 û = (0.8, 0.6) 可知，它的水平分量为 0.8，竖直分量为 0.6。这就画出了一个斜边长 1 的直角三角形。它和图①、图②都有一个直角和同一个锐角 α（大于 0° 且小于 90° 的角），第三个角也都等于 90° − α。因此三个三角形相似，对应边按同一倍数缩放，邻边与斜边的比值不变。这个比值叫 α 的<strong>余弦（cosine）</strong>。</p>
+      <div class="formula-box">cos α = 邻边 / 斜边 = 0.8 / 1 = 0.8<br />① OA / OB = 0.8，求斜边 OB = 1 / 0.8 = 1.25<br />② OP / OA = 0.8，求邻边 OP = 1 × 0.8 = 0.8</div>
+      <p>所以水平速度向右每增加 1 m/s，沿尺读数增加 0.8 m/s。图①的 1.25 则是沿轨运动时，为得到 1 m/s 的水平速度所需的速率，单位也是 m/s。</p>
+      <h3>换成竖直向上，为什么读到 0.6？</h3>
+      <p>把视线转向尺与竖直正向的夹角 β = 90° − α。在刚才的单位三角形里，贴着 β 的直角边是竖直边，所以 cos β = 0.6 / 1。现在从 O 竖直向上画长为 1 的箭头，从箭尖向尺作垂线。直角仍在尺上，竖直箭头是斜边，沿尺的邻边长为 1 × cos β = 0.6。</p>
+      <figure style="margin:1rem auto;max-width:23rem">
+        <svg viewBox="0 0 300 280" role="img" aria-labelledby="up-title up-desc" style="display:block;width:100%;color:var(--text)">
+          <title id="up-title">竖直单位向量在斜尺上的投影</title>
+          <desc id="up-desc">从 O 竖直向上到 C，OC 长 1。CP 垂直斜尺，垂足为 P。角 COP 为 β，沿尺的邻边 OP 长 0.6。</desc>
+          <g fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M62 242V42l-5 11m5-11 5 11"/>
+            <path d="M62 42L158 170" stroke-dasharray="5 4"/>
+            <path d="M62 242L270 86l-13 3m13-3-6 12" stroke="var(--accent)"/>
+            <path d="M62 242L158 170" stroke="var(--accent)" stroke-width="5"/>
+            <path d="M62 202A40 40 0 0 1 94 218 M148.4 177.2l-7.2-9.6 9.6-7.2" stroke-width="1.6"/>
+          </g>
+          <g fill="currentColor" font-size="16">
+            <circle cx="62" cy="242" r="3"/><circle cx="158" cy="170" r="3"/>
+            <text x="43" y="259">O</text><text x="47" y="29">C (0, 1)</text><text x="167" y="187">P</text>
+            <text x="82" y="194">β</text><text x="220" y="102" fill="var(--accent)">斜尺</text>
+            <text transform="translate(44 142) rotate(-90)" text-anchor="middle">斜边 OC = 1</text>
+            <text transform="translate(124 226) rotate(-36.87)" text-anchor="middle" fill="var(--accent)">邻边 OP = 0.6</text>
+          </g>
+        </svg>
+        <figcaption>从 C 沿虚线找到垂足 P。粗线 OP 就是竖直单位向量在尺上的投影。</figcaption>
+      </figure>
+      <p><strong>先预测。</strong>斜尺不动，把速度改为竖直向下 2 m/s。垂足在 O 的哪一侧？有符号读数是多少？</p>
+      <details><summary>核对方向和倍数</summary>
+        <p>向下时，垂足翻到 O 的左下方。箭头长度加倍，投影长度也加倍。读数为 −2 × 0.6 = −1.2 m/s，投影长度为 1.2 m/s。</p>
+      </details>
       <h3>折着走，为什么能把两段读数加起来？</h3>
-      <p>从 O = (0, 0) 先到 H = (3, 0)，再到 V = (3, 4)。记每个点垂落到尺上的刻度为 q。平移一段箭头时，两端的垂足沿尺移动相同的量（平行垂线之间的间距不变），所以第二步从 H 出发也能用上面的竖直单位步。</p>
+      <p>从 O = (0, 0) 先到 H = (3, 0)，再到 V = (3, 4)。这些坐标和尺上刻度都以 m/s 为单位。用 q(H) 表示 H 的垂足在尺上的刻度，其他点也这样记。平移一段箭头时，两端的垂足沿尺移动相同的量（平行垂线之间的间距不变），所以第二步从 H 出发也能用上面的竖直单位步。</p>
       <figure style="margin:1rem auto;max-width:34rem">
         <svg viewBox="0 0 440 340" role="img" aria-labelledby="ruler-title ruler-desc" style="display:block;width:100%;color:var(--text)">
           <title id="ruler-title">沿斜尺读取水平和竖直两步</title>
@@ -74,20 +155,22 @@
             </g>
           </g>
         </svg>
-        <figcaption>虚线是两条平行的垂线。沿斜尺从 O 数到 H 的垂足，再数到 V 的垂足，两段各占 2.4。</figcaption>
+        <figcaption>虚线是两条平行的垂线。沿斜尺从 O 数到 H 的垂足，再数到 V 的垂足，两段各占 2.4 m/s。</figcaption>
       </figure>
       <div class="formula-box">
-        q(H) − q(O) = 3 × 0.8 = 2.4<br />
-        q(V) − q(H) = 4 × 0.6 = 2.4<br />
+        q(H) − q(O) = 3 × 0.8 = 2.4 m/s<br />
+        q(V) − q(H) = 4 × 0.6 = 2.4 m/s<br />
         q(V) − q(O) = 2.4 + 2.4 = <strong>4.8 m/s</strong>
       </div>
       <p>中间刻度 q(H) 一加一减抵消了。即使第二步往回走，有符号差仍然相加。三维再接一步即可。于是沿单位轴的读数是各分量与对应轴权重的乘积之和。</p>
       <div class="layer-pair">
-        <div class="layer-card"><span class="tag">沿尺读数</span><p>用长度为 1 的尺向量，读到的是速度沿尺的分量。把尺向量放大 5 倍，每项权重也放大 5 倍，乘积之和变成 24。</p></div>
+        <div class="layer-card"><span class="tag">沿尺读数</span><p>用长度为 1 的尺向量，读到的是速度沿尺的分量。把尺向量放大 5 倍，每项权重也放大 5 倍，乘积之和变成 24 m/s，实际沿尺速度仍是 4.8 m/s。</p></div>
         <div class="layer-card"><span class="tag">点积 · Dot product</span><p>定义 v · u = vₓuₓ + vᵧuᵧ，三维另加 v<sub>z</sub>u<sub>z</sub>。结果是一个数。对任意非零 u，沿轴读数 s = v · û = (v · u) / ‖u‖。</p></div>
       </div>
       <h3>同一把尺也能量夹角</h3>
-      <p>直接看从 O 到 V 的斜边。两向量都非零时，记它们的夹角为 θ，范围 0° 到 180°。有符号邻边为 ‖v‖ cos θ。钝角时垂足落在反向延长线上，读数为负。把两种读法相等写出来，再乘回参考向量的长度。</p>
+      <p>现在直接看速度箭头 OV。当 v 和 u 都非零时，把它们的夹角记作 θ，范围从 0° 到 180°。锐角时，OV 是斜边，沿尺读数为 ‖v‖ cos θ。直角时，垂足恰好在 O，读数为 0。</p>
+      <p><strong>钝角（大于 90° 且小于 180°）时，负号从哪里来？</strong>把向右的单位箭头改成向左，垂足也翻到 O 的另一侧。它离 O 仍有 0.8 个单位，刻度却是 −0.8。一般地，钝角 θ 对应的直角三角形在 O 处的锐角是 180° − θ。距离取正，读数取负，这正是钝角余弦的含义，cos θ = −cos(180° − θ)。完全同向和反向时，箭尖就在尺上，余弦分别为 1 和 −1。</p>
+      <p>按分量相加和按夹角计算，读到的是同一个数。把等式两边同乘 ‖u‖，再除以两根箭头的模长之积，就能从点积求余弦。</p>
       <div class="formula-box">v · û = ‖v‖ cos θ<br />v · u = ‖v‖ ‖u‖ cos θ<br />cos θ = (v · u) / (‖v‖ ‖u‖) = v̂ · û</div>
       <p>正值表示有向前分量，零表示垂直，负值表示有向后分量。只有 cos θ = −1 才是完全反向。任一向量为零时，点积仍为零，夹角却无定义。</p>
       <p><strong>比较方向前先试一个反例。</strong>固定 u = (1, 0)。v = (1, 0) 和 v = (1, 100) 的点积都是 1，前者完全同向，后者几乎垂直。比较方向一致度用余弦（cosine similarity），只看点积大小会把长度也算进去。</p>
@@ -95,31 +178,41 @@
 
     <section aria-labelledby="sec-model-3">
       <h2 id="sec-model-3">04 · 读出 4.8 之后，怎样画回那根箭头？</h2>
-      <p><strong>标量投影（scalar projection）</strong> s = 4.8 m/s 是刻度差。沿 û 走这么远，得到<strong>向量投影（vector projection）</strong>。从垂足再走到原箭头尖端，就是剩下的横向速度。</p>
-      <div class="formula-box">v<sub>∥</sub> = s û = 4.8 (0.8, 0.6) = (3.84, 2.88)<br />v<sub>⊥</sub> = v − v<sub>∥</sub> = (−0.84, 1.12)</div>
-      <p>检查两件事。两根箭头首尾相接能还原 v，且 −0.84 × 0.8 + 1.12 × 0.6 = 0。这叫<strong>正交分解（orthogonal decomposition）</strong>。若 u = (4, 3)，把两处 û 都换成 u / ‖u‖，得到 v<sub>∥</sub> = [(v · u) / (u · u)] u。分母有两个长度因子，一个用来读数，一个用来画回箭头。</p>
+      <p><strong>标量投影（scalar projection）</strong> s = 4.8 m/s 是刻度差。从 O 沿 û 的正方向画一根长度代表 4.8 m/s 的箭头，得到<strong>向量投影（vector projection）</strong>。从垂足再走到原箭头尖端，就是剩下的横向速度。若 s 为负，第一根箭头就沿反方向画，长度对应 |s|。</p>
+      <div class="formula-box">v<sub>∥</sub> = s û = 4.8 (0.8, 0.6) = (3.84, 2.88) m/s<br />v<sub>⊥</sub> = v − v<sub>∥</sub> = (−0.84, 1.12) m/s</div>
+      <p>检查两件事。两根箭头首尾相接能还原 v，且 −0.84 × 0.8 + 1.12 × 0.6 = 0。这叫<strong>正交分解（orthogonal decomposition）</strong>。对任意非零 u，把 v<sub>∥</sub> = (v · û) û 中的两处 û 都换成 u / ‖u‖，利用 u · u = ‖u‖²，得到 v<sub>∥</sub> = [(v · u) / (u · u)] u。分母有两个长度因子，一个用来读数，一个用来画回箭头。</p>
     </section>
 
     <section aria-labelledby="sec-lab">
       <h2 id="sec-lab">05 · 预测挑战：把尺掉个头，垂足会动吗？</h2>
       <p>选择“球斜向飞行”，参考轴 u 向下。记下点积、余弦、s 和 v<sub>∥</sub>。先写下翻转 u 后哪些量变号，再按按钮。恢复预设，预测 u 放大十倍又会怎样。拖动任一箭头端点可以换题，参考轴保留非零长度。</p>
+      <p>再比较“折返候选”和“完全反向”。固定 u = (3, 1)，把 v 从 (−2.5, −1) 改为 (−3, −1)。先猜哪一次的横向残差恰好为零，再看余弦和箭头。</p>
       <div class="interactive-lab" id="projection-lab">
         <div class="label">Interactive Lab · 2D Dot Product &amp; Orthogonal Decomposition</div>
         <div class="lab-toolbar" role="group" aria-label="场景预设">
           <button type="button" class="lab-btn is-active" data-preset="ball">球斜向飞行</button>
           <button type="button" class="lab-btn" data-preset="elbow">肘关节 90° 正交</button>
           <button type="button" class="lab-btn" data-preset="reversal">折返候选</button>
+          <button type="button" class="lab-btn" data-preset="opposite">完全反向</button>
         </div>
 
         <div class="lab-toolbar" role="group" aria-label="预测后验证">
           <button type="button" class="lab-btn" id="flip-u">翻转 u</button>
           <button type="button" class="lab-btn" id="scale-u" aria-pressed="false">u × 10</button>
-          <button type="button" class="lab-btn" data-preset="pause">停顿 v = 0</button>
+          <button type="button" class="lab-btn" data-preset="pause">零向量 v = 0</button>
         </div>
-        <p>放大时仅对 u 使用压缩显示，端点旁标出倍率。实际长度以读数为准。</p>
+        <p>放大时仅对 u 使用压缩显示，端点旁标出倍率。实际长度以读数为准。数值按显示位数舍入，方向判断使用舍入前的向量。</p>
         <div class="lab-layout">
-          <div class="lab-canvas-wrap">
-            <canvas id="projCanvas" width="600" height="420" aria-label="向量点积与正交分解交互画布"></canvas>
+          <div class="lab-visual">
+            <div class="lab-canvas-wrap">
+              <canvas id="projCanvas" width="600" height="420" aria-label="向量点积与正交分解交互画布" aria-describedby="projection-legend"></canvas>
+            </div>
+            <div class="lab-legend" id="projection-legend" role="group" aria-label="向量图例">
+              <span><i aria-hidden="true" style="color:var(--accent)">━</i> u / û 参考轴</span>
+              <span><i aria-hidden="true" style="color:var(--text)">━</i> v 目标向量</span>
+              <span><i aria-hidden="true" id="projection-swatch">━</i> v∥ 向量投影</span>
+              <span><i aria-hidden="true" style="color:var(--muted)">┄</i> v⊥ 正交残差</span>
+            </div>
           </div>
 
           <div class="lab-readout" aria-live="polite">
@@ -149,9 +242,10 @@
           </div>
         </div>
       </div>
-      <details><summary>核对两次预测</summary>
+      <details><summary>核对翻转、缩放和反向预测</summary>
         <p>初始 u = (0, −3)，v = (3.5, 2.5)。翻转 u 后点积从 −7.5 变为 7.5，余弦和 s 也变号，夹角变为 180° − θ。s 与 û 同时变号，它们的乘积仍是 (0, 2.5)，横向分量仍是 (3.5, 0)。</p>
         <p>从初始状态把 u 放大十倍，点积变为 −75。单位方向没变，所以夹角、s、两根分解箭头都没变。</p>
+        <p>“折返候选”的余弦约为 −0.9983。若只保留两位小数，看起来也是 −1.00，但 v 的两个分量并没有按同一倍数反向，仍有横向残差。“完全反向”中 v = −u，余弦恰为 −1，投影就是 v 自己，残差为零。</p>
       </details>
       <p><strong>自己造一组。</strong>让 s = 2 且 ‖v<sub>⊥</sub>‖ = 3。再试试让两根长度都超过 3 的箭头点积为负。拖动时允许少量读数误差。</p>
       <details><summary>一组可行的端点</summary><p>取 u = (4, 0)，先让 v = (2, 3)，再移到 (−2, 3)。第二次点积为 −8，v 的长度是 √13。</p></details>
@@ -159,14 +253,26 @@
 
     <section aria-labelledby="sec-fit">
       <h2 id="sec-fit">06 · 观测偏离了轨道，改到哪里最合适？</h2>
-      <p>球被限制在一条过原点的直轨上，跟踪器却给出了轨道外的球心。沿用前面的记号，<strong>轨道方向</strong>为 u = (3, 4)，<strong>观测目标</strong>为 v = (5, 0)。把 v 投到 u 所在的直线上，候选位置写成 tu = (3t, 4t)，t 可以为负。</p>
+      <p>球被限制在一条过原点的直轨上，跟踪器却给出了轨道外的球心。这次用米表示位置。取沿轨道的一步 u = (3, 4) m，观测位置为 v = (5, 0) m。候选位置写成 tu = (3t, 4t) m。这里 <strong>t 是无单位的倍数</strong>，t = 1 表示沿轨道正向走 5 米，t = −0.5 表示反向走 2.5 米。</p>
       <p>先关掉辅助线试一试。记下你找到的最佳 t、对应位置和误差平方。把滑杆往两侧各移动相同的一小段，哪边的代价增加得更多？</p>
       <div id="fit-lab"></div>
+      <details><summary>打开辅助线后，怎样从斜尺上读出 5t、3 和 4？</summary>
+        <p>把轨道当成 §03 的斜尺，原点为零刻度。滑杆控制候选点 Q = tu。沿 u 走一步长 5 m，所以 Q 的刻度是 5t 米，负刻度在原点另一侧。</p>
+        <p>从观测点 V = (5, 0) 向轨道作垂线，垂足叫 P。轨道的单位方向是 û = (3/5, 4/5)，所以 P 的刻度是 v · û = 5 × 3/5 + 0 × 4/5 = 3 米。由勾股定理，垂直距离 VP = √(5² − 3²) = 4 米。</p>
+        <p>从 P 到 Q 的刻度差是 5t − 3，距离 PQ 是 |5t − 3| 米。拖动滑杆可以让 Q 与 P 重合，却消不掉垂直于轨道的 4 米误差。两段互相垂直，所以误差平方为 (5t − 3)² + 4² 平方米。</p>
+      </details>
       <h3>把滑杆写成第一个最小二乘问题</h3>
       <p>虽然一个位置要写两个数，沿轨道移动时只有 t 可以独立调整。这个参数（parameter）给了我们一个自由度（degree of freedom）。必须在轨道上是约束（constraint），已经写进了预测位置 tu。</p>
       <div class="formula-box">残差（residual） r(t) = 观测 − 预测 = v − tu = (5 − 3t, −4t)<br />目标函数（objective function） E(t) = ‖r(t)‖² = (5 − 3t)² + (−4t)²<br />t* = arg min<sub>t ∈ ℝ</sub> E(t)</div>
       <p>最后一行读作“在所有实数 t 中，找出使 E 最小的那个 t”。距离非负，平方不改变大小顺序。把各坐标误差分别平方再相加，就是<strong>最小二乘（least squares）</strong>的目标。若用预测减观测，残差箭头反向，平方和相同。</p>
-      <p>展开平方再配方，E(t) = 25t² − 30t + 25 = 25(t − 0.6)² + 16。取 <strong>t* = 0.6</strong> 时，平方项为零。垂足 t<sup>*</sup>u = (1.8, 2.4)，残差 r* = (3.2, −2.4)，距离是 4，最小目标值是 16。把 t 改成 0.6 ± h，代价两边都增加 25h²。参数、位置、距离和代价是四种不同的输出。</p>
+      <p>展开平方再配方，E(t) = 25t² − 30t + 25 = 25(t − 0.6)² + 16。</p>
+      <details>
+        <summary>前置补充 · 配方时，0.6 是怎么来的？</summary>
+        <p>先把 25 提到括号外，得到 25(t² − 1.2t + 1)。想把括号里的前两项凑成一个平方，试着展开 (t − a)² = t² − 2at + a²。要让中间项等于 −1.2t，就要有 2a = 1.2，所以 a = 0.6。</p>
+        <p>这个平方里已经有了 0.6² = 0.36，原来的常数 1 还剩 0.64。于是 E(t) = 25[(t − 0.6)² + 0.64] = 25(t − 0.6)² + 16。</p>
+      </details>
+      <p>取 <strong>t* = 0.6</strong> 时，平方项为零。垂足 t<sup>*</sup>u = (1.8, 2.4) m，残差 r* = (3.2, −2.4) m，距离是 4 m，最小目标值是 16 m²。参数、位置、距离和代价是四种不同的输出。</p>
+      <p>用 h 表示滑杆从最优值向任一侧移动时 t 的变化幅度，h ≥ 0，也没有单位。把 t = 0.6 ± h 代入，代价两边都增加 25h² 平方米。例如 h = 0.1 时，t 取 0.5 或 0.7，误差平方都是 16.25 m²。</p>
       <h3>为什么任意方向的直轨上，垂足都最近？</h3>
       <p>固定任意非零 u。先找一个候选垂足 P = t<sup>*</sup>u，要求从 P 连到目标的余量 r* 与轨道正交。把点积按分量展开就能逐项拆开括号。</p>
       <div class="formula-box">0 = (v − t<sup>*</sup>u) · u = v · u − t* (u · u)<br />
@@ -183,7 +289,7 @@
     <section aria-labelledby="sec-motion">
       <h2 id="sec-motion">07 · 回到三帧球轨迹，哪些情况值得复查？</h2>
       <p>取连续球心 A、B、C。用 a = B − A 定义前方，把 b = C − B 投到 a 上。两步方向可靠时，<strong>s = b · â</strong> 回答第二步沿原方向推进了多少，<strong>‖b − s â‖</strong> 回答偏到旁边多远。若局部假设球沿上一步所在的直线运动，最近的预测点就是 B + s â。</p>
-      <p>开场的前进和折返，s 分别为 +1 和 −1，横向偏差却同为零。直线允许来回走，所以只检查到直线的距离会漏掉折返。停顿时 b = 0，沿轴位移为零，转角未知。若 a = 0，连参考方向也建不起来。</p>
+      <p>开场的前进和折返，s 分别为 +1 和 −1，横向偏差却同为零。直线允许来回走，所以只检查到直线的距离会漏掉折返。切到“位置重合”时，B = C，所以 b = 0，沿轴位移为零，两段位移的夹角无定义。即使采样位置完全准确，也只能确定这段时间的平均速度为零，无法据此确定球在帧间的运动过程。若 a = 0，连参考方向也建不起来。</p>
       <div class="compare-grid">
         <div class="compare-card"><span class="tag">发现反向分量</span><p>负点积只说明后一步有反向分量。真实碰撞、主动折返、跟踪跳点都可能出现。保留原观测，检查邻帧、接触位置和检测置信度。一次误检也可能只改变步长而没有折返，例如真实 0 → 1 → 2 被记成 0 → 0.7 → 2。</p></div>
         <div class="compare-card"><span class="tag">方向可靠吗？</span><p>先排除零位移，再问步长能否超过定位噪声。位置噪声约 5 mm、位移只有 1 mm 时，即便除法成功，方向也可能主要由噪声决定。可用静止球数据估计假位移的范围，据此设门槛。</p></div>
@@ -252,8 +358,13 @@ bool splitVelocity(const Eigen::Vector3d&amp; velocity,
       <h2 id="sec-practice">09 · 换一条轨道，换一组观测</h2>
       <div class="exercise-card">
         <h3>离相机越远，手臂弯得越厉害？</h3>
-        <p>肩 S = (2, 5, 20)、肘 E = (2, 8, 20)、腕 W = (5, 8, 20)，单位为分米。同事拿 S · W 判断肘角。三点的 z 坐标同时增加 10，读数会怎样变化？请只用纸笔求出两次的肘角，并指出什么情况下这个角无法计算。</p>
+        <p>肩 S = (2, 5, 20)、肘 E = (2, 8, 20)、腕 W = (5, 8, 20)，单位为分米。同事拿 S · W 判断肘角。三点的 z 坐标同时增加 10，读数会怎样变化？请先画出你选用的两根箭头，再用纸笔求出两次的肘角，并指出什么情况下这个角无法计算。</p>
+        <p>回到原来的肩和肘，只把腕移到 W = (5, 11, 20)。肘角是锐角还是钝角？从肩走到肘再走到腕，行进方向又转了多少度？试着画图，不用反余弦。</p>
         <details><summary>核对两种读数</summary><p>S · W 从 450 变成 950。它用的是相机原点。肘角的两个箭头都从 E 出发，S − E = (0, −3, 0)，W − E = (3, 0, 0)。它们都非零，点积为 0，两次都是 90°。若肩或腕与肘重合，就缺少一个方向，不能由点积 0 报出直角。</p></details>
+        <details><summary>核对肘角和行进转角</summary>
+          <p>从肘看，肩在正下方，腕在右上方。两根箭头的点积 (0, −3, 0) · (3, 3, 0) = −9，肘角是钝角。腕向右、向上各偏 3，正好在正方形的对角线上，与正右方向成 45°。从正下方转到正右方再转到腕，肘角就是 90° + 45° = 135°。</p>
+          <p>沿 S → E → W 行进时，到达肘的方向是正上方，和从肘看肩的方向相反。从正上方转向右上方只转了 45°，与肘角相加正好是 180°。</p>
+        </details>
       </div>
       <div class="exercise-card">
         <h3>斜轨上的最近点</h3>
@@ -321,7 +432,8 @@ bool splitVelocity(const Eigen::Vector3d&amp; velocity,
         ball: { u: [0, -3], v: [3.5, 2.5] },
         pause: { u: [3, 0], v: [0, 0] },
         elbow: { u: [3, 0], v: [0, 2.5] },
-        reversal: { u: [3, 1], v: [-2.5, -1] }
+        reversal: { u: [3, 1], v: [-2.5, -1] },
+        opposite: { u: [3, 1], v: [-3, -1] }
       };
 
       const state = {
@@ -338,6 +450,7 @@ bool splitVelocity(const Eigen::Vector3d&amp; velocity,
       const elScalar = document.getElementById("ro-scalar");
       const elVpar = document.getElementById("ro-vpar");
       const elVperp = document.getElementById("ro-vperp");
+      const projectionSwatch = document.getElementById("projection-swatch");
       const elBadge = document.getElementById("ro-badge");
       const buttons = Array.from(document.querySelectorAll("#projection-lab [data-preset]"));
 
@@ -566,7 +679,8 @@ bool splitVelocity(const Eigen::Vector3d&amp; velocity,
         }
 
         // v_parallel
-        const parColor = scalarProj >= -1e-4 ? c.ok : c.bad;
+        const parColor = dot > 0 ? c.ok : dot < 0 ? c.bad : c.muted;
+        projectionSwatch.style.color = parColor;
         if (Math.abs(scalarProj) > 0.04) {
           drawArrow([0, 0], vPar, parColor, 3.2, false);
           drawLabel("v∥", [vPar[0] * 0.55, vPar[1] * 0.55], -uHat[1] * 14, -uHat[0] * 14, parColor);
@@ -620,41 +734,34 @@ bool splitVelocity(const Eigen::Vector3d&amp; velocity,
           ctx.restore();
         });
 
-        // Canvas legend (top-left)
-        ctx.save();
-        ctx.font = '600 11.5px system-ui, -apple-system, "PingFang SC", sans-serif';
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        const legend = [
-          { label: "u / û 参考轴", color: c.accent },
-          { label: "v 目标向量", color: c.text },
-          { label: "v∥ 向量投影", color: parColor },
-          { label: "v⊥ 正交残差", color: c.muted }
-        ];
-        legend.forEach((item, idx) => {
-          const ly = 16 + idx * 17;
-          ctx.fillStyle = item.color;
-          ctx.fillRect(12, ly - 2, 12, 4);
-          ctx.fillStyle = c.text;
-          ctx.fillText(item.label, 30, ly);
-        });
-        ctx.restore();
-
         // Update readout
         const perpCheck = vPerp[0] * actualX + vPerp[1] * actualY;
-        elU.textContent = `(${fmt(actualX)}, ${fmt(actualY)})  |  ‖u‖ = ${fmt(normU)}`;
-        elV.textContent = `(${fmt(vx)}, ${fmt(vy)})  |  ‖v‖ = ${fmt(normV)}`;
-        elDot.textContent = `${fmt(dot)}`;
-        elAngle.textContent = normV > 0 ? `θ = ${thetaDeg.toFixed(1)}°  |  cos θ = ${fmt(cosTheta)}` : "零向量无夹角";
-        elScalar.textContent = `${fmt(scalarProj)}`;
+        const opposite = dot < 0 && ux * vy === uy * vx;
+        elU.textContent = `(${fmt(actualX)}, ${fmt(actualY)})  |  ‖u‖ ≈ ${fmt(normU)}`;
+        elV.textContent = `(${fmt(vx)}, ${fmt(vy)})  |  ‖v‖ ≈ ${fmt(normV)}`;
+        elDot.textContent = fmt(dot);
+        if (normV === 0) {
+          elAngle.textContent = "零向量无夹角";
+        } else if (opposite) {
+          elAngle.textContent = "θ = 180°  |  cos θ = −1.0000";
+        } else {
+          elAngle.textContent = `θ ≈ ${thetaDeg.toFixed(2)}°  |  cos θ ≈ ${cosTheta.toFixed(4)}`;
+        }
+        elScalar.textContent = fmt(scalarProj);
         elVpar.textContent = `(${fmt(vPar[0])}, ${fmt(vPar[1])})`;
-        elVperp.textContent = `(${fmt(vPerp[0])}, ${fmt(vPerp[1])})  |  v⊥·u = ${fmt(perpCheck)}`;
+        elVperp.textContent = `(${fmt(vPerp[0])}, ${fmt(vPerp[1])})  |  v⊥·u ≈ ${fmt(perpCheck)}`;
 
         elBadge.className = "sign-badge";
         if (normV === 0) {
           elBadge.classList.add("is-zero");
           elBadge.textContent = "v = 0：零向量（点积恒为 0）";
-        } else if (Math.abs(cosTheta) < 1e-12) {
+        } else if (opposite) {
+          elBadge.classList.add("is-neg");
+          elBadge.textContent = "完全反向，横向残差为零";
+        } else if (cosTheta < -0.99) {
+          elBadge.classList.add("is-neg");
+          elBadge.textContent = "接近反向，仍有横向残差";
+        } else if (dot === 0) {
           elBadge.classList.add("is-zero");
           elBadge.textContent = "u · v = 0：正交 90°（无平行投影）";
         } else if (Math.abs(cosTheta) < 0.018) {

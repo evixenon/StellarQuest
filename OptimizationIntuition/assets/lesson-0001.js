@@ -7,7 +7,7 @@
   function initTrack(root) {
     root.innerHTML = `
       <strong>先猜一猜 · Predict</strong>
-      <div>只看每一步走了多远，能区分一直前进和等步长折返吗？</div>
+      <div>只看相邻两次观测的位置间距，能区分一直前进和等步长折返吗？</div>
       <div class="oi-row" role="group" aria-label="预测能否区分">
         <button type="button" data-guess="yes">能区分</button>
         <button type="button" data-guess="no">不能区分</button>
@@ -16,7 +16,7 @@
       <div class="oi-row" role="group" aria-label="切换轨迹">
         <button type="button" data-step="1">前进 · Forward</button>
         <button type="button" data-step="-1">等步长折返 · Reverse</button>
-        <button type="button" data-step="0">停顿 · Pause</button>
+        <button type="button" data-step="0">位置重合 · Same position</button>
       </div>
       <div class="oi-panel">
         <label><input type="checkbox"> 遮住轨迹，只看距离</label>
@@ -60,9 +60,9 @@
           <text y="141">x=${i}</text></g>`).join('')}`;
       root.querySelector('.oi-data').innerHTML = `
         <span class="oi-detail">位置 Position</span><b class="oi-detail">0 → 1 → ${1 + step}</b>
-        <span>每步距离 Distance</span><b>1 ，${Math.abs(step)}</b>
+        <span>帧间距离 Distance</span><b>1 ，${Math.abs(step)}</b>
         <span class="oi-detail">位移 Displacement</span><b class="oi-detail"><span class="oi-gold">+1</span> ，<span class="oi-blue">${signed}</span></b>
-        ${step === 0 ? '<div class="oi-wide oi-detail">F2 和 F3 重合。第二步没动，位移为零，没有运动方向。</div>' : ''}`;
+        ${step === 0 ? '<div class="oi-wide oi-detail">F2 和 F3 的位置相同，净位移为零。球可能一直停在 1，也可能从 1 到 2 再返回 1。仅凭这两帧，无法判断中途是否运动。</div>' : ''}`;
     }
     for (const button of modes) button.onclick = () => render(button);
     render(modes[0]);
@@ -79,7 +79,7 @@
       <div class="oi-plots">
         <div class="oi-panel">
           <div>直线方向 Direction · u = (3, 4)</div>
-          <svg viewBox="0 0 380 210" role="img" aria-label="预测点沿方向 (3, 4) 的斜线移动，误差箭头从预测点指向观测点 (5, 0)">
+          <svg viewBox="0 0 380 210" role="img" aria-label="预测点 Q 沿方向 (3, 4) 的斜线移动，误差箭头从预测点指向观测点 (5, 0)">
             <defs>
               <marker id="oi-error-tip" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto">
                 <path d="M0 0L5 2.5L0 5Z" fill="var(--accent)"/>
@@ -93,6 +93,8 @@
             <g data-guide class="oi-green">
               <path d="M150.5 101L222.5 155" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
               <path d="M156.5 93l8 6-6 8" stroke="currentColor" fill="none" stroke-width="2"/>
+              <text x="128" y="90">P</text>
+              <text x="237" y="128">4 m</text>
               <path data-base stroke="currentColor" stroke-width="4"/>
             </g>
             <path data-error stroke="var(--accent)" stroke-width="3" marker-end="url(#oi-error-tip)"/>
@@ -100,10 +102,10 @@
             <text x="277" y="184">观测 v = (5, 0)</text>
             <circle class="oi-blue" data-point r="7"/>
           </svg>
-          <div class="oi-blue">预测 Prediction · tu = (3t, 4t)</div>
+          <div class="oi-blue">预测点 Q = tu = (3t, 4t)</div>
         </div>
         <div class="oi-panel">
-          <div>误差平方 Squared error</div>
+          <div>误差平方 Squared error (m²)</div>
           <svg viewBox="0 0 380 210" role="img" aria-label="横轴为 t，纵轴为误差平方，圆点对应当前值">
             <path d="M40 20V175H350M40 45H340M40 120H340M40 170H340" stroke="var(--border)" fill="none"/>
             <text x="19" y="50">41</text><text x="19" y="125">26</text><text x="19" y="175">16</text>
@@ -124,6 +126,10 @@
         <button type="button" data-best>查看最近点</button>
         <button type="button" data-reset>重置</button>
       </div>
+      <div class="oi-guide" hidden>
+        <div>沿尺读数（米） · 原点 O 为 0，垂足 P 为 3，蓝点 Q 为 5t。</div>
+        <div class="oi-green" data-segment></div>
+      </div>
       <div class="oi-note"></div>`;
     const get = selector => root.querySelector(selector);
     const slider = get('#oi-t');
@@ -136,7 +142,8 @@
       const sx = 110 + 22.5 * px;
       const sy = 155 - 22.5 * py;
       const loss = (5 - px) ** 2 + py ** 2;
-      const extra = loss - 16;
+      const gap = Math.abs(5 * t - 3);
+      const extra = gap ** 2;
       const y = 170 - 5 * extra;
       const best = t === 0.6;
       get('[data-value]').textContent = `t = ${t.toFixed(2)}`;
@@ -146,17 +153,19 @@
       get('[data-loss]').setAttribute('cx', x);
       get('[data-loss]').setAttribute('cy', y);
       get('[data-cross]').setAttribute('d', `M40 ${y}H${x}V175`);
-      get('[data-guide]').style.display = guide.checked || best ? '' : 'none';
+      get('[data-guide]').style.display = guide.checked ? '' : 'none';
+      get('.oi-guide').hidden = !guide.checked;
+      get('[data-segment]').textContent = `绿色线段 PQ 的长度为 |${(5 * t).toFixed(2)} − 3| = ${gap.toFixed(2)} m。`;
       get('[data-base]').setAttribute('d', `M150.5 101L${sx} ${sy}`);
       get('.oi-data').innerHTML = `
-        <span>预测点 tu</span><b class="oi-blue">(${px.toFixed(2)}, ${py.toFixed(2)})</b>
-        <span>误差 Error · v − tu</span><b class="oi-gold">(${(5 - px).toFixed(2)}, ${(-py).toFixed(2)})</b>
-        <span>误差长度 ‖v − tu‖</span><b>${Math.sqrt(loss).toFixed(4)}</b>
-        <span>误差平方 ‖v − tu‖²</span><b class="oi-gold">${loss.toFixed(4)}</b>`;
+        <span>预测点 Q (m)</span><b class="oi-blue">(${px.toFixed(2)}, ${py.toFixed(2)})</b>
+        <span>残差 v − tu (m)</span><b class="oi-gold">(${(5 - px).toFixed(2)}, ${(-py).toFixed(2)})</b>
+        <span>距离 (m)</span><b>${Math.sqrt(loss).toFixed(4)}</b>
+        <span>误差平方 (m²)</span><b class="oi-gold">${loss.toFixed(4)}</b>`;
       get('.oi-note').textContent = best
-        ? '找到最低点！t = 0.60 时，误差线与直线正交（Orthogonal）。垂足是 (1.8, 2.4)，误差 (3.2, −2.4) 的长度为 4，误差平方最小值为 16。'
+        ? 't = 0.60 时，Q 与 P 重合，沿轨道的偏差为零。剩下的 4 m 垂直于轨道，沿轨移动无法消除它。最小误差平方为 16 m²。'
         : guide.checked
-          ? `勾股定理：误差平方 = 4² + (5t − 3)² = 16 + ${extra.toFixed(4)}。观测点到斜线的垂直距离固定为 4。试着让预测点沿斜线移到垂足，让绿色实线缩到零。`
+          ? `用勾股定理计算误差平方，4² + (5t − 3)² = 16 + ${extra.toFixed(4)} = ${loss.toFixed(4)} m²。试着让蓝点 Q 移到垂足 P，看看哪一项会消失。`
           : '观察蓝点：预测点移动时，金色误差线越短，曲线上的点就越低。';
     }
     slider.oninput = guide.onchange = render;

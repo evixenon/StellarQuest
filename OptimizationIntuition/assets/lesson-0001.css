@@ -111,3 +111,27 @@ html[data-theme="light"] :is(#track-lab, #fit-lab) {
 #track-lab label { display: block; padding: .65rem 0; cursor: pointer; }
 #track-lab input { accent-color: var(--accent); }
 #track-lab .oi-panel:has(input:checked) :is(svg, .oi-detail) { display: none; }
+
+#ruler-comparison {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+#projection-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  margin-top: .65rem;
+  font-size: .86rem;
+}
+
+#projection-legend i { font-style: normal; }
+
+main > section {
+  --font-heading: var(--font-body);
+  --font-mono: "JetBrains Mono", Consolas, var(--font-body);
+}
+
+#projection-lab { container-type: inline-size; }
+@container (max-width: 33rem) {
+  #projection-lab .lab-layout { grid-template-columns: minmax(0, 1fr); }
+}

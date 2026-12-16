@@ -10,5 +10,5 @@
 
 ## Current gaps and next useful steps
 
-- [初始自述](learning-records/0001-baseline-diagnostic.md)只反映回忆情况。尚无第一课独立作答。先让学习者解释翻转参考方向时哪些量改变，再换到另一种运动场景，检查能否自行选取参考方向、验证最近点并区分观测与原因。
+- [初始自述](learning-records/0001-baseline-diagnostic.md)只反映回忆情况。[斜尺作图反馈](learning-records/0002-projection-construction.md)中，学习者能在该例中区分两种垂线。尚未检验独立求解。先让学习者解释翻转参考方向时哪些量改变，再换到另一种运动场景，检查能否自行选取参考方向、验证最近点并区分观测与原因。
 - 进入[下一课](COURSE.md)前，若能解释一次方向读数，就尝试同时读取两个方向。若只能套公式，回到斜尺上两段有符号读数相加的图。是否需要补充，以实际推理和使用的提示为依据。

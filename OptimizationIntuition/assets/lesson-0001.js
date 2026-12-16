@@ -3,6 +3,7 @@
   const fit = document.getElementById('fit-lab');
   if (track) initTrack(track);
   if (fit) initFit(fit);
+  initCueDiagrams();
 
   function initTrack(root) {
     root.innerHTML = `
@@ -94,7 +95,7 @@
               <path d="M150.5 101L222.5 155" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
               <path d="M156.5 93l8 6-6 8" stroke="currentColor" fill="none" stroke-width="2"/>
               <text x="128" y="90">P</text>
-              <text x="237" y="128">4 m</text>
+              <text x="196" y="120">4 m</text>
               <path data-base stroke="currentColor" stroke-width="4"/>
             </g>
             <path data-error stroke="var(--accent)" stroke-width="3" marker-end="url(#oi-error-tip)"/>
@@ -180,5 +181,206 @@
       render();
     };
     render();
+  }
+
+  function initCueDiagrams() {
+    const configs = {
+      'vec-norm': {
+        order: ['shift', 'norm'],
+        interval: 2300,
+        steps: {
+          all: { context: [], dim: [], hidden: [], draw: [] },
+          shift: { context: [], dim: ['norm-panel'], hidden: [], draw: ['shift-panel'] },
+          norm: { context: ['shift-panel'], dim: [], hidden: [], draw: ['norm-panel'] }
+        }
+      },
+      ruler: {
+        order: ['ruler', 'horiz', 'vert'],
+        interval: 2200,
+        steps: {
+          all: { context: [], dim: [], hidden: ['rays'], draw: [] },
+          ruler: { context: [], dim: ['horiz', 'vert'], hidden: [], draw: ['ruler', 'rays'] },
+          horiz: { context: ['ruler'], dim: ['vec-v', 'vert'], hidden: ['rays'], draw: ['horiz'] },
+          vert: { context: ['ruler', 'horiz'], dim: ['vec-v'], hidden: ['rays'], draw: ['vert'] }
+        }
+      },
+      decomp: {
+        order: ['par', 'perp'],
+        interval: 2200,
+        steps: {
+          all: { context: [], dim: [], hidden: [], draw: [] },
+          par: { context: ['rail', 'vec-v'], dim: ['perp'], hidden: [], draw: ['par'] },
+          perp: { context: ['rail', 'vec-v', 'par'], dim: [], hidden: [], draw: ['perp'] }
+        }
+      },
+      closest: {
+        order: ['legs', 'hyp'],
+        interval: 2200,
+        steps: {
+          all: { context: [], dim: [], hidden: [], draw: [] },
+          legs: { context: ['rail'], dim: ['hyp'], hidden: [], draw: ['legs'] },
+          hyp: { context: ['rail', 'legs'], dim: [], hidden: [], draw: ['hyp'] }
+        }
+      }
+    };
+
+    for (const fig of document.querySelectorAll('.cue-fig[data-cue-id]')) {
+      const id = fig.dataset.cueId;
+      const cfg = configs[id];
+      const svg = fig.querySelector('svg');
+      if (!cfg || !svg) continue;
+
+      const stepBtns = Array.from(document.querySelectorAll(`[data-cue-target="${id}"][data-cue-step]`));
+      const playAllBtn = fig.querySelector('[data-cue-action="play-all"]');
+      const resetBtn = fig.querySelector('[data-cue-action="reset"]');
+      const groups = new Map();
+      for (const g of svg.querySelectorAll('[data-group]')) {
+        groups.set(g.dataset.group, g);
+      }
+
+      let timers = [];
+      let rafId = null;
+      function clearTimers() {
+        for (const tid of timers) clearTimeout(tid);
+        timers = [];
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function setShrinkPos(el, x, y) {
+        if (el.tagName.toLowerCase() === 'circle') {
+          el.setAttribute('cx', String(x));
+          el.setAttribute('cy', String(y));
+        } else {
+          el.setAttribute('x2', String(x));
+          el.setAttribute('y2', String(y));
+        }
+      }
+
+      function resetShrinkTargets() {
+        for (const el of svg.querySelectorAll('[data-shrink-from][data-shrink-to]')) {
+          const [tx, ty] = el.dataset.shrinkTo.split(',').map(Number);
+          setShrinkPos(el, tx, ty);
+        }
+      }
+
+      function applyState(step, animate) {
+        const stateCfg = cfg.steps[step] || cfg.steps.all;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        resetShrinkTargets();
+
+        for (const btn of stepBtns) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.cueStep === step));
+        }
+
+        for (const [name, g] of groups.entries()) {
+          g.classList.remove('is-dim', 'is-context', 'is-hidden');
+          if (stateCfg.hidden.includes(name)) g.classList.add('is-hidden');
+          else if (stateCfg.dim.includes(name)) g.classList.add('is-dim');
+          else if (stateCfg.context.includes(name)) g.classList.add('is-context');
+
+          for (const el of g.querySelectorAll('.draw-line, .fade-part, .anim-shift')) {
+            el.classList.remove('is-drawing');
+          }
+        }
+
+        if (!animate || !stateCfg.draw.length) return;
+
+        const shrinkItems = [];
+        for (const name of stateCfg.draw) {
+          const g = groups.get(name);
+          if (!g) continue;
+          for (const el of g.querySelectorAll('.draw-line')) {
+            const len = typeof el.getTotalLength === 'function' ? Math.ceil(el.getTotalLength()) : 220;
+            el.style.setProperty('--dash-len', String(len));
+          }
+          for (const el of g.querySelectorAll('[data-shrink-from][data-shrink-to]')) {
+            const [fx, fy] = el.dataset.shrinkFrom.split(',').map(Number);
+            const [tx, ty] = el.dataset.shrinkTo.split(',').map(Number);
+            shrinkItems.push({ el, fx, fy, tx, ty });
+          }
+        }
+
+        void fig.offsetWidth;
+
+        for (const name of stateCfg.draw) {
+          const g = groups.get(name);
+          if (!g) continue;
+          for (const el of g.querySelectorAll('.draw-line, .fade-part, .anim-shift')) {
+            el.classList.add('is-drawing');
+          }
+        }
+
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (shrinkItems.length && !reducedMotion) {
+          const duration = 850;
+          const startTime = performance.now();
+          for (const item of shrinkItems) {
+            setShrinkPos(item.el, item.fx, item.fy);
+          }
+          const tick = (now) => {
+            const raw = Math.min(1, (now - startTime) / duration);
+            const ease = 1 - (1 - raw) ** 3;
+            for (const item of shrinkItems) {
+              const x = item.fx + (item.tx - item.fx) * ease;
+              const y = item.fy + (item.ty - item.fy) * ease;
+              setShrinkPos(item.el, x.toFixed(2), y.toFixed(2));
+            }
+            if (raw < 1) {
+              rafId = requestAnimationFrame(tick);
+            } else {
+              rafId = null;
+            }
+          };
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function triggerStep(step) {
+        clearTimers();
+        if (playAllBtn) playAllBtn.setAttribute('aria-pressed', 'false');
+        applyState(step, true);
+      }
+
+      for (const btn of stepBtns) {
+        btn.addEventListener('click', () => triggerStep(btn.dataset.cueStep));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerStep(btn.dataset.cueStep);
+          }
+        });
+      }
+
+      if (playAllBtn) {
+        playAllBtn.addEventListener('click', () => {
+          clearTimers();
+          playAllBtn.setAttribute('aria-pressed', 'true');
+          cfg.order.forEach((step, idx) => {
+            if (idx === 0) applyState(step, true);
+            else timers.push(setTimeout(() => applyState(step, true), idx * cfg.interval));
+          });
+          timers.push(setTimeout(() => {
+            playAllBtn.setAttribute('aria-pressed', 'false');
+            applyState('all', false);
+          }, cfg.order.length * cfg.interval + 200));
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          clearTimers();
+          if (playAllBtn) playAllBtn.setAttribute('aria-pressed', 'false');
+          applyState('all', false);
+        });
+      }
+
+      applyState('all', false);
+    }
   }
 })();

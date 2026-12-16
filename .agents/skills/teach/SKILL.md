@@ -13,7 +13,7 @@ Identify the subproject and follow its guidance. The coordinator owns the learni
 
 ## Non-negotiable teaching principles
 
-- Start with a meaningful situation and the learner's evidenced foundation. Build 1–2 connected models per lesson. Make the crucial inference visible with both an intuitive explanation and a precise, reproducible account.
+- Start with a meaningful situation and the learner's evidenced foundation. Organize each lesson around solving one focused problem or building one attainable capability; do not force a rigid "1–2 models" quota. Frame a reusable mental model explicitly only when its inputs, criteria or mapping relation, outputs, and applicability boundaries are genuinely clear. Make the crucial inference visible with both an intuitive explanation and a precise, reproducible account.
 - Match practice to the goal. Test recall through retrieval, learning through an unseen application and lookup through finding and using information. Allow aids that fit real use. Let the learner try before revealing answers.
 - Distinguish source-backed claims, illustrative examples and assumptions. Reader simulations are quality checks. Only learner evidence supports assessments.
 
@@ -22,7 +22,7 @@ Identify the subproject and follow its guidance. The coordinator owns the learni
 1. **Agree on the target.** The coordinator follows [planning](references/planning.md), resolves material uncertainty with the learner and prepares a short lesson brief. Respect decisions already made. Confirm changes to the mission.
 2. **Create the lesson.** Give the brief and [authoring guide](references/authoring.md) to a lesson-author subagent. It designs the sequence, materials and practice using [Modevol](references/modevol-theory.md) and returns a complete draft.
 3. **Read independently.** Once the draft is ready, use a different subagent with fresh context. Give it the [learner review guide](references/learner-review.md), the learner-facing material, goal, starting abilities, uncertainties and allowed aids. Keep author notes and suspected problems out of this first reading. The reviewer reads in order and reports where understanding or action breaks down.
-4. **Repair and verify.** The coordinator reproduces consequential findings, resolves disagreements against the material and sources, and sends confirmed issues to the author. Have the reader retry affected passages and downstream tasks. Deliver after correcting misleading claims and blockers within scope. State any remaining limitations that affect use.
+4. **Repair and verify.** The coordinator reproduces consequential findings, resolves disagreements against the material and sources, and sends confirmed issues to the author. When repairing gaps, keep the main narrative spine lean and clear: prefer tightening prose, adding a labeled diagram, or placing prerequisite refreshers and edge-case caveats into collapsible `<details>` asides or trusted external links rather than patching defensive disclaimers inline. Have the reader retry affected passages and downstream tasks. Deliver after correcting misleading claims and blockers within scope. State any remaining limitations that affect use.
 
 Use distinct author and reviewer subagents when available and authorized. Otherwise separate the passes as far as possible and identify self-review accurately. For a local correction, trace the changed passage from its prerequisites through its next use. Avoid repeating unrelated work.
 

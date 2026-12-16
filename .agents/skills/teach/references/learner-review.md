@@ -11,6 +11,7 @@ At each transition, reconstruct the next action or conclusion using only what th
 - Which object does each word, label or symbol refer to? Could two sensible readings give different results? Demonstrate both when possible. Flag informal language when it hides a condition and technical language when it demands an unexplained distinction.
 - Can the learner find the needed definition, example or control at this moment? Does a figure make the decisive relation visible? Try following the text without the figure, then compare labels, scale, units and direction. Check the intended reading sizes when possible.
 - Does the material let the reader distinguish plausible alternatives? Identify missing evidence, distracting detail or a misleading analogy by explaining what the learner might do differently as a result.
+- **Cognitive load, clarity & spine pollution:** Check whether inline verbosity, redundant restatements, prerequisite refreshers, or defensive edge-case disclaimers hijack the main spine so the reader loses track of what the section is solving. Flag spatial/geometric passages that rely on more than 2 sentences of dense prose where a labeled diagram would make the relation immediate, and flag clipped QA-checklist imperative tone or forced, empty "model" labels.
 
 ## Try the task, then verify
 
@@ -20,6 +21,6 @@ For an interactive claim, compare a boundary case with a nearby case. Apply the 
 
 ## Return findings to the coordinator
 
-Lead with issues that block progress or teach a false rule. For each, give the location, the reader's plausible interpretation or attempted action, its consequence, and the smallest repair with a way to verify it. Separate observed errors from predicted confusion. A useful finding might read “At step 2, both dials are labeled gain. Turning the left one changes the input level while the answer assumes the right one. Name the output dial and mark it on the drawing.”
+Lead with issues that block progress, teach a false rule, or bury the main spine under avoidable prose. For each, give the location, the reader's plausible interpretation or attempted action, its consequence, and the smallest repair with a way to verify it—preferring **tightening/cutting, drawing a diagram, folding into `<details>`, or linking a trusted source** over patching more caveat prose into the main narrative. Separate observed errors from predicted confusion. A useful finding might read “At step 2, both dials are labeled gain. Turning the left one changes the input level while the answer assumes the right one. Name the output dial and mark it on the drawing.”
 
 Summarize coverage, the independent result and unresolved limits. If nothing consequential surfaced, report that with the checks performed. On a revision, repeat the affected path through its next use, checking that the fix works before later hints appear. Keep the report concise even when the reading was exhaustive.

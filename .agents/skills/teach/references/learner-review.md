@@ -12,6 +12,7 @@ At each transition, reconstruct the next action or conclusion using only what th
 - Can the learner find the needed definition, example or control at this moment? Does a figure make the decisive relation visible? Try following the text without the figure, then compare labels, scale, units and direction. Check the intended reading sizes when possible.
 - Does the material let the reader distinguish plausible alternatives? Identify missing evidence, distracting detail or a misleading analogy by explaining what the learner might do differently as a result.
 - **Cognitive load, clarity & spine pollution:** Check whether inline verbosity, redundant restatements, prerequisite refreshers, or defensive edge-case disclaimers hijack the main spine so the reader loses track of what the section is solving. Flag spatial/geometric passages that rely on more than 2 sentences of dense prose where a labeled diagram would make the relation immediate, and flag clipped QA-checklist imperative tone or forced, empty "model" labels.
+- **Narrative & cognitive continuity:** At every section transition, subheading, and formula box, check whether the reader knows *what was just concluded*, *why we are entering the next step now*, and *how each formula symbol maps back to the example just computed*. Flag abrupt topic drops, unclosed descriptions without a "so what?", unmapped formula jumps, and "why" questions about phenomena (e.g., negative values or edge cases) that the reader has not yet seen occur.
 
 ## Try the task, then verify
 

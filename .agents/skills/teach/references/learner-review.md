@@ -6,13 +6,14 @@ Work read-only from the learner's goal, supported starting abilities, uncertaint
 
 Open the rendered material when available. Read sentence by sentence, including captions, graphs, code comments, controls and instructions in the order a learner meets them. Keep optional answers closed. If only source text is available, separate visible content from solutions and flag any limits on judging layout or interaction.
 
-At each transition, reconstruct the next action or conclusion using only what this reader knows so far. Draw the construction, predict the change, paraphrase the claim or perform the step. Pay attention to what the reader must remember from earlier sections. When a gap appears, mark the **first point of uncertainty** before continuing. A later explanation can show where to move help, but cannot supply it retroactively.
+Read the main path with optional help closed. At each change of topic, can you tell what you gained and why the next question matters? Mark the first place you have to guess, search, hold several disconnected details or reread a repeated transition. Check whether a visual could carry a dense spatial description. Report the specific effort and what could be removed or shown more directly.
 
-- Which object does each word, label or symbol refer to? Could two sensible readings give different results? Demonstrate both when possible. Flag informal language when it hides a condition and technical language when it demands an unexplained distinction.
-- Can the learner find the needed definition, example or control at this moment? Does a figure make the decisive relation visible? Try following the text without the figure, then compare labels, scale, units and direction. Check the intended reading sizes when possible.
-- Does the material let the reader distinguish plausible alternatives? Identify missing evidence, distracting detail or a misleading analogy by explaining what the learner might do differently as a result.
-- **Cognitive load, clarity & spine pollution:** Check whether inline verbosity, redundant restatements, prerequisite refreshers, or defensive edge-case disclaimers hijack the main spine so the reader loses track of what the section is solving. Flag spatial/geometric passages that rely on more than 2 sentences of dense prose where a labeled diagram would make the relation immediate, and flag clipped QA-checklist imperative tone or forced, empty "model" labels.
-- **Narrative & cognitive continuity:** At every section transition, subheading, and formula box, check whether the reader knows *what was just concluded*, *why we are entering the next step now*, and *how each formula symbol maps back to the example just computed*. Flag abrupt topic drops, unclosed descriptions without a "so what?", unmapped formula jumps, and "why" questions about phenomena (e.g., negative values or edge cases) that the reader has not yet seen occur.
+## Probe the consequential steps
+
+- At a key inference, cover the result. Name the last supported fact, attempt the next step and point to the sentence, example or diagram that licenses it. Record the first missing link. A later answer cannot supply it retroactively. Limit this close check to decisions needed downstream or likely to produce a false rule.
+- Try a second plausible reading or a counterexample. Draw both constructions or calculate both outcomes. For quantitative material use the [mathematics checks](domains/mathematics.md).
+- Revisit uncertain prerequisites with help open. Can the reader find it at the point of need, resolve the question and resume? A deeper derivation can stay optional when the main path supports the intended action.
+- Follow a visual at normal speed. Identify where your eyes start, which change to follow and what remains for comparison. Check the [guided animation example](materials/guided-animation.md) for playback tests when relevant. Distinguish observed flashing or missing labels from predicted fatigue. Give actual learner feedback priority over simulated ease.
 
 ## Try the task, then verify
 

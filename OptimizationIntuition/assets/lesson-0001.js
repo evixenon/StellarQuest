@@ -184,203 +184,196 @@
   }
 
   function initCueDiagrams() {
-    const configs = {
-      'vec-norm': {
-        order: ['shift', 'norm'],
-        interval: 2300,
-        steps: {
-          all: { context: [], dim: [], hidden: [], draw: [] },
-          shift: { context: [], dim: ['norm-panel'], hidden: [], draw: ['shift-panel'] },
-          norm: { context: ['shift-panel'], dim: [], hidden: [], draw: ['norm-panel'] }
-        }
-      },
-      ruler: {
-        order: ['ruler', 'horiz', 'vert'],
-        interval: 2200,
-        steps: {
-          all: { context: [], dim: [], hidden: ['rays'], draw: [] },
-          ruler: { context: [], dim: ['horiz', 'vert'], hidden: [], draw: ['ruler', 'rays'] },
-          horiz: { context: ['ruler'], dim: ['vec-v', 'vert'], hidden: ['rays'], draw: ['horiz'] },
-          vert: { context: ['ruler', 'horiz'], dim: ['vec-v'], hidden: ['rays'], draw: ['vert'] }
-        }
-      },
-      decomp: {
-        order: ['par', 'perp'],
-        interval: 2200,
-        steps: {
-          all: { context: [], dim: [], hidden: [], draw: [] },
-          par: { context: ['rail', 'vec-v'], dim: ['perp'], hidden: [], draw: ['par'] },
-          perp: { context: ['rail', 'vec-v', 'par'], dim: [], hidden: [], draw: ['perp'] }
-        }
-      },
-      closest: {
-        order: ['legs', 'hyp'],
-        interval: 2200,
-        steps: {
-          all: { context: [], dim: [], hidden: [], draw: [] },
-          legs: { context: ['rail'], dim: ['hyp'], hidden: [], draw: ['legs'] },
-          hyp: { context: ['rail', 'legs'], dim: [], hidden: [], draw: ['hyp'] }
-        }
-      }
-    };
-
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     for (const fig of document.querySelectorAll('.cue-fig[data-cue-id]')) {
       const id = fig.dataset.cueId;
-      const cfg = configs[id];
-      const svg = fig.querySelector('svg');
-      if (!cfg || !svg) continue;
+      const steps = diagramSteps(fig, id);
+      if (!steps.length) continue;
+      const buttons = document.querySelectorAll(`[data-cue-target="${id}"][data-cue-step]`);
+      const play = fig.querySelector('[data-cue-action="play-all"]');
+      const reset = fig.querySelector('[data-cue-action="reset"]');
+      const rays = fig.querySelector('[data-group="rays"]');
+      let frame;
 
-      const stepBtns = Array.from(document.querySelectorAll(`[data-cue-target="${id}"][data-cue-step]`));
-      const playAllBtn = fig.querySelector('[data-cue-action="play-all"]');
-      const resetBtn = fig.querySelector('[data-cue-action="reset"]');
-      const groups = new Map();
-      for (const g of svg.querySelectorAll('[data-group]')) {
-        groups.set(g.dataset.group, g);
+      function select(step, playing) {
+        for (const button of buttons) {
+          button.setAttribute('aria-pressed', String(button.dataset.cueStep === step));
+        }
+        play?.setAttribute('aria-pressed', String(playing));
+        rays?.classList.toggle('is-hidden', step !== 'ruler');
       }
 
-      let timers = [];
-      let rafId = null;
-      function clearTimers() {
-        for (const tid of timers) clearTimeout(tid);
-        timers = [];
-        if (rafId !== null) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
+      function showAll() {
+        cancelAnimationFrame(frame);
+        select(null, false);
+        for (const step of steps) step.render(step.duration);
       }
 
-      function setShrinkPos(el, x, y) {
-        if (el.tagName.toLowerCase() === 'circle') {
-          el.setAttribute('cx', String(x));
-          el.setAttribute('cy', String(y));
-        } else {
-          el.setAttribute('x2', String(x));
-          el.setAttribute('y2', String(y));
-        }
-      }
+      function start(index, continuous = false) {
+        cancelAnimationFrame(frame);
+        if (continuous && reduced.matches) return showAll();
+        // Keep completed constructions in place when jumping directly to a sentence.
+        steps.forEach((step, i) => step.render(i < index ? step.duration : 0));
+        const step = steps[index];
+        select(step.name, continuous);
+        if (reduced.matches) return step.render(step.duration);
 
-      function resetShrinkTargets() {
-        for (const el of svg.querySelectorAll('[data-shrink-from][data-shrink-to]')) {
-          const [tx, ty] = el.dataset.shrinkTo.split(',').map(Number);
-          setShrinkPos(el, tx, ty);
-        }
-      }
-
-      function applyState(step, animate) {
-        const stateCfg = cfg.steps[step] || cfg.steps.all;
-        if (rafId !== null) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-        resetShrinkTargets();
-
-        for (const btn of stepBtns) {
-          btn.setAttribute('aria-pressed', String(btn.dataset.cueStep === step));
-        }
-
-        for (const [name, g] of groups.entries()) {
-          g.classList.remove('is-dim', 'is-context', 'is-hidden');
-          if (stateCfg.hidden.includes(name)) g.classList.add('is-hidden');
-          else if (stateCfg.dim.includes(name)) g.classList.add('is-dim');
-          else if (stateCfg.context.includes(name)) g.classList.add('is-context');
-
-          for (const el of g.querySelectorAll('.draw-line, .fade-part, .anim-shift')) {
-            el.classList.remove('is-drawing');
+        const begin = performance.now();
+        function tick(now) {
+          const elapsed = now - begin;
+          step.render(elapsed);
+          if (elapsed < step.duration) frame = requestAnimationFrame(tick);
+          else if (continuous) {
+            if (index + 1 < steps.length) start(index + 1, true);
+            else showAll();
           }
         }
-
-        if (!animate || !stateCfg.draw.length) return;
-
-        const shrinkItems = [];
-        for (const name of stateCfg.draw) {
-          const g = groups.get(name);
-          if (!g) continue;
-          for (const el of g.querySelectorAll('.draw-line')) {
-            const len = typeof el.getTotalLength === 'function' ? Math.ceil(el.getTotalLength()) : 220;
-            el.style.setProperty('--dash-len', String(len));
-          }
-          for (const el of g.querySelectorAll('[data-shrink-from][data-shrink-to]')) {
-            const [fx, fy] = el.dataset.shrinkFrom.split(',').map(Number);
-            const [tx, ty] = el.dataset.shrinkTo.split(',').map(Number);
-            shrinkItems.push({ el, fx, fy, tx, ty });
-          }
-        }
-
-        void fig.offsetWidth;
-
-        for (const name of stateCfg.draw) {
-          const g = groups.get(name);
-          if (!g) continue;
-          for (const el of g.querySelectorAll('.draw-line, .fade-part, .anim-shift')) {
-            el.classList.add('is-drawing');
-          }
-        }
-
-        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (shrinkItems.length && !reducedMotion) {
-          const duration = 850;
-          const startTime = performance.now();
-          for (const item of shrinkItems) {
-            setShrinkPos(item.el, item.fx, item.fy);
-          }
-          const tick = (now) => {
-            const raw = Math.min(1, (now - startTime) / duration);
-            const ease = 1 - (1 - raw) ** 3;
-            for (const item of shrinkItems) {
-              const x = item.fx + (item.tx - item.fx) * ease;
-              const y = item.fy + (item.ty - item.fy) * ease;
-              setShrinkPos(item.el, x.toFixed(2), y.toFixed(2));
-            }
-            if (raw < 1) {
-              rafId = requestAnimationFrame(tick);
-            } else {
-              rafId = null;
-            }
-          };
-          rafId = requestAnimationFrame(tick);
-        }
+        frame = requestAnimationFrame(tick);
       }
 
-      function triggerStep(step) {
-        clearTimers();
-        if (playAllBtn) playAllBtn.setAttribute('aria-pressed', 'false');
-        applyState(step, true);
-      }
-
-      for (const btn of stepBtns) {
-        btn.addEventListener('click', () => triggerStep(btn.dataset.cueStep));
-        btn.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            triggerStep(btn.dataset.cueStep);
+      for (const button of buttons) {
+        const index = steps.findIndex(step => step.name === button.dataset.cueStep);
+        if (index < 0) continue;
+        button.addEventListener('click', () => start(index));
+        if (button.tagName !== 'BUTTON') button.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (!event.repeat) start(index);
           }
         });
       }
-
-      if (playAllBtn) {
-        playAllBtn.addEventListener('click', () => {
-          clearTimers();
-          playAllBtn.setAttribute('aria-pressed', 'true');
-          cfg.order.forEach((step, idx) => {
-            if (idx === 0) applyState(step, true);
-            else timers.push(setTimeout(() => applyState(step, true), idx * cfg.interval));
-          });
-          timers.push(setTimeout(() => {
-            playAllBtn.setAttribute('aria-pressed', 'false');
-            applyState('all', false);
-          }, cfg.order.length * cfg.interval + 200));
-        });
-      }
-
-      if (resetBtn) {
-        resetBtn.addEventListener('click', () => {
-          clearTimers();
-          if (playAllBtn) playAllBtn.setAttribute('aria-pressed', 'false');
-          applyState('all', false);
-        });
-      }
-
-      applyState('all', false);
+      play?.addEventListener('click', () => start(0, true));
+      reset?.addEventListener('click', showAll);
+      reduced.addEventListener('change', showAll);
+      showAll();
     }
+  }
+
+  function diagramSteps(fig, id) {
+    const steps = [];
+    function group(name) {
+      const root = fig.querySelector(`[data-group="${name}"]`);
+      return {
+        root,
+        lines: root.querySelectorAll('line'),
+        dots: root.querySelectorAll('circle'),
+        labels: root.querySelectorAll('text'),
+        angle: root.querySelector('path')
+      };
+    }
+
+    let actions;
+    function segment(name, duration) {
+      const cues = [];
+      actions = cues;
+      steps.push({ name, duration, render: time => cues.forEach(run => run(time)) });
+    }
+
+    function cue(at, duration, elements, move) {
+      let previous;
+      actions.push(time => {
+        const progress = time < at ? -1 : duration ? Math.min(1, (time - at) / duration) : 1;
+        if (progress === previous) return;
+        previous = progress;
+        for (const el of elements) el.classList.toggle('is-hidden', progress <= 0);
+        if (move && progress > 0) move(progress * progress * (3 - 2 * progress));
+      });
+    }
+
+    function reveal(at, ...elements) {
+      cue(at, 0, elements);
+    }
+
+    // Move the actual endpoint so dashed strokes and arrowheads follow the construction.
+    function movePoint(el, keys, from, to, at, duration) {
+      cue(at, duration, [el], progress => {
+        keys.forEach((key, i) => el.setAttribute(key,
+          progress === 1 ? to[i] : from[i] + (to[i] - from[i]) * progress));
+      });
+    }
+
+    function draw(line, at, duration, reverse = false) {
+      const from = reverse ? ['x2', 'y2'] : ['x1', 'y1'];
+      const to = reverse ? ['x1', 'y1'] : ['x2', 'y2'];
+      const coords = keys => keys.map(key => Number(line.getAttribute(key)));
+      movePoint(line, to, coords(from), coords(to), at, duration);
+    }
+
+    if (id === 'vec-norm') {
+      const shift = group('shift-panel');
+      const [right, up, guideA, guideB] = shift.root.querySelectorAll('g.fade-part line');
+      const arrow = shift.root.querySelector('.anim-shift');
+      segment('shift', 5200);
+      draw(guideA, 300, 1400);
+      draw(guideB, 300, 1400);
+      cue(300, 1400, [arrow], p => {
+        if (p === 1) arrow.removeAttribute('transform');
+        else arrow.setAttribute('transform', `translate(${37 * (1 - p)} ${-74 * (1 - p)})`);
+      });
+      reveal(1700, shift.dots[3], shift.labels[3]);
+      draw(right, 2050, 700);
+      reveal(2750, shift.labels[5]);
+      draw(up, 3000, 850);
+      reveal(3850, shift.labels[6], shift.angle);
+      reveal(4200, shift.labels[7]);
+
+      const norm = group('norm-panel');
+      segment('norm', 4100);
+      reveal(300, norm.labels[7]);
+      for (const el of norm.root.querySelectorAll('[data-shrink-from]')) {
+        const keys = el.localName === 'circle' ? ['cx', 'cy'] : ['x2', 'y2'];
+        movePoint(el, keys, el.dataset.shrinkFrom.split(',').map(Number),
+          el.dataset.shrinkTo.split(',').map(Number), 700, 1600);
+      }
+      for (const line of norm.root.querySelectorAll('g.fade-part line')) draw(line, 2450, 450);
+      reveal(3000, norm.labels[3], norm.labels[4]);
+    } else if (id === 'ruler') {
+      const rays = group('rays');
+      segment('ruler', 4600);
+      reveal(250, rays.labels[0]);
+      for (const ray of Array.from(rays.lines).slice(1)) draw(ray, 550, 1250);
+      reveal(1850, rays.dots[0], rays.angle);
+      draw(rays.lines[0], 2300, 1100);
+      reveal(3450, rays.labels[1]);
+
+      for (const name of ['horiz', 'vert']) {
+        const { lines, dots, labels, angle } = group(name);
+        const horizontal = name === 'horiz';
+        segment(name, 5600);
+        draw(lines[0], 250, 1100);
+        if (horizontal) reveal(1350, dots[0], labels[0], labels[1]);
+        else reveal(1350, labels[0]);
+        draw(lines[1], 1750, 1000);
+        reveal(2750, dots[horizontal ? 1 : 0]);
+        reveal(3000, angle);
+        draw(lines[2], 3500, 1000);
+        reveal(4500, labels[2]);
+        if (!horizontal) reveal(4850, labels[1]);
+      }
+    } else if (id === 'decomp') {
+      const par = group('par');
+      const perp = group('perp');
+      segment('par', 3400);
+      draw(par.lines[0], 350, 1600);
+      reveal(1950, par.dots[1], par.labels[2]);
+      reveal(2300, par.labels[1]);
+      segment('perp', 3000);
+      draw(perp.lines[0], 300, 1050);
+      reveal(1350, perp.angle);
+      reveal(1700, perp.labels[0]);
+    } else if (id === 'closest') {
+      const legs = group('legs');
+      const hyp = group('hyp');
+      segment('legs', 4300);
+      draw(legs.lines[0], 300, 1050, true);
+      reveal(1350, legs.dots[0], legs.labels[0], legs.labels[3]);
+      draw(legs.lines[1], 1750, 1250);
+      reveal(3000, legs.labels[4]);
+      reveal(3250, legs.angle);
+      segment('hyp', 3000);
+      draw(hyp.lines[0], 300, 1400);
+      reveal(1750, hyp.labels[0]);
+    }
+    return steps;
   }
 })();

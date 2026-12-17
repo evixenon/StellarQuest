@@ -59,23 +59,23 @@
     <header class="lesson-header">
       <p class="meta">Lesson 0001 · Optimization Intuition · Vectors, Dot Product &amp; Projection</p>
       <h1>从球的折返到最近点：向量、点积与投影</h1>
-      <p class="lede">整个课程要解决的问题，是从带噪声的多帧相机观测里重建运动轨迹，并判断一次异常跳动究竟是真实物理还是跟踪故障。本课先从最核心的第一步入手：当球疑似折返或偏离直轨时，怎样用向量与点积读出方向变化，并把偏离轨道的观测落到直线上唯一的最近点？</p>
+      <p class="lede">相机拍到球突然往回走了一步。奇怪的是，这一步离原来的直线一点也不远。怎样让程序看出这次折返？把下一步投到上一步所在的直线上，看看<strong>垂足落在前方还是后方，箭头尖端又离垂足多远</strong>。</p>
     </header>
 
     <section aria-labelledby="sec-hook">
       <h2 id="sec-hook">01 · 只留下两段距离，还能看出球掉头了吗？</h2>
-      <p>跟踪器连续三帧拍到了球，试着猜猜：只靠相邻两帧的间距，程序能分清“继续往前”和“等步长折返”吗？在下面选出直觉再切换三种轨迹，看看最后两帧重合时又留下了什么悬念。</p>
+      <p>跟踪器只留下两个数，前后两步的长度都是 <code>1</code>。你能猜出第三帧的球心在哪儿吗？先选一个答案，再切换三条轨迹。</p>
       <div id="track-lab"></div>
-      <p>只看距离会丢掉正负号，于是 <code>0 → 1 → 2</code> 和 <code>0 → 1 → 0</code> 的步长读数都是 <code>1, 1</code>。保留<strong>终点减起点</strong>的符号，第二步才分出 <code>+1</code> 和 <code>−1</code>；而当后两帧位置相同（<code>0 → 1 → 1</code>）时，净位移为零，既可能是静止，也可能是离开后又折回。因此，单纯看帧间距离丢掉了方向，我们无法据此判断球有没有掉头；必须把“走多远”和“往哪走”打包在一起记录。</p>
+      <p><code>0 → 1 → 2</code> 和 <code>0 → 1 → 0</code> 的步长都是 <code>1, 1</code>。用<strong>终点减起点</strong>，第二步就分出了 <code>+1</code> 和 <code>−1</code>。换成 <code>0 → 1 → 1</code>，第二步的净位移为零。两帧之间球一直没动，还是出去又回来了？仅凭这两个位置分不清。</p>
       <details class="aside-note">
-        <summary>一维数轴小结：三维空间没有天然“前方”时怎么办？</summary>
-        <p>在一维数轴上可以人为规定向右为正。到了二维或三维空间里没有天然的“前方”，我们只要把<strong>上一步的非零位移方向</strong>当作这一瞬间的临时正方向，就能把“继续前进还是掉头”重新变成带正负号的读数。</p>
+        <summary>换到三维，哪边算“前”？</summary>
+        <p>把上一步的非零位移当作一把尺，尺的零点放在第二帧球心，正方向沿上一步。哪怕球斜着飞，也能在这把尺上读出前后。</p>
       </details>
     </section>
 
     <section aria-labelledby="sec-vec">
-      <h2 id="sec-vec">02 · 从球在哪里，到球往哪走、有多远</h2>
-      <p>一维数轴上靠正负号就能分清前后，但球是在二维、三维空间里运动的——怎样用数学语言同时记下“往哪走”和“走多远”？这就是引入<strong>向量（vector）</strong>的原因。要看清“球这一步怎么走的”，关键是把起点移回原点、只看相对变化。把球放回二维平面（单位：米），两帧球心分别在 <code>A = (1, 2)</code> 和 <code>B = (4, 6)</code>。<span class="cue-phrase" role="button" tabindex="0" data-cue-target="vec-norm" data-cue-step="shift" aria-pressed="false" title="点击在图中高亮位移平移与 3-4-5 模长"><span class="cue-icon" aria-hidden="true">▶</span>把球心位移 <code>d = B − A</code> 从 <code>A → B</code> 平移到原点 <code>O → D = (3, 4)</code>，构成向右 3、向上 4、斜边长 5 的直角三角形</span>；<span class="cue-phrase" role="button" tabindex="0" data-cue-target="vec-norm" data-cue-step="norm" aria-pressed="false" title="点击在图中高亮归一化到单位圆"><span class="cue-icon" aria-hidden="true">▶</span>再把这根长为 5 的箭头同向缩小 5 倍，落到半径为 1 的单位圆上，就得到只保留纯方向的单位向量 <code>d̂ = (0.6, 0.8)</code></span>。</p>
+      <h2 id="sec-vec">02 · 从两帧位置画出一步位移</h2>
+      <p>在同一平面坐标系里，两帧球心分别为 <code>A = (1, 2)</code> 和 <code>B = (4, 6)</code>，单位是米。<span class="cue-phrase" role="button" tabindex="0" data-cue-target="vec-norm" data-cue-step="shift" aria-pressed="false" title="点击在图中高亮位移平移与 3-4-5 模长"><span class="cue-icon" aria-hidden="true">▶</span>把位移向量 <code>d = B − A</code> 从 <code>A</code> 平移到原点，箭头仍向右 3、向上 4，两端相距 5 米。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="vec-norm" data-cue-step="norm" aria-pressed="false" title="点击在图中高亮归一化到单位圆"><span class="cue-icon" aria-hidden="true">▶</span>把 <code>(3, 4)</code> 除以 5，箭头尖端就落在单位圆上，得到同向的单位向量 <code>d̂ = (0.6, 0.8)</code>。</span></p>
       <figure class="figure cue-fig" data-cue-id="vec-norm">
         <svg class="oi-diagram" viewBox="0 0 640 296" style="max-width:40rem" role="img" aria-labelledby="vec-norm-title vec-norm-desc">
           <title id="vec-norm-title">位移的平移不变性、3-4-5 模长与单位圆归一化</title>
@@ -171,21 +171,21 @@
           <button type="button" class="anim-ctrl-btn" data-cue-action="play-all" aria-pressed="false">▶ 连播</button>
           <button type="button" class="anim-ctrl-btn" data-cue-action="reset">↺ 全图</button>
         </div>
-        <figcaption class="figcap">左：把位移箭头从 A→B 平移到原点 O→D，只看相对变化；右：把 (3, 4) 除以模长 5，得到落在单位圆上的纯方向指针 d̂ = (0.6, 0.8)。</figcaption>
+        <figcaption class="figcap">左图中 A 和 B 一起平移，两点之差不变。右图中箭头缩短了，朝向没变。</figcaption>
       </figure>
 
       <div class="layer-pair">
         <div class="layer-card">
-          <span class="tag">小白版 · 平移自由度与零向量边界</span>
-          <p>位移箭头可以从 <code>A</code> 搬到原点，是因为只关心“走了多少变化量”；但一旦要问“球此刻离轨道多远”，就得重新记住原点和位置。另外，长度为 <code>0</code> 的零向量缩不成半径 <code>1</code> 的指针，没有方向。</p>
+          <span class="tag">直觉 · 零位移能指方向吗？</span>
+          <p>如果两帧球心重合，箭头就缩成了一个点。它的长度是零，没法用它来定义“前方”。</p>
         </div>
         <div class="layer-card">
-          <span class="tag">专业版 · 位移、模长与归一化</span>
+          <span class="tag">定义 · 位移、模长与归一化</span>
           <p>同一参考系下，<strong>位移向量（displacement vector）</strong>定义为 <code>d = B − A</code>，对整体平移不变；<strong>欧氏模长（Euclidean norm）</strong>为 <code>‖d‖ = √(d<sub>x</sub>² + d<sub>y</sub>²)</code>。非零向量作<strong>归一化（normalization）</strong>得到<strong>单位向量（unit vector）</strong> <code>d̂ = d / ‖d‖</code>，模长恒为 <code>1</code> 并消去物理单位。</p>
         </div>
       </div>
 
-      <p>如果两帧时间间隔是 <code>Δt = 1 s</code>，平均速度就是 <code>v = d / Δt = (3, 4) m/s</code>，模长 <code>5 m/s</code>（若 <code>Δt = 2 s</code>，则速度减半为 <code>(1.5, 2) m/s</code>）。现在我们手里有了球的运动方向和速度向量 <code>v = (3, 4)</code>；接下来要解决的问题是：怎样把“它顺着还是逆着某条轨道走”算成一个带正负号的数？</p>
+      <p>两帧相隔 <code>Δt = 1 s</code> 时，平均速度 <code>v = d / Δt = (3, 4) m/s</code>。同样的位移若用了 <code>2 s</code>，平均速度就减半。下面沿用 <code>1 s</code> 的例子。</p>
 
       <details class="aside-note">
         <summary>前置回顾 · 为什么长度用平方和开根号，三维怎么算？</summary>
@@ -193,15 +193,15 @@
       </details>
       <details class="aside-note">
         <summary>工程边界 · 为什么两帧必须在同一坐标系里相减？</summary>
-        <p>全局平移不变性 <code>(B + c) − (A + c) = B − A</code> 的前提，是两帧都在<strong>同一组互相垂直、尺度一致的坐标轴</strong>下测量。如果相机自己在移动或转动，画面像素直接相减会混入相机运动和透视形变，必须先做坐标对齐。</p>
+        <p>给两个位置加上同一个偏移量 <code>c</code>，它会在相减时抵消，即 <code>(B + c) − (A + c) = B − A</code>。如果相机在移动，两帧受到的影响可能不同。要计算以米为单位的位移，先把两次定位结果换算到同一个有实际尺度的坐标系。</p>
       </details>
     </section>
 
     <section aria-labelledby="sec-dot">
-      <h2 id="sec-dot">03 · 怎样在一把斜尺上读出沿轨速度和夹角？</h2>
-      <p>假设球在一条斜轨上运动：轨道每向右 4 米就升高 3 米，单位方向是 <code>û = (4, 3) / 5 = (0.8, 0.6)</code>。我们的速度是 <code>v = (3, 4) m/s</code>——方向和轨道不同。我们想知道：<strong>沿轨道方向的分速度是多少？</strong></p>
-      <p><span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="ruler" aria-pressed="false" title="点击在图中高亮斜尺与垂直光线"><span class="cue-icon" aria-hidden="true">▶</span>把一把刻度尺平行于轨道 <code>û</code> 放在原点，想象平行光线<strong>垂直照向斜尺</strong>。速度箭头 <code>v</code> 从起点到尖端在尺上投下的这段“影子”，就是它沿轨道的有符号分量。</span></p>
-      <p>对照下图把速度拆成两步走：<span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="horiz" aria-pressed="false" title="点击在图中高亮水平步长 3 的投影"><span class="cue-icon" aria-hidden="true">▶</span>从单位方向 <code>û = (0.8, 0.6)</code> 可知，水平每走 <code>1</code> 会在尺上落出长 <code>0.8</code> 的影子，于是向右走 <code>3</code> 投出蓝色段 <code>2.4</code></span>；<span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="vert" aria-pressed="false" title="点击在图中高亮竖直步长 4 的投影"><span class="cue-icon" aria-hidden="true">▶</span>接着向上走 <code>4</code> 投出绿色段 <code>+2.4</code>，两段影子首尾接起来，总进度就是 <code>4.8 m/s</code>。</span></p>
+      <h2 id="sec-dot">03 · 把速度投到斜尺上，读数是多少？</h2>
+      <p>在球场上画一条斜线，每向右 4 米就向上 3 米。沿线取正方向 <code>û = (4, 3) / 5 = (0.8, 0.6)</code>。球可以斜穿这条线。它的平均速度 <code>v = (3, 4) m/s</code> 中，有多少沿着这个方向？</p>
+      <p><span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="ruler" aria-pressed="false" title="点击在图中高亮斜尺与垂直光线"><span class="cue-icon" aria-hidden="true">▶</span>在速度图里，把斜尺的零点放在箭头起点，正向对准 <code>û</code>。从箭头尖端向尺作垂线，垂足的刻度就是沿线速度。</span></p>
+      <p>把速度箭头画成首尾相接的两段。<span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="horiz" aria-pressed="false" title="点击在图中高亮水平步长 3 的投影"><span class="cue-icon" aria-hidden="true">▶</span>向右每 1 个单位，尺上读数增加 0.8，蓝段贡献 <code>3 × 0.8 = 2.4</code>。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="vert" aria-pressed="false" title="点击在图中高亮竖直步长 4 的投影"><span class="cue-icon" aria-hidden="true">▶</span>从蓝段终点接着投影，向上每 1 个单位，读数增加 0.6，绿段再贡献 <code>4 × 0.6 = 2.4</code>。</span></p>
 
       <figure class="figure cue-fig" id="ruler-proj-fig" data-cue-id="ruler">
         <svg id="ruler-proj-svg" class="oi-diagram" viewBox="0 0 470 310" style="max-width:30rem" role="img" aria-labelledby="ruler-proj-title ruler-proj-desc">
@@ -270,7 +270,7 @@
             <g font-size="13" fill="currentColor">
               <text x="228" y="268">H(3, 0)</text>
               <text x="140" y="282" text-anchor="middle" fill="var(--muted)">向右 3</text>
-              <text x="120" y="232" transform="rotate(-36.87 120 232)" text-anchor="middle" fill="var(--oi-blue)" font-weight="600">3×0.8 = 2.4</text>
+              <text x="124.2" y="237.6" transform="rotate(-36.87 124.2 237.6)" text-anchor="middle" fill="var(--oi-blue)" font-weight="600">3×0.8 = 2.4</text>
             </g>
           </g>
 
@@ -292,21 +292,12 @@
           <button type="button" class="anim-ctrl-btn" data-cue-action="play-all" aria-pressed="false">▶ 连播</button>
           <button type="button" class="anim-ctrl-btn" data-cue-action="reset">↺ 全图</button>
         </div>
-        <figcaption class="figcap">水平走 3、竖直走 4 在斜尺上的两段影子互相接续，总读数为 3 × 0.8 + 4 × 0.6 = 4.8 m/s。</figcaption>
+        <figcaption class="figcap">看两段影子的交接处。水平段的终点也是竖直段的起点，同一个点只投出一个垂足，所以两段读数可以接着加。</figcaption>
       </figure>
-
-      <p>停下来看一眼刚才那条算式：<code>3 × 0.8 + 4 × 0.6 = 4.8</code>。把速度 <code>v = (3, 4)</code> 和轨道单位方向 <code>û = (0.8, 0.6)</code> 的对应分量相乘再相加，这在数学里就叫<strong>点积（dot product）</strong>，它算出的沿轨标量读数记作 <code>s = v · û</code>。如果轨道向量还没归一化（比如直接拿 <code>u = (4, 3)</code> 去算），对应相乘相加得到 <code>v · u = 24</code>（多乘了尺长 <code>5</code>），再除以 <code>‖u‖ = 5</code> 就回到 <code>4.8</code>。</p>
-
-      <div class="formula-box">
-        点积定义：v · u = vₓuₓ + vᵧuᵧ （三维加 v<sub>z</sub>u<sub>z</sub>）<br />
-        沿单位方向 û 的读数：s = v · û = (v · u) / ‖u‖ = 3 × 0.8 + 4 × 0.6 = <strong>4.8 m/s</strong>
-      </div>
-
-      <p>同一把尺也能直接量出夹角 <code>θ</code>。在上面那个直角三角形里，斜边是速度模长 <code>‖v‖ = 5</code>，沿尺邻边正是刚刚算出的 <code>s = 4.8</code>，于是 <code>cos θ = 邻边 / 斜边 = s / ‖v‖ = 4.8 / 5 = 0.96</code>（约 <code>16.3°</code>）；反过来验算 <code>v̂ · û = (0.6, 0.8) · (0.8, 0.6) = 0.96</code>——<strong>把两根箭头都归一化后再点积，直接就能读出 <code>cos θ</code></strong>。</p>
 
       <details class="aside-note">
         <summary>几何细节 · 为什么水平走 1 在斜尺上读到 0.8，而不是 1.25？</summary>
-        <p>关键看直角落在哪条线上：图①的 <code>1.25</code> 是“沿轨走多远，水平才推进 <code>1</code>”（斜边在尺上）；而我们要的投影是光线<strong>垂直照向斜尺</strong>（图②，直角在垂足 <code>P</code>），这时水平的 <code>OA = 1</code> 反倒成了斜边，邻边 <code>OP = 1 × 0.8 = 0.8</code>。</p>
+        <p>两图的直角三角形都有同一个锐角 <code>∠O</code>，因此相似。紧挨着这个锐角的那条直角边叫<strong>邻边</strong>。斜尺的坡度由 3、4、5 直角三角形给出，所以这个角的<strong>邻边与斜边之比</strong>总是 <code>4/5</code>。图①给定邻边 <code>OA = 1</code>，求斜边 <code>OB = 1 ÷ 0.8 = 1.25</code>。图②才是水平箭头往斜尺上投影，直角移到 <code>P</code>，<code>OA = 1</code> 成了斜边，故 <code>OP = 1 × 0.8 = 0.8</code>。同理，斜尺与竖直方向夹角的邻边与斜边之比是 <code>3/5</code>。</p>
         <div class="oi-diagram-pair">
           <figure>
             <svg class="oi-diagram" viewBox="0 0 280 190" role="img" aria-label="图1：AB垂直OA，斜边OB等于1.25">
@@ -343,8 +334,17 @@
         </div>
       </details>
 
-      <h3>从 +4.8 到 −4.8：球一旦掉头，读数会怎样？</h3>
-      <p>回到开场想抓的“球掉头”：刚才球大体顺着轨道走，点积是正数 <code>+4.8</code>。如果球突然反着轨道飞，速度变成 <code>v = (−3, −4)</code>，按刚才的规则再算一次：<code>(−3)×0.8 + (−4)×0.6 = −4.8</code>——<strong>负号直接跳出来了！</strong>为什么只要夹角跨过 <code>90°</code>（变成钝角），读数就一定会翻成负数？对照下图把斜尺看作带正负刻度的数轴：锐角时垂足落在正向 <code>+û</code> 一侧，钝角时垂足翻到原点背面的 <code>−û</code> 延长线上，读数因此带上负号（<code>s = −‖v‖ cos(180° − θ) &lt; 0</code>）。</p>
+      <p>把对应分量相乘再相加，得到<strong>点积（dot product）</strong>。用单位方向 <code>û</code> 来算，结果就是带符号的刻度 <code>s</code>，也叫<strong>标量投影</strong>。若直接用 <code>u = (4, 3)</code>，点积是 <code>24</code>，要除以 <code>‖u‖ = 5</code> 才能读出沿线速度。</p>
+
+      <div class="formula-box">
+        点积定义：v · u = vₓuₓ + vᵧuᵧ （三维加 v<sub>z</sub>u<sub>z</sub>）<br />
+        沿单位方向 û 的读数：s = v · û = (v · u) / ‖u‖ = 3 × 0.8 + 4 × 0.6 = <strong>4.8 m/s</strong>
+      </div>
+
+      <p>把速度向量 <code>v</code> 与斜尺正方向 <code>û</code> 的夹角记作 <code>θ</code>。图中紧挨着这个角的那条直角边叫<strong>邻边</strong>。这次垂足落在正半轴，邻边长正好是 <code>s</code>。邻边长与斜边长的比值叫这个角的<strong>余弦</strong>，记作 <code>cos θ</code>。代入得 <code>cos θ = 4.8 / 5 = 0.96</code>，即 <code>θ ≈ 16.3°</code>。这一步相当于把 <code>v</code> 也归一化了。</p>
+
+      <h3>把速度反过来，影子有多长？</h3>
+      <p>保持斜尺不动，把速度换成 <code>v = (−3, −4) m/s</code>。试着先找垂足，再算 <code>s = (−3) × 0.8 + (−4) × 0.6 = −4.8 m/s</code>。影子和刚才一样长，负号告诉我们垂足在零点后方。</p>
 
       <figure class="figure">
         <svg class="oi-diagram" viewBox="0 0 600 218" style="max-width:38rem" role="img" aria-labelledby="sign-flip-title sign-flip-desc">
@@ -409,26 +409,26 @@
             <text x="456" y="202" text-anchor="middle" fill="var(--bad)" font-weight="600">θ &gt; 90°：s = −‖v‖ cos(180°−θ) &lt; 0</text>
           </g>
         </svg>
-        <figcaption class="figcap">夹角跨过 90° 时，垂足从 +û 一侧翻到原点另一侧的 −û 延长线上，读数因此翻负。</figcaption>
+        <figcaption class="figcap">锐角时读数为正，直角时垂足就在原点，钝角时读数为负。影子的长度始终是 |s|。</figcaption>
       </figure>
 
       <div class="layer-pair">
         <div class="layer-card">
-          <span class="tag">小白版 · 标准尺边界</span>
-          <p>只有把尺固定成长度为 <code>1</code> 的标准尺（<code>û</code>），点积才直接等于影子的真实长度；尺拉长 10 倍，点积就跟着放大 10 倍，不能拿未归一化的点积直接比较夹角大小。</p>
+          <span class="tag">直觉 · 负数能说明什么？</span>
+          <p>只要速度有朝后的分量，<code>s</code> 就是负的。球还可以同时往侧面飞。只有朝后的分量占了全部速度，才算与尺的正方向完全相反。</p>
         </div>
         <div class="layer-card">
-          <span class="tag">专业版 · 点积、正交与余弦相似度</span>
-          <p><strong>点积（dot product）</strong>满足 <code>v · u = ‖v‖ ‖u‖ cos θ</code>（<code>θ ∈ [0°, 180°]</code>）；去掉模长后的 <code>cos θ = v̂ · û</code> 叫<strong>余弦相似度（cosine similarity）</strong>。非零向量 <code>v · u = 0</code> 称为<strong>正交（orthogonal）</strong>，<code>cos θ = −1</code> 才是完全反向；零向量点积恒为 <code>0</code>，夹角无定义。</p>
+          <span class="tag">公式 · 点积、正交与余弦相似度</span>
+          <p>对两个非零向量，<code>s = ‖v‖ cos θ</code>，所以 <code>v · u = ‖v‖ ‖u‖ cos θ</code>。<strong>余弦相似度</strong> <code>v̂ · û = cos θ</code> 在完全反向时为 <code>−1</code>。点积为零称为<strong>正交</strong>。只有两向量都非零时，才能据此说夹角为 <code>90°</code>。</p>
         </div>
       </div>
 
-      <p><strong>比方向前先归一化，才不会被长度骗到：</strong>固定 <code>u = (1, 0)</code>，向量 <code>(1, 0)</code> 和 <code>(1, 100)</code> 与它的点积都是 <code>1</code>，前者完全同向（<code>0°</code>），后者却几乎垂直（<code>89.4°</code>）。至此，开场的第一个问题已经有了工具：去掉模长、只看归一化点积 <code>v̂ · û</code>，就能把方向对齐度算成带正负号的数，抓出折返。</p>
+      <p>试试把 <code>(1, 0)</code> 和 <code>(1, 100)</code> 都投到水平正方向。两个读数都是 <code>1</code>，可前者完全朝右，后者几乎竖直。要比较方向，就用各自的读数除以各自的模长，得到的余弦分别是 <code>1</code> 和约 <code>0.01</code>。</p>
     </section>
 
     <section aria-labelledby="sec-decomp">
-      <h2 id="sec-decomp">04 · 读出 4.8 之后，怎样把速度拆成“沿轨”和“偏离”？</h2>
-      <p>但有时光知道“沿轨道推进了 <code>4.8</code>”还不够——我们还想知道“球偏出轨道有多远”。这就要把整根速度箭头 <code>v = (3, 4)</code> 拆成“留在轨道上”和“甩出轨道”两截：<span class="cue-phrase" role="button" tabindex="0" data-cue-target="decomp" data-cue-step="par" aria-pressed="false" title="点击在图中高亮平行速度 v∥"><span class="cue-icon" aria-hidden="true">▶</span>先沿着单位方向 <code>û</code> 画出长度 <code>s = 4.8</code>，得到留在轨道上的平行速度 <code>v∥ = (3.84, 2.88)</code></span>；<span class="cue-phrase" role="button" tabindex="0" data-cue-target="decomp" data-cue-step="perp" aria-pressed="false" title="点击在图中高亮正交残差 v⊥"><span class="cue-icon" aria-hidden="true">▶</span>再从垂足 <code>P</code> 直角连回原箭头尖端 <code>V</code>，剩下的就是偏出轨道的横向速度 <code>v⊥ = (−0.84, 1.12)</code>（模长 <code>‖v⊥‖ = √(0.84² + 1.12²) = 1.4</code>）</span>。</p>
+      <h2 id="sec-decomp">04 · 知道沿线速度，怎样求横向速度？</h2>
+      <p>回到 <code>v = (3, 4) m/s</code>。<span class="cue-phrase" role="button" tabindex="0" data-cue-target="decomp" data-cue-step="par" aria-pressed="false" title="点击在图中高亮平行速度 v∥"><span class="cue-icon" aria-hidden="true">▶</span>从原点画到刻度 <code>s = 4.8 m/s</code> 的垂足 <code>P</code>，得到平行速度 <code>v∥ = 4.8 û = (3.84, 2.88) m/s</code>。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="decomp" data-cue-step="perp" aria-pressed="false" title="点击在图中高亮正交残差 v⊥"><span class="cue-icon" aria-hidden="true">▶</span>从 <code>P</code> 指向原箭头尖端 <code>V</code>，得到横向速度 <code>v⊥ = v − v∥ = (−0.84, 1.12) m/s</code>。</span></p>
 
       <figure class="figure cue-fig" data-cue-id="decomp">
         <svg class="oi-diagram" viewBox="0 0 470 290" style="max-width:30rem" role="img" aria-labelledby="decomp-title decomp-desc">
@@ -479,25 +479,25 @@
           <button type="button" class="anim-ctrl-btn" data-cue-action="play-all" aria-pressed="false">▶ 连播</button>
           <button type="button" class="anim-ctrl-btn" data-cue-action="reset">↺ 全图</button>
         </div>
-        <figcaption class="figcap">v∥ 与 v⊥ 在垂足 P 处构成直角，首尾相接还原出原速度 v；核对正交性：−0.84 × 0.8 + 1.12 × 0.6 = 0。</figcaption>
+        <figcaption class="figcap">横向速度的大小是 1.4 m/s。验算它与斜尺是否垂直，只需算 (−0.84) × 0.8 + 1.12 × 0.6 = 0。</figcaption>
       </figure>
 
       <div class="layer-pair">
         <div class="layer-card">
-          <span class="tag">小白版 · 箭头相加 vs 长度相加</span>
-          <p>说“两直角边合出斜边”，指的是<strong>箭头首尾相加</strong>（<code>v = v∥ + v⊥</code>，<code>s &lt; 0</code> 时第一段沿 <code>−û</code> 画），而不是长度直接相加（<code>4.8 + 1.4 ≠ 5</code>），满足勾股定理的是长度平方 <code>4.8² + 1.4² = 5²</code>。</p>
+          <span class="tag">直觉 · 两支箭头怎样合起来？</span>
+          <p>把箭头首尾相接，<code>v = v∥ + v⊥</code>。两支箭头互相垂直，所以长度满足 <code>4.8² + 1.4² = 5²</code>。若 <code>s &lt; 0</code>，第一支箭头就沿 <code>−û</code> 画，长度取 <code>|s|</code>。</p>
         </div>
         <div class="layer-card">
-          <span class="tag">专业版 · 正交分解（Orthogonal Decomposition）</span>
-          <p><strong>向量投影（vector projection）</strong>为 <code>v<sub>∥</sub> = s û = [(v · u) / (u · u)] u</code>，<strong>正交残差（orthogonal residual）</strong>为 <code>v<sub>⊥</sub> = v − v<sub>∥</sub></code>。分母里的 <code>u · u = ‖u‖²</code> 带有两个长度因子：一个归一化读出 <code>s</code>，一个把标量还原成向量。</p>
+          <span class="tag">公式 · 为什么要除两次模长？</span>
+          <p>先用 <code>s = (v · u) / ‖u‖</code> 读刻度，再乘 <code>û = u / ‖u‖</code> 画回箭头。两次相除合起来就是<strong>向量投影</strong> <code>v∥ = [(v · u) / (u · u)] u</code>。剩下的 <code>v⊥ = v − v∥</code> 叫<strong>正交残差</strong>。</p>
         </div>
       </div>
-      <p>这样，<code>v = v∥ + v⊥</code> 就把任意运动拆成了互不干扰的“顺轨进度”和“偏离残差”。不过纸上算的只是一组固定方向——如果把参考轴 <code>u</code> 掉个头或拉长十倍，这几个量里究竟哪些会变、哪些纹丝不动？</p>
+      <p>只知道横向速度 <code>1.4 m/s</code>，能说球离线 <code>1.4 m</code> 吗？还差一个起点。两只球可以有完全相同的速度，却在球场的不同位置。</p>
     </section>
 
     <section aria-labelledby="sec-lab">
       <h2 id="sec-lab">05 · 交互实验：把尺掉个头或拉长，影子会动吗？</h2>
-      <p>前面都是用一组固定数字在纸上推；如果把参考轴 <code>u</code> 掉个头、或者拉长十倍，点积、夹角和垂足分别怎么变？亲手在画布里试一次最快看透：在“球斜向飞行”预设里猜猜看，然后也可以切到“折返候选”和“完全反向”，观察 <code>cos θ ≈ −0.9983</code> 和严格 <code>−1</code> 之间相差的那一点横向残差。</p>
+      <p>选“球斜向飞行”，先猜翻转 <code>u</code> 后，刻度 <code>s</code> 和垂足 <code>P</code> 各会怎样变，再点“翻转 u”。重新选一次这个预设，单独试 <code>u × 10</code>。最后切换“折返候选”和“完全反向”，看看哪一支箭头消失了。</p>
       <div class="interactive-lab" id="projection-lab">
         <div class="label">Interactive Lab · 2D Dot Product &amp; Orthogonal Decomposition</div>
         <div class="lab-toolbar" role="group" aria-label="场景预设">
@@ -560,33 +560,33 @@
         <summary>核对翻转、缩放与反向边界的预测</summary>
         <p>初始 <code>u = (0, −3)</code>、<code>v = (3.5, 2.5)</code>。<strong>翻转 u</strong> 后，<code>u·v</code> 从 <code>−7.5</code> 变为 <code>+7.5</code>，余弦和 <code>s</code> 同时变号，夹角变为 <code>180° − θ</code>；因为 <code>s</code> 与 <code>û</code> 一起翻了负号，负负得正，向量投影 <code>v∥ = s û</code> 仍是 <code>(0, 2.5)</code>，垂足和横向残差纹丝不动。</p>
         <p>把 <code>u</code> <strong>放大十倍</strong>，点积变成 <code>−75</code>，但单位方向 <code>û</code> 没变，所以夹角、<code>s</code> 和两根分解箭头都不变。</p>
-        <p>“折返候选”的余弦约 <code>−0.9983</code>，看起来几乎掉头，却仍有横向残差；只有“完全反向”（<code>v = −u</code>）余弦才严格等于 <code>−1</code>，残差归零。</p>
+        <p>“折返候选”的余弦约为 <code>−0.9983</code>，横向残差还在。“完全反向”选的是 <code>v = −u</code>。只要 <code>v = −k u</code> 且 <code>k &gt; 0</code>，余弦就等于 <code>−1</code>，横向残差为零。</p>
       </details>
       <p>想自己试一组吗？试试拖动箭头让 <code>s = 2</code> 且 <code>‖v⊥‖ = 3</code>，再让两根长度都超过 3 的箭头点积为负。</p>
       <details class="self-check">
         <summary>参考构造方式</summary>
         <p>固定 <code>u = (4, 0)</code>，先把 <code>v</code> 拖到 <code>(2, 3)</code>（此时 <code>s = 2</code>、<code>‖v⊥‖ = 3</code>），再把 <code>v</code> 移到 <code>(−2, 3)</code>，点积就变成 <code>−8</code>，且 <code>‖v‖ = √13 &gt; 3</code>。</p>
       </details>
-      <p>从实验可以看到一条关键不变性：把参考轴 <code>u</code> 掉头会翻转 <code>u · v</code> 和 <code>s</code> 的符号，但 <code>v∥</code> 与 <code>v⊥</code> 纹丝不动；把 <code>u</code> 拉长十倍只放大 <code>u · v</code>，而 <code>cos θ</code>、<code>s</code> 以及分解出的两根箭头全都不变。弄清了如何拆出垂足 <code>v∥</code>，我们就能回答开场的第二个问题：为什么偏离轨道的观测修到垂足才最近？</p>
+
     </section>
 
     <section aria-labelledby="sec-fit">
       <h2 id="sec-fit">06 · 观测偏离了轨道，为什么垂足是唯一的最近点？</h2>
-      <p>现在我们已经能用点积和投影看清方向、拆分速度；接下来解决开场的第二个问题：如果球被约束在一条过原点的直轨 <code>u = (3, 4)</code> m 上，相机却把球心测在了轨道外的 <code>v = (5, 0)</code> m，该把它修到轨道上的哪一点？你会发现，答案正是刚才算出的垂足。直线上所有候选点可以写成 <code>Q = tu = (3t, 4t)</code>，其中无单位系数 <code>t</code> 就是这条直线上唯一的<strong>自由度（degree of freedom）</strong>。</p>
-      <p>先关掉下面的勾股辅助线，凭感觉把滑杆拖到误差线最短的地方，再打开辅助线，看看那个最低点刚好落在轨道的什么位置。</p>
+      <p>把斜尺放回球场。这次投影的是<strong>位置</strong>，刻度单位换成了米。直轨过原点，方向向量 <code>u = (3, 4) m</code>，测得球心 <code>V</code> 的位置向量 <code>v = (5, 0) m</code>。轨道上每个候选点都能写成 <code>Q = tu = (3t, 4t) m</code>。能调的只有一个数 <code>t</code>，这就是一个自由度（degree of freedom）。这里 <code>t</code> 表示倍数，没有单位。</p>
+      <p>关掉勾股辅助线，拖动滑杆，试着让 <code>QV</code> 最短。再打开辅助线，看看你选的 <code>Q</code> 离垂足 <code>P</code> 还有多远。</p>
       <div id="fit-lab"></div>
       <details class="aside-note">
         <summary>结合滑杆读懂斜尺上的 5t、3 和 4</summary>
-        <p>沿 <code>u = (3, 4)</code> 走一步长 <code>5 m</code>，所以候选点 <code>Q = tu</code> 在轨道上的刻度就是 <code>5t</code> 米；观测点 <code>V = (5, 0)</code> 到轨道的垂足 <code>P</code> 刻度为 <code>v · û = 5 × 0.6 + 0 × 0.8 = 3 m</code>，垂直距离 <code>VP = √(5² − 3²) = 4 m</code>。拖动 <code>t</code> 只能把沿轨偏差 <code>|5t − 3|</code> 消掉，却改变不了垂直于轨道的那 <code>4 m</code>。</p>
+        <p>尺上每增加一个 <code>u</code> 的长度，刻度就增加 <code>5 m</code>。所以 <code>Q</code> 的刻度是 <code>5t m</code>，垂足 <code>P</code> 的刻度是 <code>s = v · û = 5 × 0.6 + 0 × 0.8 = 3 m</code>。由勾股定理，<code>PV = √(5² − 3²) = 4 m</code>。拖动滑杆只能改变 <code>QP = |5t − 3| m</code>。</p>
       </details>
 
-      <h3>一个直角三角形，说明为什么垂足不可能被超越</h3>
-      <p>我们想选一个参数 <code>t*</code>，让<strong>残差（residual）</strong> <code>r(t) = v − tu</code>（观测减预测）的长度平方——也就是<strong>平方误差（squared error）</strong> <code>E(t) = ‖v − tu‖²</code>——达到最小。这个求最优参数的问题记作 <code>t* = arg min E(t)</code>（最小二乘，least squares）。</p>
-      <p>对任意非零轨道方向 <code>u</code>，先让垂足 <code>P = t* u</code> 处的残差 <code>r* = v − t* u</code> 与轨道正交：</p>
+      <h3>滑杆能消掉哪一段误差？</h3>
+      <p>从候选点 <code>Q</code> 指向观测点 <code>V</code> 的箭头是<strong>残差</strong> <code>r(t) = v − tu</code>。要让距离最短，也可以让距离的平方 <code>E(t) = ‖r(t)‖²</code> 最小。这就是一个<strong>最小二乘（least squares）</strong>问题。<code>t* = arg min E(t)</code> 表示让误差平方最小的那个参数。</p>
+      <p>先试试垂足。它在尺上的刻度是 <code>s</code>，而参数每增加 1，刻度就增加 <code>‖u‖</code>。用这个刻度除以 <code>‖u‖</code>，就得到垂足对应的参数。</p>
       <div class="formula-box">
-        0 = (v − t* u) · u = v · u − t* (u · u) &nbsp;⇒&nbsp; t* = (v · u) / (u · u)
+        t* = s / ‖u‖ = (v · u) / ‖u‖² = (v · u) / (u · u)
       </div>
-      <p>代入本例：<code>t* = (5×3 + 0×4) / (3² + 4²) = 15 / 25 = 0.6</code>，对应垂足 <code>t*u = (1.8, 2.4) m</code>，最小误差平方 <code>16 m²</code>。为什么直线上任意其他点都比 <code>P</code> 更远？<span class="cue-phrase" role="button" tabindex="0" data-cue-target="closest" data-cue-step="legs" aria-pressed="false" title="点击在图中高亮直角边 QP 与 PV"><span class="cue-icon" aria-hidden="true">▶</span>从直轨上任意一点 <code>Q</code> 出发，先沿轨道走到垂足 <code>P</code>，再沿垂线走到观测点 <code>V</code>，两段恰好构成直角</span>；<span class="cue-phrase" role="button" tabindex="0" data-cue-target="closest" data-cue-step="hyp" aria-pressed="false" title="点击在图中高亮斜边 QV"><span class="cue-icon" aria-hidden="true">▶</span>于是 <code>Q</code> 到 <code>V</code> 的误差线段就是这个直角三角形的斜边，只要 <code>Q</code> 离开 <code>P</code>，斜边必然严格长于垂线 <code>PV</code></span>。</p>
+      <p>本例中，<code>û = (0.6, 0.8)</code>，垂足的读数为 <code>s = 5 × 0.6 + 0 × 0.8 = 3 m</code>。由于 <code>‖u‖ = 5 m</code>，可得 <code>t* = 3 / 5 = 0.6</code>，所以 <code>P = t* u = (1.8, 2.4) m</code>。换到别处会更近吗？<span class="cue-phrase" role="button" tabindex="0" data-cue-target="closest" data-cue-step="legs" aria-pressed="false" title="点击在图中高亮直角边 QP 与 PV"><span class="cue-icon" aria-hidden="true">▶</span>任选一个不同于 <code>P</code> 的轨道点 <code>Q</code>，沿轨的 <code>QP</code> 与横向的 <code>PV</code> 互相垂直。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="closest" data-cue-step="hyp" aria-pressed="false" title="点击在图中高亮斜边 QV"><span class="cue-icon" aria-hidden="true">▶</span>连接 <code>Q</code> 和 <code>V</code>，这条斜边就是要比较的距离。</span></p>
 
       <figure class="figure cue-fig" data-cue-id="closest">
         <svg class="oi-diagram" viewBox="0 0 470 272" style="max-width:30rem" role="img" aria-labelledby="closest-title closest-desc">
@@ -615,7 +615,7 @@
               <text x="208" y="45" fill="var(--oi-blue)" font-weight="600">Q = tu (任意点)</text>
               <text x="276" y="228" font-weight="600">V = v (观测)</text>
               <text x="150" y="84" text-anchor="end" fill="var(--oi-blue)">(t* − t)u</text>
-              <text x="194" y="192" fill="var(--ok)" font-weight="600">r* (最小残差)</text>
+              <text x="126" y="206" fill="var(--ok)" font-weight="600">r* (最小残差)</text>
             </g>
           </g>
           <g class="step-group" data-group="hyp">
@@ -627,44 +627,44 @@
           <button type="button" class="anim-ctrl-btn" data-cue-action="play-all" aria-pressed="false">▶ 连播</button>
           <button type="button" class="anim-ctrl-btn" data-cue-action="reset">↺ 全图</button>
         </div>
-        <figcaption class="figcap">在直角三角形 QPV 中，从 Q 到 V 必须先沿轨走到 P、再沿垂线走到 V，所以斜边平方总等于两直角边平方和。</figcaption>
+        <figcaption class="figcap">勾股定理给出 QV² = PV² + QP²。垂足处的残差 r* = v − t* u 对应箭头 P→V，长度固定为 4 m。</figcaption>
       </figure>
 
       <div class="formula-box">
         ‖v − tu‖² = ‖r*‖² + (t − t*)² ‖u‖² ≥ ‖r*‖²
       </div>
-      <p>只要 <code>Q</code> 离开垂足 <code>P</code>（即 <code>t ≠ t*</code>），右边就会多出一个严格为正的平方项，斜边 <code>QV</code> 必然长于直角边 <code>PV</code>。因此垂足是<strong>整条直线上唯一的最近点</strong>。至此，两个核心问题都有了几何答案：点积看方向，正交投影找最近点。</p>
+      <p>因为 <code>QP = |t − t*| ‖u‖</code>，只有 <code>t = t*</code> 才能让多出的平方项为零。所以 <code>P</code> 是<strong>整条直线上唯一的最近点</strong>。本例的最短距离是 <code>4 m</code>，最小平方误差是 <code>16 m²</code>。</p>
 
       <details class="aside-note">
         <summary>代数验证 · 展开配方 E(t) = 25(t − 0.6)² + 16 是怎样算出来的？</summary>
-        <p>直接代入坐标：<code>E(t) = (5 − 3t)² + (−4t)² = 25t² − 30t + 25 = 25(t² − 1.2t + 1)</code>。把前两项凑成完全平方 <code>(t − 0.6)² = t² − 1.2t + 0.36</code>，常数还剩 <code>0.64</code>，于是 <code>E(t) = 25[(t − 0.6)² + 0.64] = 25(t − 0.6)² + 16</code>。当 <code>t = 0.6</code> 时平方项归零，往左右偏移相同幅度都会使代价对称上升。</p>
+        <p>把两条直角边的长度代进去，直接得到 <code>E(t) = 4² + (5t − 3)² = 16 + 25(t − 0.6)²</code>。也可以从坐标验算。展开 <code>E(t) = (5 − 3t)² + (−4t)² = 25t² − 30t + 25</code>，前两项补上 <code>9</code> 就是 <code>(5t − 3)²</code>，常数项还剩 <code>25 − 9 = 16</code>。</p>
       </details>
       <details class="aside-note">
         <summary>适用边界 · 轨道不过原点、有尽头（线段），或 u = 0 怎么办？</summary>
-        <p>若直线写成 <code>A + tu</code>，只需先把观测平移为 <code>v − A</code> 算出 <code>t*</code>，再加回 <code>A</code>。若轨道只是线段（限制 <code>0 ≤ t ≤ 1</code>），由上式可知只需把 <code>t*</code> 截断到 <code>[0, 1]</code> 内最近的一端；当最近点落在端点时，残差一般不再垂直于轨道。若 <code>u = 0</code>，候选点全退化成同一点，分母 <code>u · u</code> 为零，公式失效。</p>
+        <p>对直线 <code>A + tu</code>，用 <code>v − A</code> 算 <code>t*</code>，最近点为 <code>A + t* u</code>。若只允许 <code>0 ≤ t ≤ 1</code>，区间内的解保留，区间外的解取较近的端点，因为这样 <code>|t − t*|</code> 最小。此时残差未必垂直于轨道。若 <code>u = 0</code>，所有 <code>t</code> 都给出同一点 <code>A</code>，点仍然唯一，参数却不唯一。</p>
       </details>
     </section>
 
     <section aria-labelledby="sec-motion">
       <h2 id="sec-motion">07 · 回到三帧球轨迹：怎样把直觉变成排错判断？</h2>
-      <p>现在把“点积看方向、正交投影找最近点”这两把工具装回开场的三帧球心 <code>A, B, C</code>。令上一步 <code>a = B − A</code> 定义临时“前方”，再把下一步 <code>b = C − B</code> 投影到 <code>â</code> 上：</p>
+      <p>回到三帧球心 <code>A、B、C</code>。把尺的零点放在 <code>B</code>，用上一步 <code>a = B − A</code> 定正向，把下一步 <code>b = C − B</code> 投到这把尺上。先看两步是否都长到足以判断方向。</p>
       <ul>
-        <li><strong>沿原方向推进了多少：</strong><code>s = b · â</code>。开场“前进”和“折返”的横向偏差 <code>‖b − s â‖</code> 都为零，单看“点到直线距离”会漏掉折返，唯有 <code>s</code> 的正负能分出 <code>+1</code> 与 <code>−1</code>。</li>
-        <li><strong>局部直轨预测：</strong>若假设球继续沿上一步直线运动，离 <code>C</code> 最近的预测点就是 <code>B + s â</code>。</li>
-        <li><strong>零步长边界：</strong>如果 <code>b = 0</code>（如 <code>0 → 1 → 1</code>），夹角无定义；如果 <code>a = 0</code>，连参考方向都建不起来。</li>
+        <li><strong>垂足在哪一边？</strong> 读 <code>s = b · â</code>。开场的两条轨迹，第二步的读数分别为 <code>+1</code> 和 <code>−1</code>，横向距离却都是零。</li>
+        <li><strong>偏离了多少？</strong> 尺上的垂足是 <code>P = B + s â</code>，观测点 <code>C</code> 到直线的距离是 <code>‖b − s â‖</code>。求 <code>P</code> 用到了第三帧的观测，不能把它当成提前预测的球心。</li>
+        <li><strong>哪一步为零？</strong> 若 <code>a = 0</code>，尺的方向无法确定。若 <code>a ≠ 0</code> 但 <code>b = 0</code>，垂足就是 <code>B</code>，读数为零，转角却没有定义。</li>
       </ul>
 
       <div class="compare-grid">
         <div class="compare-card">
           <span class="tag">看到负点积，先标记复查</span>
-          <p><code>b · a &lt; 0</code> 只代表存在反向分量，可能是真实撞墙反弹、主动折返，也可能是跟踪器跳点。先保留原始观测，结合邻帧轨迹和检测置信度再下结论。一次误检也可能只改变步长（如 <code>0 → 0.7 → 2</code>）而没有折返。</p>
+          <p><code>s &lt; 0</code> 表示下一步有朝后的分量。真实反弹和跟踪跳点都可能触发复查。反过来，误检也可能只改变步长，像 <code>0 → 0.7 → 2</code> 这样一路向前。</p>
         </div>
         <div class="compare-card">
           <span class="tag">方向可信吗？先比步长与噪声</span>
           <p>即使位移不严格为零，如果定位噪声约 5 mm 而步长只有 1 mm，算出的单位方向也主要由噪声决定。工程上通常先用静止数据估计假位移范围，设定可信步长下限。</p>
         </div>
       </div>
-      <p>合起来，三帧检测的规则很清晰：先看帧间步长是否跨过噪声下限，再用 <code>b · â</code> 标记反向候选并保留原始观测，最后结合邻帧与置信度复查。</p>
+      <p>实际复查时，保留三帧原始观测，连同前后几帧和检测置信度一起看。尤其要留意相邻的两次报警有没有共用同一步位移。</p>
 
       <details class="aside-note">
         <summary>物理边界 · 同一竖直速度读数，为何对应不止一种运动状态？</summary>
@@ -672,7 +672,7 @@
       </details>
       <details class="aside-note">
         <summary>进阶延伸 · 刚体前臂为什么检查相对速度 (v<sub>腕</sub> − v<sub>肘</sub>) · û？</summary>
-        <p>如果肘 <code>E</code> 和腕 <code>W</code> 一起沿前臂方向平移，<code>v_腕 · û</code> 会很大，骨长却没变。把参考点放在肘上，令 <code>û = (W − E) / ‖W − E‖</code>：因为刚性前臂长度不变，腕相对肘的轨迹在一个球面上，<strong>瞬时相对速度</strong>总沿着切线方向，与半径 <code>û</code> 严格垂直，即 <code>(v_腕 − v_肘) · û = 0</code>。</p>
+        <p>肘和腕一起沿前臂平移时，腕的速度可以很大，骨长却没变。把两帧的肘对齐，保持坐标轴朝向不变。对定长前臂，腕相对肘的位置 <code>W − E</code> 落在固定半径的球面上。瞬时相对速度沿球面切平面，所以沿半径 <code>û = (W − E) / ‖W − E‖</code> 的分量 <code>(v腕 − v肘) · û</code> 为零。</p>
         <figure class="figure">
           <svg class="oi-diagram" viewBox="0 0 360 196" style="max-width:22rem" role="img" aria-label="刚性前臂绕肘旋转的瞬时切向相对速度与有限帧弦差">
             <defs>
@@ -709,13 +709,13 @@
             </g>
           </svg>
         </figure>
-        <p>而两帧有限差分 <code>W' − W</code> 是一条割圆弧而过的<strong>弦</strong>，当手臂转动明显时，这条弦会略微朝内偏，未必严格垂直于起始骨骼；检查有限帧之间的骨长是否一致，最直接的做法还是比较相邻帧的 <code>‖W − E‖</code>。</p>
+        <p>图中两帧的肘已重合。一般情况下，弦向量要用两帧的相对位置相减，即 <code>(W′ − E′) − (W − E)</code>。只要前臂朝向发生变化，这条弦就有朝内的分量。检查两帧骨长是否一致，直接比较 <code>‖W′ − E′‖</code> 和 <code>‖W − E‖</code> 即可。</p>
       </details>
     </section>
 
     <section aria-labelledby="sec-code">
       <h2 id="sec-code">08 · 把复查规则写成 Python，再对照 Eigen</h2>
-      <p>判断规则都立住了，最后把它们写成 20 行可运行的 Python，并对照生产代码里的 C++ / Eigen 写法。下面这段脚本用 NumPy 串联了三件事：三帧滑窗检查转折、把离线观测投到直轨最近点、做一次正交速度分解（示例把 <code>0.01 m</code> 当作可信步长下限，实际工程需按设备噪声标定）。</p>
+      <p>下面的 NumPy 脚本先用三帧滑窗标记需要复查的转折，再分别对位置和速度做投影。示例把可信步长下限设为 <code>0.01 m</code>，实际使用时要根据定位噪声标定。</p>
       <pre><code>import numpy as np
 
 pts = np.array([[0., 0., 1.], [0.5, 0., 1.2], [1., 0., 1.3],
@@ -768,7 +768,7 @@ bool splitVelocity(const Eigen::Vector3d&amp; velocity,
     side = velocity - parallel;
     return true;
 }</code></pre>
-      <p>规则和代码都齐了，接下来我们把它们放进第 09 节的五个陌生工程场景里，检验你能否独立选对向量、分辨角度与边界。</p>
+
     </section>
 
     <section aria-labelledby="sec-practice">
@@ -784,7 +784,7 @@ bool splitVelocity(const Eigen::Vector3d&amp; velocity,
           <p><code>S · W</code> 从 <code>450</code> 暴涨到 <code>950</code>，因为它把相机原点当成了夹角顶点。肘角必须把两根箭头的共同起点放到肘 <code>E</code>：<code>S − E = (0, −3, 0)</code>，<code>W − E = (3, 0, 0)</code>，点积为 <code>0</code> 且都非零，所以两次都是 <code>90°</code>（平移不变）。若肩或腕与肘重合，缺少一条非零边，就不能由点积为零报出直角。</p>
         </details>
         <details class="self-check">
-          <summary>核对肘角 135° 与行进转角 45°</summary>
+          <summary>核对肘角和行进转角</summary>
           <figure class="figure">
             <svg class="oi-diagram" viewBox="0 0 340 226" style="max-width:21rem" role="img" aria-label="平面 z=20 上 S(2,5)、E(2,8)、W(5,11) 的肘角 135 度与行进转角 45 度">
               <defs>
@@ -855,7 +855,7 @@ bool splitVelocity(const Eigen::Vector3d&amp; velocity,
         </details>
         <details class="self-check">
           <summary>核对输出并重建原速度</summary>
-          <p>路线单位前向为 <code>û = (0.6, 0.8)</code>，左向单位法向量为 <code>n̂ = (−0.8, 0.6)</code>。两次点积得到前向速度 <code>2 m/s</code>、左向偏离速度 <code>−1 m/s</code>（即向右侧偏离 <code>1 m/s</code>）。验算重建：<code>2(0.6, 0.8) − 1(−0.8, 0.6) = (2, 1)</code>。若只交付模长 <code>1</code>，控制器不知道该往左打舵还是往右打舵。</p>
+          <p>路线单位前向为 <code>û = (0.6, 0.8)</code>，左向单位法向量为 <code>n̂ = (−0.8, 0.6)</code>。两次点积得到前向速度 <code>2 m/s</code>、左向偏离速度 <code>−1 m/s</code>（即向路线右侧运动 <code>1 m/s</code>）。验算重建：<code>2(0.6, 0.8) − 1(−0.8, 0.6) = (2, 1)</code>。若只交付模长 <code>1</code>，就分不出横向运动朝左还是朝右。要判断机器人在路线哪侧，还需要当前位置。</p>
         </details>
       </div>
 
@@ -872,8 +872,8 @@ bool splitVelocity(const Eigen::Vector3d&amp; velocity,
 
     <section class="takeaway" aria-labelledby="sec-takeaway">
       <h2 id="sec-takeaway">Takeaway · 给球轨迹写下一条判断规则</h2>
-      <p><strong>核心工作流：</strong>先确认两帧位移超出噪声门槛、不为零，再归一化成纯方向 <code>û</code>；用 <code>s = b · û</code> 读出沿前向的有符号进度，用 <code>cos θ = â · b̂</code> 剥离长度比较方向；最后通过正交分解 <code>v = v∥ + v⊥</code>，把偏离直线的观测落到唯一的最近点 <code>t* = (v · u) / (u · u)</code>。</p>
-      <p><strong>两条必记边界：</strong>（1）未归一化的点积把长度混进了方向判断；（2）负点积只是“发现反向分量”的复查信号，不能不看邻帧与置信度就直接删点。下一课，如果同时要读出前向、左向和上向三个坐标轴上的分量，我们就会把这三次点积排成一个矩阵，一次算完。</p>
+      <p>同一次投影给出两个有用的量。沿上一步方向的刻度 <code>s = b · â</code> 告诉你下一步朝前还是朝后，<code>‖b − s â‖</code> 告诉你第三帧球心离这条直线多远。一次原路折返，完全可以有负刻度、零偏差。</p>
+      <p>先检查两步是否都超过噪声门槛。方向可信时，<code>s &lt; 0</code> 就标记复查，保留原始观测。下一课，我们把前、左、上三个方向的点积排成一个矩阵，一次读出三个分量。</p>
     </section>
 
     <section aria-labelledby="sec-bilingual">

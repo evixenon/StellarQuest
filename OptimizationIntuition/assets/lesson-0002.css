@@ -1,0 +1,59 @@
+:root {
+  --font-heading: var(--font-body);
+  --font-mono: "LXGW WenKai Mono GB", monospace;
+}
+.pitch {
+  max-width: 32rem;
+  margin: 1.25rem auto;
+}
+.pitch svg {
+  display: block;
+  width: 100%;
+  fill: var(--text);
+  font-size: 18px;
+}
+.pitch figcaption {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.equation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85em;
+  margin: 2.6em auto 1.2em;
+  font: 1.1rem/1.5 var(--font-mono);
+}
+.equation > div { position: relative; }
+.equation small {
+  position: absolute;
+  bottom: 100%;
+  width: 100%;
+  text-align: center;
+  color: var(--accent);
+}
+.mat {
+  display: grid;
+  gap: 0.2em 0.8em;
+  text-align: right;
+  padding: 0.2em 0.45em;
+  border-inline: 2px solid;
+  background: linear-gradient(currentColor, currentColor) left top,
+              linear-gradient(currentColor, currentColor) left bottom,
+              linear-gradient(currentColor, currentColor) right top,
+              linear-gradient(currentColor, currentColor) right bottom;
+  background-size: 0.35em 2px;
+  background-repeat: no-repeat;
+}
+.mat.two { grid-template-columns: repeat(2, auto); }
+.mat.three { grid-template-columns: repeat(3, auto); }
+#ledger .label { text-transform: none; }
+#ledger :is(th, td) { text-align: center; vertical-align: middle; }
+#ledger td { white-space: pre-line; }
+#ledger .changed { background: var(--accent-soft); color: var(--accent); font-weight: bold; }
+@media (max-width: 520px) {
+  .equation { font-size: 0.95rem; gap: 0.45em; }
+  .mat { column-gap: 0.45em; }
+  #ledger { padding: 0.65rem; }
+  #ledger :is(th, td) { padding: 0.45rem 0.1rem; font-size: 0.82rem; }
+}

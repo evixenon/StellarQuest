@@ -28,6 +28,10 @@
       {
         file: "0001-vectors-dot-product-projection.html",
         title: "Lesson 0001 · 从球的折返到最近点：向量、点积与投影"
+      },
+      {
+        file: "0002-matrix-vector-product.html",
+        title: "Lesson 0002 · 球偏向哪一侧？从方向读数到矩阵向量乘法"
       }
     ]
   };

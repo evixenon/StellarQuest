@@ -36,6 +36,27 @@ _Avoid_: Shadow vector
 Splitting a vector $\mathbf{v}$ uniquely into a component parallel to a nonzero reference vector $\mathbf{u}$ and a residual component perpendicular to $\mathbf{u}$: $\mathbf{v} = \mathbf{v}_{\parallel} + \mathbf{v}_{\perp}$, where $\mathbf{v}_{\perp} \cdot \mathbf{u} = 0$.
 _Avoid_: Splitting a vector (too vague)
 
+## Matrices & Directional Measurements (矩阵与方向测量)
+
+**Matrix (矩阵) / Matrix Shape (矩阵形状)**:
+A rectangular array of numbers. Its shape $m \times n$ gives the number of rows (行) first and columns (列) second.
+
+**Column Vector (列向量)**:
+A vector written as a single column of entries, with shape $n \times 1$ for $n$ components.
+
+**Matrix–Vector Product (矩阵向量乘法)**:
+For an $m \times n$ matrix $A$ and an $n$-component input $x$, the output $y = Ax$ has $m$ components. Each is the dot product of one row with $x$; it is a scalar projection when that row is a unit vector.
+
+**Linear Combination (线性组合)**:
+A sum of vectors each multiplied by a scalar. In $Ax$, the input components weight the columns of $A$; column $j$ is the output change for a unit increase in input $j$ alone.
+
+**Orthonormal Directions (正交单位方向)**:
+Unit vectors that are pairwise orthogonal. Their scalar projections give the coefficients for reconstructing the part of a vector that these directions can express.
+
+**Reconstruction Coefficients (合成系数)**:
+The weights in a linear combination of chosen directions that reproduces the original vector. For two nonparallel unit directions in a plane, the two scalar projections give these weights for every planar vector only if the directions are orthogonal.
+_Avoid_: Treating every pair of directional readings as reconstruction coefficients
+
 ## Fitting (拟合)
 
 **Parameter (参数) / Degree of Freedom (自由度)**:

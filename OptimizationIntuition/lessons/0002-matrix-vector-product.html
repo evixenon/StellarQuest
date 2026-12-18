@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>球偏向哪一侧？从方向读数到矩阵向量乘法</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+  <link rel="stylesheet" href="../assets/course-nav.css">
+  <link rel="stylesheet" href="../assets/lesson-0002.css">
+  <script src="../assets/course-nav.js" defer></script>
+  <script src="../assets/lesson-0002.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="lesson-header">
+    <p class="meta">Lesson 0002 · Optimization Intuition · Matrix–Vector Product</p>
+    <h1>球偏向哪一侧？从方向读数到矩阵向量乘法</h1>
+    <p class="lede">俯视回放里，下一帧的球比上一帧更靠右，字幕却写着“偏左”。如果字幕用的是球员的朝向，程序真的把符号写反了吗？</p>
+  </header>
+
+  <section aria-labelledby="pitch">
+    <h2 id="pitch">01 · 同一步，向东也能偏左</h2>
+    <p>这段模拟回放用场地坐标，右东上北。两帧间，球向东移了 2 cm、向北移了 4 cm。把出脚时的朝向平移到球的起点 O，当作固定的“前”。我们要给这一步配上<strong>前进多少、向左偏多少</strong>两条字幕。</p>
+    <figure class="pitch">
+      <svg viewBox="0 0 390 304" role="img" aria-label="从 O 到球的终点向东 2、向北 4 厘米。向前和向左的两把尺互相垂直，终点在两尺上的垂足分别位于正向 4 和 2 厘米。">
+        <defs>
+          <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--text)"/></marker>
+        </defs>
+        <g fill="none" stroke="var(--muted)" stroke-width="1.5">
+          <path d="M150 26V250H365"/>
+          <path d="M150 90H230V250" stroke-dasharray="3 6"/>
+          <path d="M102 186L230 90L278 154" stroke-dasharray="6 4" stroke="var(--text)"/>
+          <path d="M108 194l8 -6 -6 -8 M270 160l-6 -8 8 -6 M158 244l-6 -8 -8 6" stroke="var(--text)"/>
+          <path d="M150 250L342 106m-12 2 12 -2 -5 11M150 250L36 98m2 12 -2 -12 11 5" stroke="var(--accent)"/>
+          <path d="M102 186L150 250L278 154" stroke="var(--accent)" stroke-width="4"/>
+          <path d="M150 250L230 90" stroke="var(--text)" stroke-width="4" marker-end="url(#tip)"/>
+        </g>
+        <g fill="var(--accent)"><circle cx="102" cy="186" r="5"/><circle cx="278" cy="154" r="5"/>
+          <text x="26" y="81">左 +</text><text x="322" y="90">前 +</text><text x="31" y="209">2 cm</text><text x="281" y="179">4 cm</text></g>
+        <text x="136" y="272">O</text><text x="160" y="32">北</text><text x="350" y="274">东</text>
+        <text x="219" y="74">终点</text><text x="168" y="278">东 2</text><text x="96" y="117">北 4</text>
+      </svg>
+      <figcaption>箭头尖端在“前”这条线的左侧。两条虚线分别垂直于各自的尺，粗色段从 O 量到垂足。</figcaption>
+    </figure>
+    <p>球员朝向东北侧，前方每走 5 cm，东、北分别增加 4、3 cm。因此前方的单位向量是 <code>u = (0.8, 0.6)</code>。左方朝西北，取 <code>v = (−0.6, 0.8)</code>。沿每把尺各做一次<a href="0001-vectors-dot-product-projection.html#sec-dot">第 01 课的点积</a>，就有了两条带正负号的读数：</p>
+    <div class="formula-box">前：0.8 × 2 + 0.6 × 4 = 1.6 + 2.4 = 4 cm<br>左：−0.6 × 2 + 0.8 × 4 = −1.2 + 3.2 = 2 cm</div>
+    <p>东向分量让球偏右 1.2 cm，北向分量让它偏左 3.2 cm。两者相抵还剩<strong>向左 2 cm</strong>。这条字幕没写反。</p>
+    <details class="self-check"><summary>热身（可跳过）· 尺子改指右方，哪些量会变？</summary>
+      <p>先核对左尺：长度 √(0.36 + 0.64) = 1，和前尺的点积 −0.48 + 0.48 = 0。把它反过来，右尺就是 (0.6, −0.8)，读数变成 1.2 − 3.2 = −2 cm。垂足没动：沿右方走 −2 cm 和沿左方走 2 cm 是同一个向量。</p>
+      <p>如果只给出朝向 (4, 3)，要除以长度 5 再读。否则点积是 20，比前进距离放大了五倍。几何上，垂足到终点那一段和尺垂直，点积为零，只有沿尺的那一段贡献读数。</p>
+    </details>
+  </section>
+
+  <section aria-labelledby="matrix">
+    <h2 id="matrix">02 · 一张表，怎样同时读出两个数？</h2>
+    <p>下一帧，位移会换，尺子不换。把两条算式里固定的数抄下来，第一行写前，第二行写左；每行都按东、北排列。这张长方形数表就是一个<strong>矩阵（matrix）</strong>，叫它 A。</p>
+    <div class="equation" aria-label="矩阵 A 第一行 0.8、0.6，第二行负 0.6、0.8，乘以列向量 2、4，得到列向量 4、2">
+      <div><small>A · 东　北</small><span class="mat two"><span>0.8</span><span>0.6</span><span>−0.6</span><span>0.8</span></span></div>
+      <div><small>x</small><span class="mat"><span>2</span><span>4</span></span></div>
+      <span>=</span><div><small>y</small><span class="mat"><span>4</span><span>2</span></span></div>
+    </div>
+    <p>这里把输入位移 <code>x = (2, 4)</code> 竖着写，叫<strong>列向量（column vector）</strong>。A 与 x 并排写表示相乘，<code>y = Ax</code> 读作“y 等于 A 乘 x”。横着取一行（row），与整个 x 点积，结果填进 y 的对应位置。于是 y 从上到下是前、左，仍用 cm。A 里只有方向比例，没有长度单位。</p>
+    <p>矩阵的形状按<strong>行数 × 列数</strong>报。这里是 2 × 2。多加一条向东的字幕，只需在底下添一行 (1, 0)，就成了 3 × 2。输入仍是两个数，输出却是 (4, 2, 2)。</p>
+    <div class="formula-box">m 行、n 列：A (m × n) 乘 x (n × 1) → y (m × 1)</div>
+    <p>为什么中间两个 n 要一样？每行有 n 个数，必须能与输入一一配对。共有 m 行，就会算出 m 个点积。这是<strong>矩阵向量乘法（matrix–vector product）</strong>的一般规则；把结果解释为有符号投影长度，还需要行向量是单位向量。</p>
+
+    <h3>如果只修正向东的位移呢？</h3>
+    <p>回到两条字幕。跟踪器把向东位移少算了 5 cm，北向不变。要更新哪条字幕？看下面四笔乘积：从上到下看“东”这一列（column），就能同时找到两处受影响的数。</p>
+    <div class="interactive-lab" id="ledger">
+      <div class="label">同一步的两笔贡献 · cm</div>
+      <div class="lab-toolbar" role="group" aria-label="位移修正">
+        <button class="lab-btn is-active" aria-pressed="true" data-step="0,0">原始</button>
+        <button class="lab-btn" aria-pressed="false" data-step="5,0">东 +5</button>
+        <button class="lab-btn" aria-pressed="false" data-step="0,-5">北 −5</button>
+      </div>
+      <table><thead><tr><th scope="col">尺</th><th scope="col">东</th><th scope="col">北</th><th scope="col">合计</th></tr></thead>
+        <tbody><tr><th scope="row">前</th><td>0.8 × 2<br>1.6</td><td>0.6 × 4<br>2.4</td><td>4</td></tr>
+        <tr><th scope="row">左</th><td>−0.6 × 2<br>−1.2</td><td>0.8 × 4<br>3.2</td><td>2</td></tr></tbody>
+      </table>
+      <div class="lab-readout" aria-live="polite">东的贡献 (1.6, −1.2) + 北的贡献 (2.4, 3.2) = (4, 2) cm</div>
+    </div>
+    <p>以表中“原始”状态为例，横着算，第一行加出 4，第二行加出 2。现在把每一列的两个数写在同一张单子上，上格管前，下格管左。两张单子相加时，上格加上格，下格加下格，<strong>恰好还是原来的两次横加</strong>。</p>
+    <div class="formula-box">y = (1.6, −1.2) + (2.4, 3.2)<br>　= 2 × (0.8, −0.6) + 4 × (0.6, 0.8)</div>
+    <p>第一张单子两格都乘了 2，把 2 提出来，剩下的正是 A 的第一列。第二张同理。这就从两个点积推出了<strong>列的线性组合（linear combination）</strong>：用每个输入分量乘对应列，再把所得向量相加。</p>
+    <p>只走东向 1 cm，北向为零，第二列根本不参与。第一列 (0.8, −0.6) 说的是<strong>前增 0.8、左减 0.6</strong>，不是场地里另一把朝东南的尺。即使起初已有位移，额外向东 5 cm 也只会多出 5 倍第一列，即 (4, −3) cm。字幕从 (4, 2) 变成 (8, −1)，这回应该写偏右了。</p>
+    <details class="self-check"><summary>换成任意数字，为什么仍能这样拆？</summary>
+      <p>设两行是 (a, b)、(c, d)，输入是 (p, q)。逐行点积得 (ap + bq, cp + dq)。根据向量加法，这恰好是 (ap, cp) + (bq, dq)，即 p(a, c) + q(b, d)。添一行，只是每个括号多一格；添一列，就多加一个向量。</p>
+      <p>因此固定 A 时，只把第 j 个输入增加 h，整组输出就增加 h 倍的第 j 列。列中为零的位置对应不受影响的读数。参见 <a href="https://textbooks.math.gatech.edu/ila/matrix-equations.html#matrixeq-row-column">Georgia Tech §2.3.1</a> 与<a href="https://textbooks.math.gatech.edu/ila/linear-transformations.html#linear-trans-pick-columns">单位步图解</a>。</p>
+    </details>
+  </section>
+
+  <section aria-labelledby="rebuild">
+    <h2 id="rebuild">03 · 只保存字幕，还能还原球在各帧的位置吗？</h2>
+    <p>已知第一帧的球心位置，只要从每一步的读数还原位移，加到上一帧的位置上，就能找到下一帧的球心。刚才用东、北分量乘 A 的<strong>列</strong>得到字幕；现在想沿两把尺走，就要用场地里两条<strong>测量方向</strong>来拼箭头。</p>
+    <p>看开场图，从 O 沿前尺走 4 cm 到垂足，剩下那段垂直于前尺，恰好平行于左尺。它有多长？前面走过的 4 cm 在左尺上读作零，所以左尺的 2 cm 全来自剩下那段。</p>
+    <div class="formula-box">4u + 2v = (3.2, 2.4) + (−1.2, 1.6) = (2, 4) cm</div>
+    <p>两把尺一起斜着放没关系。可是，如果第二条字幕改报“向东”，这套画法还管用吗？拿一段最容易核对的运动试试：球<strong>正前进 5 cm</strong>，也就是向东 4、向北 3。只换第二把尺，保持这一步位移不变。</p>
+    <figure class="pitch">
+      <svg viewBox="0 0 400 242" role="img" aria-label="位移从 O 到 P，沿前尺走 5 厘米。P 到东尺的垂足在东 4 厘米处。再从 P 向东加 4 厘米到 Q，会超过真实终点。">
+        <g fill="none" stroke="var(--muted)" stroke-width="1.6">
+          <path d="M36 190H353m-10 -5 10 5 -10 5 M196 70V190" stroke-dasharray="5 4"/>
+          <path d="M184 190v-12h12"/>
+          <path d="M36 190L196 70" stroke="var(--text)" stroke-width="4" marker-end="url(#tip)"/>
+          <path d="M36 190H196" stroke="var(--accent)" stroke-width="4"/>
+          <path d="M196 70H356m-11 -6 11 6 -11 6" stroke="var(--bad)" stroke-width="4"/>
+        </g>
+        <text x="19" y="214">O</text><text x="62" y="107">前 5</text><text x="134" y="50">P 真终点</text>
+        <text x="301" y="50" fill="var(--bad)">Q 误画</text><text x="213" y="95" fill="var(--bad)">又加东 4</text>
+        <text x="89" y="217" fill="var(--accent)">东 4</text><text x="339" y="216">东</text>
+      </svg>
+      <figcaption>单位 cm。底边是 OP 已经包含的东向运动。把它平移到 P 再走一次，就画到了 Q。</figcaption>
+    </figure>
+    <p>沿前、东两方向，实际只走了 <strong>5 和 0</strong>；两把单位尺却读出 <strong>5 和 4</strong>。若把读数当合成系数（coefficients），就会画到 (8, 3)，而不是真实的 (4, 3)。</p>
+    <p>原因可以直接从点积看出来。设两条单位方向为 u、w，实际走的是 <code>x = au + bw</code>。在 u 尺上，第一段读 a，第二段也可能留下读数。每走 1 个单位的 w，u 尺就读到 u · w，走 b 个单位便读到 b(u · w)。换一把尺同理：</p>
+    <div class="formula-box">u · x = a + b(u · w)<br>w · x = a(u · w) + b</div>
+    <p>在平面里要让两条单位方向的读数对<strong>任意位移</strong>都能原样充当合成系数，两方向必须且只需彼此垂直。垂直时交叉项全消掉；不垂直时，单走 1 个单位的 u，第二把尺就多报了非零的 u · w。</p>
+    <p>不过，前、东这组读数仍然够用。东向已知，把它对前尺的贡献扣掉，就能单独算出北向。</p>
+    <details class="self-check"><summary>怎么算回原来的东、北分量？</summary>
+      <p>仍用前、东两尺。东向读数已经给了东 4 cm。前向的 5 cm 中，东向贡献 0.8 × 4 = 3.2，剩下 1.8 必须来自北向。每向北 1 cm 贡献 0.6，所以北向是 1.8 / 0.6 = 3 cm。换任意一对精确读数，这个减法和除法都能做。错的是直接相加的画法。</p>
+    </details>
+
+    <h3>如果两条字幕都报前进量</h3>
+    <p>把第二把尺也转到正前方。比较下一帧球心的两个可能位置：一个是开场图中的箭头尖端，另一个是前尺上的垂足。两者相差 2 cm，两栏却都显示 (4, 4) cm。</p>
+    <div class="formula-box">只向前：4u = (3.2, 2.4) cm<br>再向左：4u + 2v = (2, 4) cm<br>两者之差：2v，前尺读到 2(u · v) = 0</div>
+    <p>这次连换算法也无济于事：任何大小的横移都不改变记录。相比之下，在前、左都保留时<strong>再加</strong>一条前向记录，并不会抹去左移信息。要看留下的方向能区分哪些运动，不能只数有几栏。</p>
+  </section>
+
+  <section aria-labelledby="height">
+    <h2 id="height">04 · 球离地了，前、左、上怎样一起读？</h2>
+    <p>回到原始记录，补上高度：球还下降了 1 cm。输入按东、北、上排，前尺和左尺都水平，所以它们对高度的权重是 0。竖直向上的尺只读第三项。</p>
+    <div class="equation" aria-label="矩阵三行分别为前、左、上，输入 2、4、负 1 厘米，输出 4、2、负 1 厘米">
+      <div><small>东　北　上</small><span class="mat three"><span>0.8</span><span>0.6</span><span>0</span><span>−0.6</span><span>0.8</span><span>0</span><span>0</span><span>0</span><span>1</span></span></div>
+      <div><small>x</small><span class="mat"><span>2</span><span>4</span><span>−1</span></span></div>
+      <span>=</span><div><small>y</small><span class="mat"><span>4</span><span>2</span><span>−1</span></span></div>
+    </div>
+    <p>三行就是前、左、上三次点积。第三列 (0, 0, 1) 还告诉我们：仅把高度改高 2 cm，字幕只会从“下降 1”变成“上升 1”。若去掉第三行，剩下的两尺仍然正交，却分不出上升和下降。用相互垂直的单位方向拼回时，<strong>只能还原这些方向能合成的部分</strong>。</p>
+    <p>所以这段回放若只存字幕，至少还要知道起点、每步的测量方向、顺序和单位。用这里完整的前、左、上三尺，能从精确读数还原各帧的球心位置；只存水平两栏，就只能确定各帧的俯视位置。</p>
+  </section>
+
+  <section aria-labelledby="practice">
+    <h2 id="practice">练习 · 接手一份运动日志</h2>
+    <article class="exercise-card">
+      <h3>同一段跑动，两个版本</h3>
+      <p>跑者的位移是 (2, 4) cm，方向沿用开场。新版把输入字段从“东、北”改为“北、东”，输出仍要求“前、左”。旧矩阵能直接用吗？同事建议交换两行，结果会怎样？</p>
+      <details class="self-check"><summary>对照结果</summary><p>不能。旧表接到 (4, 2) 会报 (4.4, −0.8)，换两行只会改成 (−0.8, 4.4)。字段换的是输入，所以要换两列：两行变为 (0.6, 0.8)、(0.8, −0.6)，得到 (4, 2) cm。输入和输出恰好都是两个数，长度检查抓不到这个错误。</p></details>
+    </article>
+    <article class="exercise-card">
+      <h3>给侧滑测试加一条记录</h3>
+      <p>输入按东、北，单位 mm。测试台依次报告正北、沿 (3, −4) 的方向、正西的有符号位移。写出表和形状。输入 (5, −5) 时，用两种分组算出结果。如果北向增加 2 mm，哪一栏不变？</p>
+      <details class="self-check"><summary>对照计算</summary>
+        <p>三行是 (0, 1)、(0.6, −0.8)、(−1, 0)，形状 3 × 2。斜向先除以 5，否则第二栏会把 7 报成 35。</p>
+        <p>逐行算：−5，3 + 4，−5。逐列算：5(0, 0.6, −1) − 5(1, −0.8, 0) = (0, 3, −5) + (−5, 4, 0) = (−5, 7, −5) mm。北向增加 2，三栏增加 (2, −1.6, 0) mm，正西不变。</p>
+      </details>
+    </article>
+    <article class="exercise-card">
+      <h3>手腕回放能通过验收吗？</h3>
+      <p>手腕在一块竖直训练板的板面内运动，位置按右、上记。手腕起点和板上目标点的位置已知。设备把相邻两次采样之间的位移存成两条带符号的毫米读数，假设记录精确。验收要求还原每个采样时刻的手腕位置，并判断当时手腕在目标点左侧、右侧，还是与它在同一条竖线上。</p>
+      <p>甲机沿 (0.6, 0.8) 和 (−0.8, 0.6) 记录；乙机沿 (0.6, 0.8) 和 (0, 1) 记录；丙机沿 (0, 1) 和 (0, −1) 记录。三台的回放程序都从上一个采样点出发，沿第一方向走第一条读数，再沿第二方向走第二条读数，把终点标为下一个采样点。</p>
+      <p>哪些机器可以按原样交付？哪些能靠改程序达到要求？给出足以让验收人员复现判断的测试动作和记录。</p>
+      <details class="self-check"><summary>查看验收报告示例</summary>
+        <p>以目标点为原点，手腕从 (0, −4) mm 出发。每次把算出的位移加到上一个采样位置，再看新位置的第一项：负数在左，正数在右，零表示同一竖线。</p>
+        <p><strong>甲原样通过。</strong>两方向长度都是 1，点积 −0.48 + 0.48 = 0，覆盖整个板面。向右 5 mm，记录 (3, −4)，画回 (1.8, 2.4) + (3.2, −2.4) = (5, 0) mm。下一个采样点是 (5, −4) mm，在目标右侧。保证所有步都对的是正交分解，不是一次测试。</p>
+        <p><strong>乙改程序。</strong>只向上 5 mm，记录 (4, 5)，旧程序画到相对起点 (2.4, 8.2) mm。两条方向长度为 1 仍然不够。若读数为 (s, t)，上移就是 t，右移是 (s − 0.8t) / 0.6。这次得到位移 (0, 5) mm，下一个采样点是 (0, 1) mm，与目标在同一竖线上。旧程序却会判成右侧。</p>
+        <p><strong>丙需改测量。</strong>从同一起点走 (3, 4) 或 (−3, 4) mm，都记成 (4, −4)，下一个采样点却分别是 (3, 0) 和 (−3, 0) mm，分居目标两侧。读数符号不同并不代表能区分左右。把第二条改成向右读，才有水平信息。</p>
+      </details>
+    </article>
+  </section>
+
+  <section aria-labelledby="experiment">
+    <h2 id="experiment">实验 · 给回放程序做一次可复现的检查</h2>
+    <p>给开场的前、左字幕多加一行正东，方便直接核对输入。假如只把东向修正 +5 cm，第三栏当然也应增加 5。若改为只把北向修正 −5 cm 呢？先在纸上写下三栏的变化，再把下面的 <code>delta</code> 改为 <code>[0., -5.]</code> 运行。</p>
+    <p>保存为 <code>replay.py</code>，在装有 NumPy 的环境中运行 <code>python3 replay.py</code>。这里 <code>@</code> 做矩阵向量乘法，<code>A[:, 0]</code> 取所有行的第 0 列，即第一列。</p>
+    <pre><code class="language-python">import numpy as np
+
+A = np.array([[ 0.8, 0.6],   # 前
+              [-0.6, 0.8],   # 左
+              [ 1.0, 0.0]])  # 东
+x = np.array([2., 4.])       # 东, 北 (cm)
+delta = np.array([5., 0.])
+y = A @ x
+z = x + delta
+updated = A @ z
+print(A.shape, x.shape, y.shape)
+print(y, updated, updated - y)
+
+# 从场地上的 4:3:5 方向比例独立核算
+E, N = z
+expected = [(4*E + 3*N)/5, (-3*E + 4*N)/5, E]
+np.testing.assert_allclose(y, [4, 2, 2], atol=1e-12)
+np.testing.assert_allclose(updated, expected, atol=1e-12)
+by_column = delta[0]*A[:, 0] + delta[1]*A[:, 1]
+np.testing.assert_allclose(updated - y, by_column, atol=1e-12)
+print((A @ x[:, None]).shape)</code></pre>
+    <details class="self-check"><summary>核对两次输出和数组形状</summary>
+      <p>起初 (4, 2, 2)。东 +5 后为 (8, −1, 7)，差 (4, −3, 5)。改成北 −5 后输入 (2, −1)，得到 (1, −2, 2)，与起初差 (−3, −4, 0) cm。第三栏没动，因为第二列最下面是 0。两次修改都以原始输入为起点。</p>
+      <p>第一行打印 <code>(3, 2) (2,) (3,)</code>。NumPy 的一维数组没有单独的列轴，放在右侧相乘时临时补上，相乘后去掉。最后一行用 <code>x[:, None]</code> 明确加一维，输入 (2, 1)，输出就保留 (3, 1)。见 <a href="https://numpy.org/doc/stable/reference/generated/numpy.matmul.html">numpy.matmul · Notes</a>。</p>
+    </details>
+    <details class="self-check"><summary>C++ / Eigen 3.4 · 同一组数据，固定输入输出长度</summary>
+      <p>保存为 <code>replay.cpp</code>。若 Eigen 安装在 <code>/usr/include/eigen3</code>，可运行 <code>g++ -std=c++17 -I/usr/include/eigen3 replay.cpp -o replay &amp;&amp; ./replay</code>。矩阵乘法用 <code>*</code>，列编号同样从 0 开始。</p>
+      <pre><code class="language-cpp">#include &lt;Eigen/Dense&gt;
+#include &lt;iostream&gt;
+
+int main() {
+    Eigen::Matrix&lt;double, 3, 2&gt; A;
+    A &lt;&lt;  0.8, 0.6,
+         -0.6, 0.8,
+          1.0, 0.0;
+    const Eigen::Vector2d x(2, 4), delta(5, 0);
+    const Eigen::Vector3d y = A * x;
+    const Eigen::Vector3d updated = A * (x + delta);
+    const Eigen::Vector3d change =
+        delta(0) * A.col(0) + delta(1) * A.col(1);
+    std::cout &lt;&lt; updated &lt;&lt; '\n';
+    return updated.isApprox(y + change) ? 0 : 1;
+}</code></pre>
+      <p>默认竖排输出 8、−1、7。把 <code>delta(5, 0)</code> 改成 <code>delta(0, -5)</code> 应输出 1、−2、2。对照 Eigen 的<a href="https://libeigen.gitlab.io/eigen/docs-3.4/group__TutorialMatrixArithmetic.html#TutorialArithmeticMatrixMul">乘法</a>与<a href="https://libeigen.gitlab.io/eigen/docs-3.4/group__TutorialBlockOperations.html#TutorialBlockOperationsSyntaxColumnRows">取列</a>示例。</p>
+    </details>
+  </section>
+
+  <section class="takeaway">
+    <h2>Takeaway · 复查“偏左”字幕</h2>
+    <p>原始位移向东 2、向北 4 cm，左尺读 +2 cm，字幕正确。若确认东向少算 5 cm，第一列告诉我们左移量要减 3 cm，修正后应显示“偏右 1 cm”。</p>
+    <ul>
+      <li>查一栏怎么算，看一行与输入的点积。查一个输入会影响哪些栏，看对应列乘输入变化量。两种算法只是将同一批乘积重新分组。</li>
+      <li>要画回位移，先检查测量方向。相互垂直的单位尺能直接拼回它们覆盖的运动。斜交时别直接拼；怀疑漏测时，找两个不同动作试试能否留下完全相同的记录。</li>
+    </ul>
+    <p>下一课，换成相机来描述球。相机既转过一个角度，又架在场边。描述球的<strong>位置</strong>和描述球的<strong>一步位移</strong>时，哪一个需要知道相机架在哪里？</p>
+  </section>
+  <section aria-labelledby="lookup">
+    <h2 id="lookup">速查 · 读代码和论文时</h2>
+    <dl>
+      <dt>矩阵形状 · Matrix shape</dt><dd>“Stack the measurement directions as rows.” 每条测量方向占一行；m 个方向、每个 n 个分量，得到 m × n 矩阵。</dd>
+      <dt>列向量 · Column vector</dt><dd>“The input is a two-entry column vector.” 输入按约定顺序竖排两个数，不是矩阵的两行输出。</dd>
+      <dt>矩阵向量乘法 · Matrix–vector product</dt><dd>“Each output is a dot product with one row.” 每个输出对应一次行与输入的点积。</dd>
+      <dt>线性组合 · Linear combination</dt><dd>“The input components weight the columns of A.” 输入分量是各列的权重，合成输出。</dd>
+      <dt>正交单位方向 · Orthonormal directions</dt><dd>“The signed projections give the reconstruction coefficients.” 在这些方向能合成的范围内，有符号投影就是还原系数。</dd>
+    </dl>
+    <div class="ext-practice">
+      <h3>延伸 · 用另一幅图复现同一个判断</h3>
+      <ul>
+        <li><a href="https://www.3blue1brown.com/lessons/dot-products/#unit-vector">3Blue1Brown · Unit Vector</a>：看水平和竖直单位步在同一斜尺上的两个读数，试着把它们抄成一行。</li>
+        <li><a href="https://www.3blue1brown.com/lessons/linear-transformations/#matrices">3Blue1Brown · Matrices</a>：跟踪 (−1, 2)，用两个单位步的落点合成输出，再试页面上的预测题。</li>
+        <li><a href="https://raw.githubusercontent.com/Visualize-ML/Book4_Power-of-Matrix/main/Book4_Ch05_矩阵乘法__矩阵力量__从加减乘除到机器学习.pdf#page=13">《鸢尾花书 · 矩阵力量》第 5 章 §5.4</a>：作者草稿第 14 页图 13 看形状，第 15 页图 14、式 (38)–(40) 看按列展开。把 b 当作这里的 y，先只做正向计算。</li>
+        <li><a href="https://textbooks.math.gatech.edu/ila/orthogonal-sets.html#projection-formula">Georgia Tech · §6.4.1</a>：比较投影公式与<a href="https://textbooks.math.gatech.edu/ila/orthogonal-sets.html#bluebox-93">坐标公式</a>，用少存“上”这一栏的例子解释两式的区别。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>

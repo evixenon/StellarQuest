@@ -24,7 +24,7 @@ Use these working distinctions agreed with this learner:
 - **Discrimination model (判别模型):** connect particular situations to the concepts they instantiate.
 - **Relational model (联结模型):** connect concepts in ways that support inference about situations.
 
-For the full agreed 渐构 (Modevol) terminology and diagnostic concepts (such as 内涵/外延, 下上结构/对象层/共象层, 判联分析, 知识坍缩/对象层丢失/共象层丢失/只记描述/类别固有观, 学习三步, and 组块), read [references/modevol-theory.md](modevol-theory.md) on demand when designing lessons and contrasting cases, diagnosing learning gaps, or aligning terminology with the learner.
+For the full agreed 渐构 (Modevol) terminology and diagnostic concepts (such as 内涵/外延, 下上结构/对象层/共象层, 判联分析, 知识坍缩/对象层丢失/共象层丢失/只记描述/类别固有观, 学习三步, and 组块), read [references/modevol-theory.md](modevol-theory.md) before drafting a Lesson Blueprint, diagnosing learning gaps, or aligning terminology with the learner.
 
 A lesson may mix purposes; assess each by its own standard. Retrieval and spacing may support retention, but remembering descriptions does not substitute for constructing and validating models.
 
@@ -49,6 +49,6 @@ When a learner's goal spans multiple unfamiliar concepts, break the prerequisite
 
 Use existing agreements first. If the purpose is unclear, ask what the learner wants to do differently. If a prerequisite changes the starting point, offer a small representative judgment or action and distinguish what was demonstrated from what the learner reports. Avoid a new diagnostic when the record already settles the decision.
 
-Give the author the real situation and desired outcome, supported starting points with limits, unresolved prerequisites and how to support them, the focused problem to solve (along with any reusable model whose inputs, mapping or criteria, outputs, and boundary should become explicit), and what independent performance would count. Include language, allowed aids, relevant sources, project conventions and write scope. Leave the choice of examples and media open unless the learner specified them. Keep the brief in the working conversation.
+Give the author the real situation and desired outcome, supported starting points with limits, unresolved prerequisites and how to support them, the focused problem to solve (along with any reusable model whose inputs, mapping or criteria, outputs, and boundary should become explicit), and what independent performance would count. Include language, allowed aids, relevant sources, project conventions and write scope. Leave the choice of examples and media open unless the learner specified them. Keep the brief in the working conversation. Keep the blueprint under 15 lines and focused on learning decisions—leave HTML/CSS/SVG/JS details to the author and visual polish to the attention editor.
 
 For the reader, extract only the learner profile, purpose, permitted aids and relevant constraints. Omit the intended solution, the author's model analysis and anticipated stumbling blocks.

@@ -1,6 +1,14 @@
-# Build a lesson from the brief
+# Build a lesson from the blueprint
 
-Work from the agreed scope, course guidance and learner profile. Follow the course glossary and [resource format](../RESOURCES-FORMAT.md) when maintaining references. Read [the learner's Modevol framework](modevol-theory.md) for model construction. Identify what the learner must recognize in an instance (判别), then what they must infer or do with it (联结). Choose a concrete case, a close contrast and a fresh application that distinguish these abilities. For a recall or lookup goal, design for the actual retrieval conditions.
+Work from the coordinator's Lesson Blueprint, agreed scope, course guidance and learner profile. Follow the course glossary and [resource format](../RESOURCES-FORMAT.md) when maintaining references. Read [the learner's Modevol framework](modevol-theory.md) to keep object–abstract links (下上结构), discrimination (判别), and relations (联结) grounded in the actual material—never leave them as abstract slogans or leak methodology labels into learner prose. Choose a concrete case, a close contrast and a fresh application that distinguish these abilities. For a recall or lookup goal, design for the actual retrieval conditions.
+
+## Optional material toolbox (choose on demand, never force)
+
+- [Guided animation](materials/guided-animation.md) — when step-by-step construction or turning a parameter reveals the decisive relation.
+- [Formula anatomy](materials/formula-anatomy.md) — when a formula combines terms from distinct geometric/physical objects that readers would otherwise hunt for across the page.
+- [Toggleable concept cards](materials/concept-cards.md) — when core terms recur across sections/lessons or 1–2 sentence prerequisite definitions would clutter prose.
+
+Skip any pattern when a plain sentence or static diagram says it more cleanly.
 
 ## Choose materials for the hard step
 
@@ -30,7 +38,11 @@ Follow the same example across representations. Point each new symbol back to a 
 
 Choose depth by the task. Keep the decisive relation and conditions for correct use in view. Identify unfamiliar terms at first use. Put longer derivations and refreshers in a nearby, clearly titled disclosure or an inspected reference. A reader who needs support should be able to return to the exact step. Promote a derivation into the main example when deriving it is the goal.
 
-When introducing a new concept or technical distinction, pair two layers of explanation: a **plain-language layer** (e.g., **小白版** in Chinese lessons) that conveys the core idea in direct, everyday words (using concrete, familiar imagery and stating where any analogy stops holding), and a **precise technical layer** (e.g., **专业版** in Chinese lessons) that states the concept rigorously with standard domain terminology, semantics and boundaries. Apply both layers to the same example. The precise account should let someone reproduce the action or inference from the stated starting conditions, including the reference, direction and units where relevant.
+When introducing a new concept or technical distinction, pair two layers of explanation—a **plain-language layer** (e.g., **直觉** / **小白版**) and a **precise technical layer** (e.g., **定义** / **专业版**)—and **align them item by item** (e.g., row-by-row with a clear connector) rather than presenting two disconnected paragraphs. Apply both layers to the same example so the precise account lets someone reproduce the action or inference from the stated starting conditions (reference, direction, units).
+
+Immediately after a tight cluster of new concepts or formulas, prefer a **small calculation/application check** (clean mental numbers, folded answer with real boundary reminders) over a redundant summary table that merely restates what the diagram and definitions already covered.
+
+Keep prerequisite support proportional: handle 1–2 sentence refreshers with a lightweight definition-only [concept card](materials/concept-cards.md) when available; reserve `<details>` callouts for multi-step derivations, diagrams, or external pointers. Do not add native `title="..."` attributes or SVG `<title>` elements that trigger passive hover tooltips over content (use `aria-label` / `aria-describedby` for accessibility).
 
 Try a plausible alternative that fits the same observations. A steady water level can mean zero flow or equal inflow and outflow. State what evidence would distinguish them. Keep secondary caveats and precision notes available on demand.
 
@@ -38,7 +50,7 @@ Use a demonstration when it reveals a relationship. Write in a clear, warm, teac
 
 Later-course ideas must not silently carry the explanation. When the learner is confused, identify the missing relation or prerequisite and supplement it rather than repeating the same abstraction at greater length.
 
-Write lesson objectives, body prose, exercise headings, and summaries directly in terms of the learner's real-world problems, domain phenomena, and target capabilities, keeping teaching methodology and assessment labels behind the scenes. Close every complete lesson with a concise, high-signal **Takeaway** distilling the core models, judgments, and boundaries the learner can carry into real situations.
+Write lesson objectives, body prose, exercise headings, and summaries directly in terms of the learner's real-world problems, domain phenomena, and target capabilities, keeping teaching methodology and assessment labels behind the scenes. Prefer short, plain, local titles right beside each formula or figure over decorative prefixes or combined "X and Y" headings. Close every complete lesson with a concise, high-signal **Takeaway** distilling the core judgments and real boundaries the learner can carry into real situations.
 
 ## Practice and feedback
 

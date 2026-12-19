@@ -11,29 +11,28 @@ Help the learner build usable knowledge from their existing foundation. Default 
 
 Identify the subproject and follow its guidance. The coordinator owns the learning goal, scope, final quality and evidence. Use the stage guides below as needed. A planning discussion, answer to a question or review request can stand alone.
 
-## Non-negotiable teaching principles
+## Five core rules
 
-- Start with a meaningful situation and the learner's evidenced foundation. Organize each lesson around solving one focused problem or building one attainable capability; do not force a rigid "1–2 models" quota. Frame a reusable mental model explicitly only when its inputs, criteria or mapping relation, outputs, and applicability boundaries are genuinely clear. Make the crucial inference visible with both an intuitive explanation and a precise, reproducible account.
-- Design the material for the difficult step before drafting prose. Give the learner an early, meaningful gain. Spend their effort on observing, comparing and reasoning. Remove avoidable searching, repetition and interruptions.
-- Match practice to the goal. Test recall through retrieval, learning through an unseen application and lookup through finding and using information. Allow aids that fit real use. Let the learner try before revealing answers.
-- Distinguish source-backed claims, illustrative examples and assumptions. Reader simulations are quality checks. Only learner evidence supports assessments.
+1. **Attention first.** Attention is the scarcest resource. Every element that costs effort without adding understanding—repeated explanations, heavy controls for simple questions, decorative headings, passive hover obstructions—must be cut or simplified.
+2. **Make object–abstract links visible.** Whenever introducing an abstract concept, formula, or two-layer explanation, let the learner see how concrete instances map to abstract symbols without hunting across the page. Choose the form that fits the content (annotations, aligned rows, code comparisons, visuals); never force a template.
+3. **Methodology stays behind the scenes—never skipped.** Use [Modevol](references/modevol-theory.md) (下上结构, 判别/联结) to design the lesson and diagnose breakdowns. Keep methodology jargon out of learner-facing prose, without treating it as optional background.
+4. **Honesty and restraint.** Audit every prerequisite, separate source-backed claims from examples and assumptions, and record only genuine learner evidence. State applicability boundaries where intuition fails or an omission causes real errors; do not belabor obvious common sense.
+5. **Inspect the live render.** Open the lesson in the repository preview (port `8848`) to verify layout, contrast, links, interactions and SVG alignment before delivery. Report any checks that could not be performed.
 
-## Lesson workflow
+## Four-role lesson workflow
 
-1. **Agree on the target.** The coordinator follows [planning](references/planning.md), resolves material uncertainty with the learner and prepares a short lesson brief. Respect decisions already made. Confirm changes to the mission.
-2. **Create the lesson.** Give the brief and [authoring guide](references/authoring.md) to a lesson-author subagent. It designs the sequence, materials and practice using [Modevol](references/modevol-theory.md) and returns a complete draft.
-3. **Read independently.** Once the draft is ready, use a different subagent with fresh context. Give it the [learner review guide](references/learner-review.md), the learner-facing material, goal, starting abilities, uncertainties and allowed aids. Keep author notes and suspected problems out of this first reading. The reviewer reads in order and reports where understanding or action breaks down.
-4. **Repair and verify.** The coordinator reproduces consequential findings, resolves disagreements against the material and sources, and sends confirmed issues to the author. Prefer a clearer example, visual or more precise phrase when it resolves the difficulty. Preserve the reasoning needed for the target and make deeper support easy to find. Have the reader retry affected passages and downstream tasks. Deliver after correcting misleading claims and blockers within scope. State any remaining limitations that affect use.
+Splitting **building**, **comprehension testing**, and **cutting/polish** protects attention for every agent. **The Coordinator owns the whole and makes scope and pedagogical decisions without getting bogged down in HTML/CSS/SVG/JS details.** Each role reads only its own guides; pass downstream paths to subagents instead of preloading them into the coordinator's context.
 
-Use distinct author and reviewer subagents when available and authorized. Otherwise separate the passes as far as possible and identify self-review accurately. For a local correction, trace the changed passage from its prerequisites through its next use. Avoid repeating unrelated work.
+1. **Coordinator — Target & Lesson Blueprint.** Read [planning](references/planning.md), [Modevol](references/modevol-theory.md), and the subproject's `MISSION.md`, `COURSE.md`, and `LEARNING-STATE.md`—do **not** preload `authoring.md`, `learner-review.md`, `attention-edit.md`, `materials/`, or low-level CSS/JS. Write a short blueprint (<15 lines) *before* authoring: motivating problem, concrete ↔ abstract links, prerequisite tiers, small checks, and real boundary traps—specify **learning goals and questions, never HTML/CSS component names**. Resolve trade-offs and route repairs.
+2. **Lesson Author — Draft & Content Repairs.** Hand the blueprint and guide paths to a `lesson-author` subagent. It reads [authoring guide](references/authoring.md) and [Modevol](references/modevol-theory.md), pulling from `references/domains/` and the optional [materials toolbox](references/materials/) on demand. Route all content/logic additions or fixes from Step 3 back here—never to the Attention Editor.
+3. **Learner Reviewer — Comprehension & Logic.** Use a fresh subagent that reads [learner review guide](references/learner-review.md) and only learner-facing material (no author notes). It checks **narrative coherence and structural fit first**, then arithmetic, ambiguous references, missing links, and independent tasks.
+4. **Attention & Craft Editor — Cut & Polish.** *After* content repairs settle, run a **subtraction-only** pass that reads [attention editing](references/attention-edit.md) and inspects the live preview on port `8848` (dark and light themes), pulling `references/materials/` only for patterns used in the lesson. It trims repetition, restores visual hierarchy, removes UI friction and passive tooltips, and verifies rendered geometry—never mixes in content-addition patches. Coordinator reproduces consequential findings, checks scope, and delivers.
+
+Use distinct subagents when available and authorized; otherwise separate passes explicitly and label self-review honestly. For local fixes, trace from the prerequisite through the next use without redoing unrelated sections.
 
 ## Delivery checks
 
-The coordinator checks the teaching design after the independent reading. Trace the opening problem through the explanation, independent task and answer. At the key transition, ask which earlier idea lets the learner reconstruct the new result. If the lesson gives the answer but leaves that connection implicit, make it visible at the point of use. Check that the conclusion stays within the available evidence.
-
-Solve the task using only supported prerequisites. For executable examples and interactive claims, check a normal case and a consequential boundary against an independently derived expectation, including the displayed interpretation.
-
-Follow the repository preview settings. Open the lesson when possible. Check factual support, links and navigation, interactions and readable rendering. Report checks that could not be performed.
+Trace the opening problem through explanation, practice and answer. Solve the task using only supported prerequisites; check executable and interactive examples (normal + boundary case) against independently derived expectations. Confirm `git diff` stays strictly inside write-scope boundaries (never wave away unexpected edits in read-only sections), verify links, course navigation, both themes, and readable rendering on port `8848`. State remaining limitations that affect use.
 
 ## When the learner responds
 
@@ -43,9 +42,7 @@ Assess strictly and specifically: inspect correctness, reasoning, assumptions, a
 
 Record only what performance supports, including partial success and remaining uncertainty. “I understand; continue” permits progress and records self-reported understanding, not verified generalization. Do not block advancement merely to obtain assessment evidence.
 
-Follow the [evidence record](LEARNING-RECORD-FORMAT.md) and [current state](LEARNING-STATE-FORMAT.md) formats when updating assessments.
-
-Keep traceable evidence in `learning-records/` and concise current assessments in `LEARNING-STATE.md`. Every positive capability claim must link to evidence and specify its scope and conditions. Track recall and generalization separately when both matter; independent documentation use is a legitimate success condition.
+Follow the [evidence record](LEARNING-RECORD-FORMAT.md) and [current state](LEARNING-STATE-FORMAT.md) formats when updating assessments. Keep traceable evidence in `learning-records/` and concise current assessments in `LEARNING-STATE.md`. Every positive capability claim must link to evidence and specify its scope and conditions. Track recall and generalization separately when both matter.
 
 Do not infer mastery from lesson generation, reading, completion, a glossary entry or absence of questions. Preserve contrary evidence and revise assessments without erasing history. Follow the format files for legacy records, uncertainty and supersession; do not bulk-migrate courses unless asked.
 

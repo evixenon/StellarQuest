@@ -6,7 +6,7 @@ Work read-only from the learner's goal, supported starting abilities, uncertaint
 
 Open the rendered material when available. Read sentence by sentence, including captions, graphs, code comments, controls and instructions in the order a learner meets them. Keep optional answers closed. If only source text is available, separate visible content from solutions and flag any limits on judging layout or interaction.
 
-Read the main path with optional help closed. At each change of topic, can you tell what you gained and why the next question matters? Mark the first place you have to guess, search, hold several disconnected details or reread a repeated transition. Check whether a visual could carry a dense spatial description. Report the specific effort and what could be removed or shown more directly.
+Read the main path with optional help closed **for narrative coherence and structural fit first** (before exhaustive arithmetic/code checking—do not reduce the review to a calculator pass). At each change of topic, can you tell what you gained and why the next question matters? Flag any abrupt, unmotivated question, any formula or card format forced onto content that doesn't fit (e.g., stuffing a check into a definition row), or the first place you have to guess, search, hold several disconnected details, decipher an ambiguous pronoun (e.g., "this step"), or reread a repeated transition. Note where an abstract formula or two-layer explanation leaves the concrete-to-abstract link implicit, or where a general concept is introduced only through a special case. Leave purely visual trimming, tooltip removal, and hierarchy polish to the [attention edit](attention-edit.md) pass.
 
 ## Probe the consequential steps
 

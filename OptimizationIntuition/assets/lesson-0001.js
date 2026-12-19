@@ -7,40 +7,46 @@
 
   function initTrack(root) {
     root.innerHTML = `
-      <strong>先猜一猜 · Predict</strong>
-      <div>只看相邻两次观测的位置间距，能区分一直前进和等步长折返吗？</div>
-      <div class="oi-row" role="group" aria-label="预测能否区分">
-        <button type="button" data-guess="yes">能区分</button>
-        <button type="button" data-guess="no">不能区分</button>
+      <div class="oi-problem">
+        <p><strong>已知：</strong></p>
+        <ul>
+          <li>球在第 1 秒和第 2 秒的位置相距 <code>1 m</code></li>
+          <li>球在第 2 秒和第 3 秒的位置相距 <code>1 m</code></li>
+        </ul>
+        <p><strong>问：</strong>能否区分球是一直向前走，还是折返了？</p>
       </div>
-      <div class="oi-note" role="status">先看前进时的两步，再切换轨迹核对预测。</div>
-      <div class="oi-row" role="group" aria-label="切换轨迹">
-        <button type="button" data-step="1">前进 · Forward</button>
-        <button type="button" data-step="-1">等步长折返 · Reverse</button>
-        <button type="button" data-step="0">位置重合 · Same position</button>
+      <div class="oi-row">
+        <button type="button" data-toggle aria-expanded="false">展开一维数轴对比</button>
       </div>
-      <div class="oi-panel">
-        <label><input type="checkbox"> 遮住轨迹，只看距离</label>
-        <div class="oi-detail">帧编号 Frame · 向右为正 →</div>
-        <svg viewBox="0 0 400 146" aria-hidden="true"></svg>
-        <div class="oi-data" aria-live="polite"></div>
+      <div class="oi-reveal" hidden>
+        <div class="oi-row" role="group" aria-label="切换轨迹">
+          <button type="button" data-step="1">前进 x=0→1→2</button>
+          <button type="button" data-step="-1">折返 x=0→1→0</button>
+          <button type="button" data-step="0">重合 x=0→1→1</button>
+        </div>
+        <div class="oi-panel">
+          <div class="oi-detail">一维数轴读数 · 向右为正 →（单位 m）</div>
+          <svg viewBox="0 0 400 146" aria-hidden="true"></svg>
+          <div class="oi-data" aria-live="polite"></div>
+        </div>
       </div>`;
-    const guesses = root.querySelectorAll('[data-guess]');
-    for (const button of guesses) {
-      button.onclick = () => {
-        select(guesses, button);
-        const lead = button.dataset.guess === 'yes' ? '试着找一找差别。' : '你的预测和数据一致。';
-        root.querySelector('.oi-note').textContent = lead +
-          '前进和折返的两步距离都是 1、1。看第二步位移的正负，才能分清向右还是向左。';
-      };
-    }
+    const toggle = root.querySelector('[data-toggle]');
+    const reveal = root.querySelector('.oi-reveal');
     const modes = root.querySelectorAll('[data-step]');
+
+    toggle.onclick = () => {
+      const opening = reveal.hidden;
+      reveal.hidden = !opening;
+      toggle.setAttribute('aria-expanded', String(opening));
+      toggle.textContent = opening ? '收起一维数轴对比' : '展开一维数轴对比';
+    };
+
     function render(button) {
       select(modes, button);
       const step = Number(button.dataset.step);
       const signed = ['−1', '0', '+1'][step + 1];
-      const frames = ['F1', 'F2', ''];
-      frames[1 + step] += step === 1 ? 'F3' : ' / F3';
+      const frames = ['1s', '2s', ''];
+      frames[1 + step] += step === 1 ? '3s' : ' / 3s';
       root.querySelector('svg').innerHTML = `
         <path d="M18 71H382l-7 -4m7 4l-7 4" stroke="var(--muted)" fill="none"/>
         <g class="oi-gold">
@@ -60,13 +66,13 @@
           <circle cy="71" r="6" fill="${frame ? 'var(--text)' : 'var(--border)'}"/>
           <text y="141">x=${i}</text></g>`).join('')}`;
       root.querySelector('.oi-data').innerHTML = `
-        <span class="oi-detail">位置 Position</span><b class="oi-detail">0 → 1 → ${1 + step}</b>
-        <span>帧间距离 Distance</span><b>1 ，${Math.abs(step)}</b>
-        <span class="oi-detail">位移 Displacement</span><b class="oi-detail"><span class="oi-gold">+1</span> ，<span class="oi-blue">${signed}</span></b>
-        ${step === 0 ? '<div class="oi-wide oi-detail">F2 和 F3 的位置相同，净位移为零。球可能一直停在 1，也可能从 1 到 2 再返回 1。仅凭这两帧，无法判断中途是否运动。</div>' : ''}`;
+        <span class="oi-detail">数轴位置 Position</span><b class="oi-detail">x = 0 → 1 → ${1 + step} m</b>
+        <span>每秒间距 Distance</span><b>1 m ，${Math.abs(step)} m</b>
+        <span class="oi-detail">沿轴位移 Displacement</span><b class="oi-detail"><span class="oi-gold">+1 m</span> ，<span class="oi-blue">${signed} m</span></b>
+        ${step === 0 ? '<div class="oi-wide oi-detail">第 2 秒和第 3 秒的数轴读数相同（都是 x = 1 m），净位移为零。球可能一直停在 1 m，也可能从 1 m 滚到 2 m 再返回 1 m。仅凭这两次读数，无法判断中途是否运动。</div>' : ''}`;
     }
     for (const button of modes) button.onclick = () => render(button);
-    render(modes[0]);
+    render(modes[1]);
   }
 
   function select(buttons, active) {

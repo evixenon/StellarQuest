@@ -1,0 +1,269 @@
+/* Optimization Intuition — Toggleable Concept Cards & Jump-Return Navigation */
+
+.concept-link {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1.5px dotted color-mix(in srgb, var(--accent) 72%, transparent);
+  padding-inline: 0.08em;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.concept-link:hover,
+.concept-link:focus-visible {
+  background: var(--accent-soft);
+  border-bottom-style: solid;
+  border-bottom-color: var(--accent);
+  outline: none;
+}
+
+.concept-popover {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: min(22.5rem, calc(100vw - 24px));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+  padding: 0.78rem 0.92rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text);
+  z-index: 60;
+}
+
+html[data-theme="light"] .concept-popover {
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+}
+
+.concept-popover[hidden] {
+  display: none;
+}
+
+.concept-popover__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.concept-popover__title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--text);
+}
+
+.concept-popover__en {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.concept-popover__jump {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0.1rem 0.25rem;
+  font-family: var(--font-heading);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+}
+
+.concept-popover__jump:hover,
+.concept-popover__jump:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.concept-popover__dl {
+  margin: 0;
+}
+
+.concept-popover__row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.55rem;
+  align-items: baseline;
+  padding: 0.42rem 0;
+}
+
+.concept-popover__row:first-child {
+  padding-top: 0;
+}
+
+.concept-popover__row:last-child {
+  padding-bottom: 0;
+}
+
+.concept-popover__row + .concept-popover__row {
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+.concept-popover__dl dt {
+  font-family: var(--font-heading);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.concept-popover__dl dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.concept-popover__dl code {
+  font-size: 0.82em;
+}
+
+.concept-popover__refs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.concept-ref-chip {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.concept-ref-chip:hover,
+.concept-ref-chip:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.concept-dock {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.concept-return-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.concept-return-group[hidden] {
+  display: none;
+}
+
+.concept-return-btn,
+.concept-return-clear,
+.concept-toggle-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.concept-return-btn {
+  padding: 0.48rem 0.75rem 0.48rem 0.85rem;
+  color: var(--accent);
+}
+
+.concept-return-btn:hover,
+.concept-return-btn:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.concept-return-clear {
+  padding: 0.48rem 0.65rem 0.48rem 0.45rem;
+  color: var(--muted);
+  border-left: 1px solid var(--border);
+}
+
+.concept-return-clear:hover,
+.concept-return-clear:focus-visible {
+  color: var(--text);
+  background: var(--surface-raised);
+  outline: none;
+}
+
+.concept-toggle-btn {
+  padding: 0.48rem 0.82rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+.concept-toggle-btn[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  color: var(--accent);
+}
+
+.concept-toggle-btn:hover,
+.concept-toggle-btn:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
+  outline: none;
+}
+
+@keyframes oi-jump-pulse {
+  0% {
+    background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  70% {
+    background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 3px 0 0 transparent;
+  }
+}
+
+.is-jump-target {
+  animation: oi-jump-pulse 1.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-jump-target {
+    animation: none;
+    background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+}

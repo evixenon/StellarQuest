@@ -2,13 +2,13 @@
 
 Work from the coordinator's Lesson Blueprint, agreed scope, course guidance and learner profile. Follow the course glossary and [resource format](../RESOURCES-FORMAT.md) when maintaining references. Read [the learner's Modevol framework](modevol-theory.md) to keep object–abstract links (下上结构), discrimination (判别), and relations (联结) grounded in the actual material—never leave them as abstract slogans or leak methodology labels into learner prose. Choose a concrete case, a close contrast and a fresh application that distinguish these abilities. For a recall or lookup goal, design for the actual retrieval conditions.
 
-## Optional material toolbox (choose on demand, never force)
+## Optional custom patterns (not the full menu—never force)
 
 - [Guided animation](materials/guided-animation.md) — when step-by-step construction or turning a parameter reveals the decisive relation.
 - [Formula anatomy](materials/formula-anatomy.md) — when a formula combines terms from distinct geometric/physical objects that readers would otherwise hunt for across the page.
 - [Toggleable concept cards](materials/concept-cards.md) — when core terms recur across sections/lessons or 1–2 sentence prerequisite definitions would clutter prose.
 
-Skip any pattern when a plain sentence or static diagram says it more cleanly.
+These are only optional custom patterns, not the full set of material formats. Choose freely from everyday lightweight forms—aligned multi-line math derivations, worked examples, comparison tables, step traces, code diffs, static diagrams, or a crisp sentence—whenever they fit the content better. Never stuff multi-step mathematical derivations into prose paragraphs.
 
 ## Choose materials for the hard step
 
@@ -38,7 +38,7 @@ Follow the same example across representations. Point each new symbol back to a 
 
 Choose depth by the task. Keep the decisive relation and conditions for correct use in view. Identify unfamiliar terms at first use. Put longer derivations and refreshers in a nearby, clearly titled disclosure or an inspected reference. A reader who needs support should be able to return to the exact step. Promote a derivation into the main example when deriving it is the goal.
 
-When introducing a new concept or technical distinction, pair two layers of explanation—a **plain-language layer** (e.g., **直觉** / **小白版**) and a **precise technical layer** (e.g., **定义** / **专业版**)—and **align them item by item** (e.g., row-by-row with a clear connector) rather than presenting two disconnected paragraphs. Apply both layers to the same example so the precise account lets someone reproduce the action or inference from the stated starting conditions (reference, direction, units).
+When introducing a new concept or technical distinction, give a clear, self-contained formal definition grounded in the running example (with stated reference, direction, and units) so a reader can reproduce the action or inference directly. Add a supplementary plain-language or physical-analogy layer only when the definition itself is abstract and hard to grasp on its own—and when you do, align the analogy and definition item by item rather than writing two disconnected paragraphs.
 
 Immediately after a tight cluster of new concepts or formulas, prefer a **small calculation/application check** (clean mental numbers, folded answer with real boundary reminders) over a redundant summary table that merely restates what the diagram and definitions already covered.
 

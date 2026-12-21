@@ -112,7 +112,7 @@
           <div class="oi-blue">预测点 Q = tu = (3t, 4t)</div>
         </div>
         <div class="oi-panel">
-          <div>误差平方 Squared error (m²)</div>
+          <div>误差平方 · ‖v − tu‖² (m²)</div>
           <svg viewBox="0 0 380 210" role="img" aria-label="横轴为 t，纵轴为误差平方，圆点对应当前值">
             <path d="M40 20V175H350M40 45H340M40 120H340M40 170H340" stroke="var(--border)" fill="none"/>
             <text x="19" y="50">41</text><text x="19" y="125">26</text><text x="19" y="175">16</text>
@@ -122,10 +122,9 @@
             <path data-cross stroke="var(--muted)" stroke-dasharray="4 4" fill="none"/>
             <circle data-loss class="oi-blue" r="7"/>
           </svg>
-          <div class="oi-gold">误差平方 · ‖v − tu‖²</div>
         </div>
       </div>
-      <label for="oi-t">系数 Scale · <b data-value></b>　← → 微调</label>
+      <label for="oi-t">参数 Parameter · <b data-value></b>　← → 微调</label>
       <input id="oi-t" type="range" min="-0.4" max="1.6" step="0.01" value="0">
       <div class="oi-data" aria-live="polite"></div>
       <div class="oi-row">
@@ -166,14 +165,14 @@
       get('[data-base]').setAttribute('d', `M150.5 101L${sx} ${sy}`);
       get('.oi-data').innerHTML = `
         <span>预测点 Q (m)</span><b class="oi-blue">(${px.toFixed(2)}, ${py.toFixed(2)})</b>
-        <span>残差 v − tu (m)</span><b class="oi-gold">(${(5 - px).toFixed(2)}, ${(-py).toFixed(2)})</b>
+        <span>差向量 v − tu (m)</span><b class="oi-gold">(${(5 - px).toFixed(2)}, ${(-py).toFixed(2)})</b>
         <span>距离 (m)</span><b>${Math.sqrt(loss).toFixed(4)}</b>
         <span>误差平方 (m²)</span><b class="oi-gold">${loss.toFixed(4)}</b>`;
       get('.oi-note').textContent = best
         ? 't = 0.60 时，Q 与 P 重合，沿轨道的偏差为零。剩下的 4 m 垂直于轨道，沿轨移动无法消除它。最小误差平方为 16 m²。'
         : guide.checked
           ? `用勾股定理计算误差平方，4² + (5t − 3)² = 16 + ${extra.toFixed(4)} = ${loss.toFixed(4)} m²。试着让蓝点 Q 移到垂足 P，看看哪一项会消失。`
-          : '观察蓝点：预测点移动时，金色误差线越短，曲线上的点就越低。';
+          : '';
     }
     slider.oninput = guide.onchange = render;
     get('[data-best]').onclick = () => {
@@ -200,6 +199,7 @@
       const reset = fig.querySelector('[data-cue-action="reset"]');
       const rays = fig.querySelector('[data-group="rays"]');
       let frame;
+      let runId = 0;
 
       function select(step, playing) {
         for (const button of buttons) {
@@ -210,12 +210,14 @@
       }
 
       function showAll() {
+        runId++;
         cancelAnimationFrame(frame);
         select(null, false);
         for (const step of steps) step.render(step.duration);
       }
 
       function start(index, continuous = false) {
+        const currentRun = ++runId;
         cancelAnimationFrame(frame);
         if (continuous && reduced.matches) return showAll();
         // Keep completed constructions in place when jumping directly to a sentence.
@@ -224,8 +226,10 @@
         select(step.name, continuous);
         if (reduced.matches) return step.render(step.duration);
 
-        const begin = performance.now();
+        let begin = null;
         function tick(now) {
+          if (currentRun !== runId) return;
+          if (begin === null) begin = now;
           const elapsed = now - begin;
           step.render(elapsed);
           if (elapsed < step.duration) frame = requestAnimationFrame(tick);
@@ -370,15 +374,15 @@
     } else if (id === 'closest') {
       const legs = group('legs');
       const hyp = group('hyp');
-      segment('legs', 4300);
-      draw(legs.lines[0], 300, 1050, true);
-      reveal(1350, legs.dots[0], legs.labels[0], legs.labels[3]);
-      draw(legs.lines[1], 1750, 1250);
-      reveal(3000, legs.labels[4]);
-      reveal(3250, legs.angle);
-      segment('hyp', 3000);
-      draw(hyp.lines[0], 300, 1400);
-      reveal(1750, hyp.labels[0]);
+      segment('legs', 2350);
+      draw(legs.lines[0], 100, 650, true);
+      reveal(750, legs.dots[0], legs.labels[0], legs.labels[3]);
+      draw(legs.lines[1], 950, 750);
+      reveal(1700, legs.labels[4]);
+      reveal(1850, legs.angle);
+      segment('hyp', 1350);
+      draw(hyp.lines[0], 100, 750);
+      reveal(850, hyp.labels[0]);
     }
     return steps;
   }

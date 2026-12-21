@@ -64,16 +64,12 @@
       <h2 id="sec-hook">01 · 只留下两段距离，还能看出球掉头了吗？</h2>
       <p>真实的球在平面或三维空间里运动，我们先简化到一条<strong>一维直轨（数轴，向右为正）</strong>。</p>
       <div id="track-lab"></div>
-      <p>一维数轴上，用<strong>终点减起点</strong>算出带符号的位移（<code>+1 m</code> vs <code>−1 m</code>）就能分清前进和掉头；若净位移为 <code>0 m</code>（如 <code>x = 0 → 1 → 1 m</code>），仅凭这三秒的位置读数仍分不清一直停在 <code>1 m</code>，还是出去又回来了。</p>
-      <details class="aside-note">
-        <summary>换到三维，哪边算“前”？</summary>
-        <p>把上一步的非零位移当作一把尺，尺的零点放在第二帧球心，正方向沿上一步。哪怕球斜着飞，也能在这把尺上读出前后。</p>
-      </details>
+      <p>一维数轴上，用<strong>终点减起点</strong>算出带符号的位移（<code>+1 m</code> vs <code>−1 m</code>）就能分清前进和掉头；若某一步位移为 <code>0 m</code>（如 <code>x = 0 → 1 → 1 m</code> 的第二步），则分不清中途一直静止还是出去又回来了。</p>
     </section>
 
     <section aria-labelledby="sec-vec">
       <h2 id="sec-vec">02 · 从两帧位置画出一步位移</h2>
-      <p>在同一平面坐标系里，两帧球心分别为 <code>A = (1, 2)</code> 和 <code>B = (4, 6)</code>，单位是米。<span class="cue-phrase" role="button" tabindex="0" data-cue-target="vec-norm" data-cue-step="shift" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>把位移向量 <code>d = B − A</code> 从 <code>A</code> 平移到原点，箭头仍向右 3、向上 4，两端相距 5 米。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="vec-norm" data-cue-step="norm" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>把 <code>(3, 4)</code> 除以 5，箭头尖端就落在单位圆上，得到同向的单位向量 <code>d̂ = (0.6, 0.8)</code>。</span></p>
+      <p>在同一平面坐标系里，两帧球心分别为 <code>A = (1, 2)</code> 和 <code>B = (4, 6)</code>，单位是米。<span class="cue-phrase" role="button" tabindex="0" data-cue-target="vec-norm" data-cue-step="shift" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>把位移向量 <code>d = B − A</code> 从 <code>A</code> 平移到原点，箭头仍向右 3、向上 4，由<span class="concept-link" role="button" tabindex="0" data-concept="pythagoras">勾股定理</span>得两端相距 5 米。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="vec-norm" data-cue-step="norm" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>把 <code>(3, 4)</code> 除以 5，箭头尖端就落在单位圆上，得到同向的单位向量 <code>d̂ = (0.6, 0.8)</code>。</span></p>
       <figure class="figure cue-fig" data-cue-id="vec-norm">
         <svg class="oi-diagram" viewBox="0 0 640 310" style="max-width:40rem" role="img" aria-label="位移的平移不变性、3-4-5 模长与单位圆归一化" aria-describedby="vec-norm-desc">
           <desc id="vec-norm-desc">左图展示从 A=(1,2) 到 B=(4,6) 的位移平移到原点 O=(0,0) 至 D=(3,4)，并构成向右 3、向上 4、斜边 5 的直角三角形；右图展示沿同一射线将 d=(3,4) 缩放到半径为 1 的单位圆上，得到单位向量 d̂=(0.6,0.8)。</desc>
@@ -226,98 +222,43 @@
         </div>
       </figure>
 
-      <figure class="formula-anatomy">
-        <svg class="oi-diagram" viewBox="0 0 640 198" role="img" aria-label="位移公式与单位向量公式的上下层对应" aria-describedby="fa-vec-desc">
-          <desc id="fa-vec-desc">左侧位移公式保持 d = B − A 完整形式，上下引线标出终点 (4,6)、起点 (1,2) 与平移不变的位移 (3,4) m；右侧单位向量公式保持 d̂ = d / ‖d‖ 完整形式，上下引线标出原位移 (3,4) m、模长 5 m 与无单位的单位向量 (0.6,0.8)。</desc>
-          <text x="16" y="18" font-family="var(--font-heading)" font-size="13" font-weight="700" fill="var(--accent)">位移公式</text>
-          <text x="334" y="18" font-family="var(--font-heading)" font-size="13" font-weight="700" fill="var(--accent)">单位向量</text>
-          <line x1="316" y1="6" x2="316" y2="188" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4" />
+      <div class="math-deriv">
+        <div class="math-deriv__row"><span class="math-deriv__lhs">d</span><span class="math-deriv__rhs">= B − A = (3, 4) m</span><span class="math-deriv__note">位移</span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs">‖d‖</span><span class="math-deriv__rhs">= √(3² + 4²) = 5 m</span><span class="math-deriv__note">模长</span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs">d̂</span><span class="math-deriv__rhs">= d / ‖d‖ = (0.6, 0.8)</span><span class="math-deriv__note">单位向量</span></div>
+      </div>
 
-          <g transform="translate(0 22)">
-          <!-- Left intact formula: d = B − A centered at (158, 92) -->
-          <text id="fa1-left" x="158" y="92" text-anchor="middle" font-family="var(--font-mono)" font-size="22" font-weight="700" fill="var(--text)">d = B − A</text>
-          <g stroke-width="2" fill="none">
-            <line x1="108" y1="100" x2="120" y2="100" stroke="var(--accent)" />
-            <line x1="152" y1="100" x2="208" y2="100" stroke="var(--oi-blue)" />
-          </g>
-          <g stroke-width="1.2" opacity="0.75" fill="none">
-            <polyline points="180,68 180,46 180,46" stroke="var(--oi-blue)" />
-            <polyline points="114,100 114,126 122,126" stroke="var(--accent)" />
-          </g>
-          <g font-size="12" fill="var(--muted)">
-            <text x="180" y="28" text-anchor="middle"><tspan fill="var(--oi-blue)" font-weight="600">终点 (4, 6) − 起点 (1, 2)</tspan></text>
-            <text x="180" y="42" text-anchor="middle" font-size="11">整体平移不变</text>
-            <text x="128" y="130"><tspan fill="var(--accent)" font-weight="600">位移 (3, 4) m</tspan></text>
-            <text x="128" y="146" font-size="11">右 3 上 4，长 5 m</text>
-          </g>
-
-          <!-- Right intact formula: d̂ = d / ‖d‖ centered at (478, 92) -->
-          <text id="fa1-right" x="478" y="92" text-anchor="middle" font-family="var(--font-mono)" font-size="22" font-weight="700" fill="var(--text)">d̂ = d / ‖d‖</text>
-          <g stroke-width="2" fill="none">
-            <line x1="406" y1="100" x2="418" y2="100" stroke="var(--ok)" />
-            <line x1="450" y1="100" x2="462" y2="100" stroke="var(--accent)" />
-            <line x1="494" y1="100" x2="550" y2="100" stroke="var(--muted)" />
-          </g>
-          <g stroke-width="1.2" opacity="0.75" fill="none">
-            <polyline points="456,68 456,46 432,46" stroke="var(--accent)" />
-            <polyline points="522,68 522,46 552,46" stroke="var(--muted)" />
-            <polyline points="412,100 412,128 434,128" stroke="var(--ok)" />
-          </g>
-          <g font-size="12" fill="var(--muted)">
-            <text x="428" y="42" text-anchor="end"><tspan fill="var(--accent)" font-weight="600">原位移 (3, 4) m</tspan></text>
-            <text x="556" y="42"><tspan fill="currentColor" font-weight="600">模长 5 m</tspan></text>
-            <text x="440" y="132"><tspan fill="var(--ok)" font-weight="600">单位向量 (0.6, 0.8)</tspan></text>
-            <text x="440" y="148" font-size="11">缩到长度 1，同时消去单位 m</text>
-          </g>
-          </g>
-        </svg>
-      </figure>
-
-      <div class="layer-bridge">
-        <div class="layer-bridge__head">
-          <span>直觉</span>
-          <span></span>
-          <span>定义</span>
-        </div>
-        <div class="layer-bridge__row" id="def-displacement">
-          <span>不管从球场哪头出发，只要一步都是“向右 3 米、向上 4 米”，走法就完全相同</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>位移向量（displacement vector）</strong> <code>d = B − A</code>，同一参考系下对整体平移不变</span>
-        </div>
-        <div class="layer-bridge__row" id="def-norm">
-          <span>这一步实际跨出的直线距离（由<span class="concept-link" role="button" tabindex="0" data-concept="pythagoras">勾股定理</span>算出）</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>欧氏模长（Euclidean norm）</strong> <code>‖d‖ = √(d<sub>x</sub>² + d<sub>y</sub>²)</code></span>
-        </div>
-        <div class="layer-bridge__row" id="def-unit-vector">
-          <span>把 5 米长的箭头等比例缩成刚好 1 单位长，只留纯粹朝向；两帧重合时缩成点，没有朝向</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>归一化（normalization）</strong>得<strong>单位向量（unit vector）</strong> <code>d̂ = d / ‖d‖</code>（仅非零向量可算，模长恒为 <code>1</code> 并消去物理单位）</span>
+      <div class="def-list">
+        <div class="def-row" id="def-unit-vector">
+          <div class="def-term"><strong>单位向量</strong><span class="def-en">Unit vector</span></div>
+          <div>
+            <div class="def-formula">d̂ = d / ‖d‖</div>
+            <div class="def-note">模长为 <code>1</code> 的无单位方向向量。将非零向量 <code>d</code> 除以自身模长 <code>‖d‖</code>（称为归一化 normalization），即得到与 <code>d</code> 同向的单位向量 <code>d̂</code>。</div>
+          </div>
         </div>
       </div>
 
       <div class="micro-check">
-        <p><strong>小验证：</strong>已知两帧球心 <code>A = (2, 1) m</code>、<code>B = (−4, 9) m</code>，求<a class="concept-link" data-concept="displacement" href="#def-displacement">位移</a> <code>d</code>、<a class="concept-link" data-concept="norm" href="#def-norm">模长</a> <code>‖d‖</code> 与<a class="concept-link" data-concept="unit-vector" href="#def-unit-vector">单位向量</a> <code>d̂</code>。</p>
+        <p><strong>小验证：</strong>已知两帧球心 <code>A = (2, 1) m</code>、<code>B = (−4, 9) m</code>，求<span class="concept-link" role="button" tabindex="0" data-concept="displacement">位移</span> <code>d</code>、<span class="concept-link" role="button" tabindex="0" data-concept="norm">模长</span> <code>‖d‖</code> 与<a class="concept-link" data-concept="unit-vector" href="#def-unit-vector">单位向量</a> <code>d̂</code>。</p>
         <details class="self-check">
           <summary>核对答案</summary>
-          <p><code>d = (−4 − 2, 9 − 1) = (−6, 8) m</code>；<code>‖d‖ = √((−6)² + 8²) = 10 m</code>；<code>d̂ = (−0.6, 0.8)</code>。</p>
+          <div class="math-deriv">
+            <div class="math-deriv__row"><span class="math-deriv__lhs">d</span><span class="math-deriv__rhs">= (−4 − 2, 9 − 1) = (−6, 8) m</span><span class="math-deriv__note">终点 B 减起点 A</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">‖d‖</span><span class="math-deriv__rhs">= √((−6)² + 8²) = 10 m</span><span class="math-deriv__note">模长</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">d̂</span><span class="math-deriv__rhs">= d / ‖d‖ = (−0.6, 0.8)</span><span class="math-deriv__note">单位向量</span></div>
+          </div>
           <p><strong>易错边界：</strong>位移<strong>带方向</strong>（必须是终点 <code>B</code> 减起点 <code>A</code>，减反了 <code>d</code> 和 <code>d̂</code> 都会反号）；模长平方后恒 <code>≥ 0</code>；只有 <code>‖d‖ &gt; 0</code> 才能除以模长归一化。</p>
         </details>
       </div>
 
       <p>两帧相隔 <code>Δt = 1 s</code> 时，平均速度 <code>v = d / Δt = (3, 4) m/s</code>。同样的位移若用了 <code>2 s</code>，平均速度就减半。下面沿用 <code>1 s</code> 的例子，看怎么把二维速度投到任意一条斜线方向上。</p>
-
-      <details class="aside-note">
-        <summary>工程边界 · 为什么两帧必须在同一坐标系里相减？</summary>
-        <p>给两个位置加上同一个偏移量 <code>c</code>，它会在相减时抵消，即 <code>(B + c) − (A + c) = B − A</code>。如果相机在移动，两帧受到的影响可能不同。要计算以米为单位的位移，先把两次定位结果换算到同一个有实际尺度的坐标系。</p>
-      </details>
     </section>
 
     <section aria-labelledby="sec-dot">
       <h2 id="sec-dot">03 · 把速度投到斜尺上，读数是多少？</h2>
       <p>在球场上画一条斜线，每向右 4 米就向上 3 米。沿线取正向的<strong><a class="concept-link" data-concept="unit-vector" href="#def-unit-vector">单位向量</a></strong> <code>û = (4, 3) / 5 = (0.8, 0.6)</code>。球可以斜穿这条线。它的平均速度 <code>v = (3, 4) m/s</code> 中，有多少沿着这个方向？</p>
       <p><span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="ruler" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>在速度图里，把斜尺的零点放在箭头起点，正向对准 <code>û</code>。从箭头尖端向尺作垂线，垂足的刻度就是沿线速度。</span></p>
-      <p>把速度箭头拆成首尾相接的两步：<span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="horiz" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>先走蓝色水平步（向右 3），每向右 1 尺上涨 0.8，在尺上投出蓝影 <code>3 × 0.8 = 2.4</code>。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="vert" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>从水平步终点 <code>H</code> 接着走绿色竖直步（向上 4），每向上 1 尺上涨 0.6，在尺上接着投出绿影 <code>4 × 0.6 = 2.4</code>。</span></p>
+      <p>把速度箭头拆成首尾相接的两步：<span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="horiz" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>先走蓝色水平步（向右 3），每向右 1 就在斜尺上投出 <code>0.8</code> 的蓝影，共 <code>3 × 0.8 = 2.4</code>。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="ruler" data-cue-step="vert" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>从水平步终点 <code>H</code> 接着走绿色竖直步（向上 4），每向上 1 就在斜尺上接着投出 <code>0.6</code> 的绿影，共 <code>4 × 0.6 = 2.4</code>。</span></p>
 
       <figure class="figure cue-fig" id="ruler-proj-fig" data-cue-id="ruler">
         <svg id="ruler-proj-svg" class="oi-diagram" viewBox="0 0 470 318" style="max-width:30rem" role="img" aria-label="速度 v=(3,4) 垂直投影到斜尺 û=(0.8,0.6)" aria-describedby="ruler-proj-desc">
@@ -483,59 +424,29 @@
         </div>
       </details>
 
-      <p>把上面两段影子加起来，就是“对应分量相乘再相加”。我们把这个运算叫做<strong><a class="concept-link" data-concept="dot-product" href="#def-dot-product">点积</a>（dot product）</strong>，沿单位方向算出的带符号刻度 <code>s</code> 叫<strong><a class="concept-link" data-concept="scalar-projection" href="#def-scalar-proj">标量投影</a></strong>（点积在参考长度为 1 时的特例）：</p>
+      <p>把上面两段影子加起来，就是“对应分量相乘再相加”——这一运算叫做<strong><a class="concept-link" data-concept="dot-product" href="#def-dot-product">点积</a>（dot product）</strong>。沿单位方向算出的带符号刻度 <code>s</code> 叫<strong><a class="concept-link" data-concept="scalar-projection" href="#def-scalar-proj">标量投影</a></strong>：</p>
 
-      <figure class="formula-anatomy">
-        <div class="formula-anatomy__title">点积公式</div>
-        <svg class="oi-diagram" viewBox="0 0 640 236" role="img" aria-label="点积公式各项与斜尺影子的对应关系" aria-describedby="fa-dot-desc">
-          <desc id="fa-dot-desc">中间保持 s = v · û = vₓûₓ + vᵧûᵧ 完整公式，上方引线分别标出水平步 3、斜尺 x 系数 0.8、竖直步 4、斜尺 y 系数 0.6；下方括号引线标出垂足刻度 4.8 m/s、蓝影 3×0.8 = 2.4 与绿影 4×0.6 = 2.4。</desc>
+      <div class="math-deriv">
+        <div class="math-deriv__row"><span class="math-deriv__lhs">s</span><span class="math-deriv__rhs">= v · û = v<sub>x</sub>û<sub>x</sub> + v<sub>y</sub>û<sub>y</sub></span><span class="math-deriv__note">三维再加 v<sub>z</sub>û<sub>z</sub></span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs"></span><span class="math-deriv__rhs">= 3 × 0.8 + 4 × 0.6 = 4.8 m/s</span><span class="math-deriv__note">沿 û 的刻度</span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs">v · u</span><span class="math-deriv__rhs">= 3 × 4 + 4 × 3 = 24</span><span class="math-deriv__note">未归一化 u = (4, 3)，多乘了 ‖u‖ = 5</span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs">s</span><span class="math-deriv__rhs">= (v · u) / ‖u‖ = 24 / 5 = 4.8 m/s</span><span class="math-deriv__note">除以尺长还原</span></div>
+      </div>
 
-          <!-- Intact hero formula -->
-          <text id="fa2-eq" x="320" y="106" text-anchor="middle" font-family="var(--font-mono)" font-size="22" font-weight="700" fill="var(--text)">s = v · û = vₓûₓ + vᵧûᵧ</text>
+      <div class="def-list">
+        <div class="def-row" id="def-scalar-proj">
+          <div class="def-term"><strong>标量投影</strong><span class="def-en">Scalar projection</span></div>
+          <div>
+            <div class="def-formula def-eq">
+              <div class="def-eq__row"><span class="def-eq__lhs">s</span><span class="def-eq__rhs">= v · û</span></div>
+              <div class="def-eq__row"><span class="def-eq__lhs"></span><span class="def-eq__rhs">= (v · u) / ‖u‖</span></div>
+            </div>
+            <div class="def-note">向量 <code>v</code> 在非零参考方向 <code>u</code> 上的带符号投影长度：取单位方向 <code>û = u / ‖u‖</code>，沿 <code>+û</code> 方向为正，沿 <code>−û</code> 方向为负。</div>
+          </div>
+        </div>
+      </div>
 
-          <!-- Delicate underlines -->
-          <g stroke-width="2" fill="none">
-            <line x1="199" y1="114" x2="211" y2="114" stroke="var(--accent)" />
-            <line x1="331" y1="114" x2="349" y2="114" stroke="var(--oi-blue)" />
-            <line x1="351" y1="114" x2="370" y2="114" stroke="var(--accent)" />
-            <line x1="402" y1="114" x2="420" y2="114" stroke="var(--ok)" />
-            <line x1="422" y1="114" x2="441" y2="114" stroke="var(--accent)" />
-          </g>
-
-          <!-- Top leader lines -->
-          <g stroke-width="1.2" opacity="0.75" fill="none">
-            <polyline points="341,82 341,36 168,36" stroke="var(--oi-blue)" />
-            <polyline points="360,82 360,58 296,58" stroke="var(--accent)" />
-            <polyline points="412,82 412,58 494,58" stroke="var(--ok)" />
-            <polyline points="431,82 431,36 534,36" stroke="var(--accent)" />
-          </g>
-          <g font-size="11.5" fill="var(--muted)">
-            <text x="164" y="40" text-anchor="end"><tspan fill="var(--oi-blue)" font-weight="600">水平步 3</tspan></text>
-            <text x="292" y="62" text-anchor="end"><tspan fill="var(--accent)" font-weight="600">斜尺 x 系数 0.8</tspan></text>
-            <text x="498" y="62"><tspan fill="var(--ok)" font-weight="600">竖直步 4</tspan></text>
-            <text x="538" y="40"><tspan fill="var(--accent)" font-weight="600">斜尺 y 系数 0.6</tspan></text>
-          </g>
-
-          <!-- Bottom brackets & leaders -->
-          <g stroke-width="1.2" opacity="0.75" fill="none">
-            <polyline points="205,114 205,148 188,148" stroke="var(--accent)" />
-            <path d="M331 118 V126 H370 V118 M351 126 V148 L334 148" stroke="var(--oi-blue)" />
-            <path d="M402 118 V126 H441 V118 M422 126 V148 L438 148" stroke="var(--ok)" />
-          </g>
-          <g font-size="12" fill="var(--muted)">
-            <text x="182" y="152" text-anchor="end"><tspan fill="var(--accent)" font-weight="600">垂足刻度 4.8 m/s</tspan></text>
-            <text x="328" y="152" text-anchor="end"><tspan fill="var(--oi-blue)" font-weight="600">蓝影 3×0.8 = 2.4</tspan></text>
-            <text x="444" y="152"><tspan fill="var(--ok)" font-weight="600">绿影 4×0.6 = 2.4</tspan></text>
-          </g>
-
-          <!-- Subtle bottom unnormalized contrast -->
-          <line x1="20" y1="184" x2="620" y2="184" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4" />
-          <text x="320" y="206" text-anchor="middle" font-size="12" fill="var(--muted)">若直接用未归一化 <tspan font-family="var(--font-mono)">u = (4, 3)</tspan>：<tspan font-family="var(--font-mono)" fill="currentColor">v · u = 3×4 + 4×3 = 24</tspan>（多乘了尺长 <tspan font-family="var(--font-mono)">‖u‖ = 5</tspan>）</text>
-          <text x="320" y="224" text-anchor="middle" font-size="12" fill="var(--accent)">除以尺长还原沿线速度：<tspan font-family="var(--font-mono)" font-weight="600">s = (v · u) / ‖u‖ = 24 / 5 = 4.8 m/s</tspan>　<tspan fill="var(--muted)">（三维再加 <tspan font-family="var(--font-mono)">v<tspan dy="3" font-size="9.5">z</tspan><tspan dy="-3">û</tspan><tspan dy="3" font-size="9.5">z</tspan></tspan><tspan dy="-3">）</tspan></tspan></text>
-        </svg>
-      </figure>
-
-      <p>把速度向量 <code>v</code> 与斜尺正方向 <code>û</code> 的夹角记作 <code>θ</code>。垂足落在正半轴，由<span class="concept-link" role="button" tabindex="0" data-concept="cosine">余弦</span>定义得 <code>cos θ = 4.8 / 5 = 0.96</code>（<code>θ ≈ 16.3°</code>）——用读数 <code>s = v · û</code> 除以 <code>‖v‖ = 5</code>，相当于把 <code>v</code> 也归一化成 <code>v̂</code> 再与 <code>û</code> 求点积（<code>v̂ · û</code>）。</p>
+      <p>把速度向量 <code>v</code> 与斜尺正方向 <code>û</code> 的夹角记作 <code>θ</code>。垂足落在正半轴，由<span class="concept-link" role="button" tabindex="0" data-concept="cosine">余弦</span>定义得 <code>cos θ = 4.8 / 5 = 0.96</code>（<code>θ ≈ 16.3°</code>）。</p>
 
       <h3>把速度反过来，影子有多长？</h3>
       <p>保持斜尺不动，把速度换成 <code>v = (−3, −4) m/s</code>。试着先找垂足，再算 <code>s = (−3) × 0.8 + (−4) × 0.6 = −4.8 m/s</code>。影子和刚才一样长，负号告诉我们垂足在零点后方。</p>
@@ -607,75 +518,44 @@
 
       <p>钝角的余弦定义为 <code>cos θ = −cos(180° − θ) &lt; 0</code>（完全反向 <code>180°</code> 时 <code>cos 180° = −1</code>），负号正好被收进 <code>cos θ</code> 里，所以无论锐角、直角还是钝角，读数都统一写成 <code>s = ‖v‖ cos θ</code>。</p>
 
-      <figure class="formula-anatomy">
-        <div class="formula-anatomy__title">点积的几何形式</div>
-        <svg class="oi-diagram" viewBox="0 0 640 184" role="img" aria-label="点积几何公式的长度与方向因子拆分" aria-describedby="fa-cos-desc">
-          <desc id="fa-cos-desc">中间保持 v · u = ‖v‖ ‖u‖ cos θ 完整公式，上方引线标出 v 的长度 = 5 m/s 与 u 的长度 = 5（单位化后为 1），下方引线标出点积 = 24 与纯方向对齐度 = 0.96。</desc>
+      <div class="math-deriv">
+        <div class="math-deriv__row"><span class="math-deriv__lhs">v · u</span><span class="math-deriv__rhs">= ‖v‖ ‖u‖ cos θ = 5 × 5 × 0.96 = 24</span><span class="math-deriv__note">乘回 ‖u‖，点积的几何形式</span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs">cos θ</span><span class="math-deriv__rhs">= (v · u) / (‖v‖ ‖u‖) = v̂ · û = 0.96</span><span class="math-deriv__note">同除以模长，剥离出纯方向</span></div>
+      </div>
 
-          <!-- Intact hero formula -->
-          <text id="fa3-eq" x="320" y="88" text-anchor="middle" font-family="var(--font-mono)" font-size="22" font-weight="700" fill="var(--text)">v · u = ‖v‖ ‖u‖ cos θ</text>
+      <p>为什么要留着两边的长度？最直观的例子是斜着拉箱子做功 <code>W = F · d</code>：既要看沿移动方向的有效拉力（标量投影），也要乘上拉了多远 <code>‖d‖</code>——两边大小都直接决定总量（后面的误差平方 <code>r&nbsp;·&nbsp;r&nbsp;=&nbsp;‖r‖²</code> 也是同理）。</p>
 
-          <!-- Delicate underlines -->
-          <g stroke-width="2" fill="none">
-            <line x1="183" y1="96" x2="237" y2="96" stroke="var(--muted)" />
-            <line x1="271" y1="96" x2="325" y2="96" stroke="var(--oi-blue)" />
-            <line x1="337" y1="96" x2="391" y2="96" stroke="var(--accent)" />
-            <line x1="403" y1="96" x2="457" y2="96" stroke="var(--ok)" />
-          </g>
+      <p>反过来，如果要比较纯方向，就把 <code>(1, 0)</code> 和 <code>(1, 100)</code> 都投到水平正方向：两个标量投影都是 1，可前者完全朝右，后者几乎竖直。各自除以模长后，余弦分别是 1 和约 0.01。</p>
 
-          <!-- Top leader lines -->
-          <g stroke-width="1.2" opacity="0.75" fill="none">
-            <polyline points="298,64 298,38 232,38" stroke="var(--oi-blue)" />
-            <polyline points="364,64 364,38 416,38" stroke="var(--accent)" />
-          </g>
-          <g font-size="12" fill="var(--muted)">
-            <text x="226" y="42" text-anchor="end"><tspan fill="var(--oi-blue)" font-weight="600">v 的长度 = 5 m/s</tspan></text>
-            <text x="422" y="42"><tspan fill="var(--accent)" font-weight="600">u 的长度 = 5</tspan>（单位化后为 1）</text>
-          </g>
-
-          <!-- Bottom leader lines -->
-          <g stroke-width="1.2" opacity="0.75" fill="none">
-            <polyline points="210,96 210,124 196,124" stroke="var(--muted)" />
-            <polyline points="430,96 430,124 444,124" stroke="var(--ok)" />
-          </g>
-          <g font-size="12" fill="var(--muted)">
-            <text x="190" y="128" text-anchor="end"><tspan fill="currentColor" font-weight="600">点积 = 24</tspan>（混着长度与方向）</text>
-            <text x="450" y="128"><tspan fill="var(--ok)" font-weight="600">纯方向对齐度 = 0.96</tspan></text>
-            <text x="450" y="144" font-size="11">+1 同向 · 0 垂直 · −1 反向</text>
-          </g>
-
-          <line x1="20" y1="158" x2="620" y2="158" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4" />
-          <text x="320" y="176" text-anchor="middle" font-size="12" fill="var(--accent)">两边同除以模长才剥离出纯方向：<tspan font-family="var(--font-mono)" font-weight="600">cos θ = (v · u) / (‖v‖ ‖u‖) = v̂ · û</tspan></text>
-        </svg>
-      </figure>
-
-      <p>为什么要留着两边的长度？最直观的例子是斜着拉箱子做功 <code>W = F · d</code>：既要看沿移动方向的有效拉力（标量投影），也要乘上拉了多远 <code>‖d‖</code>——两边大小都直接决定总量（后面的误差平方 <code>r · r</code> 与梯度变化量也是同理）。</p>
-
-      <div class="layer-bridge">
-        <div class="layer-bridge__head">
-          <span>直觉</span>
-          <span></span>
-          <span>定义</span>
+      <div class="def-list">
+        <div class="def-row" id="def-dot-product">
+          <div class="def-term"><strong>点积</strong><span class="def-en">Dot product</span></div>
+          <div>
+            <div class="def-formula def-eq">
+              <div class="def-eq__row"><span class="def-eq__lhs">v · u</span><span class="def-eq__rhs">= v<sub>x</sub>u<sub>x</sub> + v<sub>y</sub>u<sub>y</sub></span></div>
+              <div class="def-eq__row"><span class="def-eq__lhs"></span><span class="def-eq__rhs">= ‖v‖ ‖u‖ cos θ</span></div>
+            </div>
+            <div class="def-note">两个同维实向量 <code>v, u</code> 对应分量相乘再相加得到的标量（三维再加 <code>v<sub>z</sub>u<sub>z</sub></code>），几何上等于两向量模长与夹角余弦之积。</div>
+          </div>
         </div>
-        <div class="layer-bridge__row" id="def-dot-product">
-          <span>把两者的方向对齐度与两边各自的大小全部乘在一起（如做功 <code>F · d</code>、误差平方 <code>r · r</code>）</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>点积（dot product）</strong> <code>v · u = v<sub>x</sub>u<sub>x</sub> + v<sub>y</sub>u<sub>y</sub> = ‖v‖ ‖u‖ cos θ</code></span>
+        <div class="def-row" id="def-cosine">
+          <div class="def-term"><strong>余弦相似度</strong><span class="def-en">Cosine similarity</span></div>
+          <div>
+            <div class="def-formula">v̂ · û = cos θ ∈ [−1, 1]</div>
+            <div class="def-note">两个非零向量 <code>v, u</code> 归一化后的点积，即两向量夹角的余弦值，取值范围 <code>[−1, 1]</code>（<code>+1</code> 同向、<code>0</code> 垂直、<code>−1</code> 反向），与各自长度无关。</div>
+          </div>
         </div>
-        <div class="layer-bridge__row" id="def-scalar-proj">
-          <span>把参考向量归一化成长度 1，只量目标向量沿该方向的带符号影长（本课斜尺读数）</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>标量投影（scalar projection）</strong> <code>s = v · û = (v · u) / ‖u‖ = ‖v‖ cos θ</code>（点积的特例：去掉参考轴长度）</span>
-        </div>
-        <div class="layer-bridge__row" id="def-cosine">
-          <span>把两边长度都去掉，只衡量两支箭头朝向有多一致</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>余弦相似度（cosine similarity）</strong> <code>v̂ · û = cos θ ∈ [−1, 1]</code>（点积的特例：去掉两边长度）</span>
-        </div>
-        <div class="layer-bridge__row" id="def-orthogonal">
-          <span>垂足刚好落在零点；但必须两支箭头都非零，才谈得上夹角 90°</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>正交（orthogonality）</strong> <code>v · u = 0</code>，仅当两向量都非零时等价于夹角 <code>90°</code></span>
+      </div>
+
+      <p>给<a class="concept-link" data-concept="scalar-projection" href="#def-scalar-proj">标量投影</a>乘上单位方向 <code>û</code> 即得<a class="concept-link" data-concept="vector-projection" href="#def-vector-proj">向量投影</a>：<code>v∥ = 4.8 × (0.8, 0.6) = (3.84, 2.88) m/s</code>。</p>
+
+      <div class="def-list">
+        <div class="def-row" id="def-vector-proj">
+          <div class="def-term"><strong>向量投影</strong><span class="def-en">Vector projection</span></div>
+          <div>
+            <div class="def-formula">v∥ = s û</div>
+            <div class="def-note">带方向的标量投影：将标量投影 <code>s</code> 乘回单位方向 <code>û</code>，得到沿参考方向的分量向量。</div>
+          </div>
         </div>
       </div>
 
@@ -683,21 +563,23 @@
         <p><strong>小验证：</strong>已知速度 <code>v = (−4, 3) m/s</code>，斜尺<a class="concept-link" data-concept="unit-vector" href="#def-unit-vector">单位方向</a> <code>û = (0.8, 0.6)</code>，求<a class="concept-link" data-concept="scalar-projection" href="#def-scalar-proj">标量投影</a> <code>s = v · û</code> 与<a class="concept-link" data-concept="cosine-similarity" href="#def-cosine">余弦</a> <code>cos θ</code>，并判断夹角是锐角还是钝角。</p>
         <details class="self-check">
           <summary>核对答案</summary>
-          <p><code>s = (−4) × 0.8 + 3 × 0.6 = −3.2 + 1.8 = −1.4 m/s</code>；<code>‖v‖ = 5 m/s</code>，故 <code>cos θ = −1.4 / 5 = −0.28 &lt; 0</code>（钝角，有朝后分量但并非完全反向）。</p>
+          <div class="math-deriv">
+            <div class="math-deriv__row"><span class="math-deriv__lhs">s</span><span class="math-deriv__rhs">= (−4) × 0.8 + 3 × 0.6 = −3.2 + 1.8 = −1.4 m/s</span><span class="math-deriv__note">标量投影</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">‖v‖</span><span class="math-deriv__rhs">= √((−4)² + 3²) = 5 m/s</span><span class="math-deriv__note">速度大小</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">cos θ</span><span class="math-deriv__rhs">= −1.4 / 5 = −0.28 &lt; 0</span><span class="math-deriv__note">钝角，有朝后分量但未完全反向</span></div>
+          </div>
           <p><strong>易错边界：</strong>必须保留正负号让 <code>−3.2</code> 和 <code>+1.8</code> 相互抵消；<code>s &lt; 0</code> 只说明有朝后分量，只有 <code>cos θ = −1</code> 才算完全反向；若 <code>v = 0</code>，点积虽为 <code>0</code> 但没有定义夹角。</p>
         </details>
       </div>
-
-      <p>试试把 <code>(1, 0)</code> 和 <code>(1, 100)</code> 都投到水平正方向。两个读数都是 <code>1</code>，可前者完全朝右，后者几乎竖直。要比较方向，就用各自的读数除以各自的模长，得到的余弦分别是 <code>1</code> 和约 <code>0.01</code>。</p>
     </section>
 
     <section aria-labelledby="sec-decomp">
       <h2 id="sec-decomp">04 · 知道沿线速度，怎样求横向速度？</h2>
-      <p>上一节的<a class="concept-link" data-concept="scalar-projection" href="#def-scalar-proj">标量投影</a> <code>s</code> 只给了沿斜尺的带符号读数，还没还原出沿线那支箭头，也没量出偏离直线的横向分量。回到 <code>v = (3, 4) m/s</code> 和斜尺 <code>û = (0.8, 0.6)</code>：<span class="cue-phrase" role="button" tabindex="0" data-cue-target="decomp" data-cue-step="par" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>从原点画到刻度 <code>s = 4.8 m/s</code> 的垂足 <code>P</code>，得到平行速度 <code>v∥ = 4.8 û = (3.84, 2.88) m/s</code>。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="decomp" data-cue-step="perp" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>从 <code>P</code> 指向原箭头尖端 <code>V</code>，得到横向速度 <code>v⊥ = v − v∥ = (−0.84, 1.12) m/s</code>。</span></p>
+      <p>上一节已经用<a class="concept-link" data-concept="vector-projection" href="#def-vector-proj">向量投影</a>算出了沿线速度 <code>v∥</code>。现在把这支沿线箭头从原速度 <code>v = (3, 4) m/s</code> 里减掉，剩下的就是横向速度：<span class="cue-phrase" role="button" tabindex="0" data-cue-target="decomp" data-cue-step="par" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>先画出沿线速度 <code>v∥ = 4.8 û = (3.84, 2.88) m/s</code>（从原点到垂足 <code>P</code>）；</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="decomp" data-cue-step="perp" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>再从 <code>P</code> 指向原速度尖端 <code>V</code>，得到横向速度 <code>v⊥ = v − v∥ = (−0.84, 1.12) m/s</code>。</span></p>
 
       <figure class="figure cue-fig" data-cue-id="decomp">
         <svg class="oi-diagram" viewBox="0 0 470 304" style="max-width:30rem" role="img" aria-label="速度 v=(3,4) 在方向 û=(0.8,0.6) 上的正交分解" aria-describedby="decomp-desc">
-          <desc id="decomp-desc">在整数方格纸上，从原点 O=(0,0) 沿斜轨 û=(0.8,0.6) 走 4.8 倍到达垂足 P=(3.84,2.88)，得到平行分量 v∥；再沿垂直方向走到原尖端 V=(3,4)，得到正交残差 v⊥=(-0.84,1.12)。</desc>
+          <desc id="decomp-desc">在整数方格纸上，从原点 O=(0,0) 沿斜轨 û=(0.8,0.6) 走 4.8 倍到达垂足 P=(3.84,2.88)，得到平行分量 v∥；再沿垂直方向走到原尖端 V=(3,4)，得到横向速度 v⊥=(-0.84,1.12)。</desc>
           <defs>
             <marker id="m-acc-4" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
               <path d="M0,0 L7,3.5 L0,7 z" fill="var(--accent)" />
@@ -777,115 +659,56 @@
         <figcaption class="figcap">横向速度的大小是 1.4 m/s。两支分解箭头首尾相接且互相垂直：4.8² + 1.4² = 5²，验算 (−0.84) × 0.8 + 1.12 × 0.6 = 0。</figcaption>
       </figure>
 
-      <p>工程里手头往往只有未归一化的参考向量 <code>u = (4, 3)</code>。把 <code>s = (v · u) / ‖u‖</code> 和 <code>û = u / ‖u‖</code> 代进 <code>v∥ = s û</code>，就能一步算出沿线箭头 <code>v∥</code>，再由 <code>v − v∥</code> 立刻得到横向速度 <code>v⊥</code>：</p>
-
-      <figure class="formula-anatomy">
-        <div class="formula-anatomy__title">向量投影公式</div>
-        <svg class="oi-diagram" viewBox="0 0 640 242" role="img" aria-label="向量投影公式中两次除以模长的来源" aria-describedby="fa-vpar-desc">
-          <desc id="fa-vpar-desc">中间保持 v∥ = s û = [(v · u) / (u · u)] u 完整形式。左侧 s 与 û 的引线分别标明第一次除以 ‖u‖ 得刻度 4.8 和第二次除以 ‖u‖ 得单位方向 (0.8, 0.6)；右侧分子 (v · u) = 24、分母 (u · u) = 25、未归一化方向 u = (4, 3)；底部虚线下方给出结果 (3.84, 2.88) m/s 与正交残差验算。</desc>
-
-          <!-- Intact hero formula centered at (320, 108) -->
-          <text id="fa4-eq" x="320" y="108" text-anchor="middle" font-family="var(--font-mono)" font-size="20" font-weight="700" fill="var(--text)">v∥ = s û = [(v · u) / (u · u)] u</text>
-
-          <!-- Delicate underlines (exact LXGW WenKai Mono GB metrics at 20px) -->
-          <g stroke-width="2" fill="none">
-            <line x1="155" y1="116" x2="185" y2="116" stroke="var(--accent)" />
-            <line x1="215" y1="116" x2="225" y2="116" stroke="var(--oi-blue)" />
-            <line x1="235" y1="116" x2="245" y2="116" stroke="var(--ok)" />
-            <line x1="285" y1="116" x2="355" y2="116" stroke="var(--oi-blue)" />
-            <line x1="385" y1="116" x2="455" y2="116" stroke="var(--muted)" />
-            <line x1="475" y1="116" x2="485" y2="116" stroke="var(--accent)" />
-          </g>
-
-          <!-- Top leader lines -->
-          <g stroke-width="1.2" opacity="0.78" fill="none">
-            <polyline points="220,86 220,38 194,38" stroke="var(--oi-blue)" />
-            <polyline points="320,86 320,60 338,60" stroke="var(--oi-blue)" />
-            <polyline points="420,86 420,38 446,38" stroke="var(--muted)" />
-          </g>
-          <g font-size="11.5" fill="var(--muted)">
-            <text x="188" y="34" text-anchor="end"><tspan fill="var(--oi-blue)" font-weight="600">第 1 次 ÷ ‖u‖</tspan></text>
-            <text x="188" y="49" text-anchor="end" font-size="11">刻度 s = (v·u)/‖u‖ = 4.8</text>
-            <text x="342" y="64"><tspan fill="var(--oi-blue)" font-weight="600">分子 24</tspan></text>
-            <text x="450" y="34"><tspan fill="currentColor" font-weight="600">分母 ‖u‖² = 25</tspan></text>
-            <text x="450" y="49" font-size="11">两次除以 ‖u‖ 合并</text>
-          </g>
-
-          <!-- Bottom leader lines -->
-          <g stroke-width="1.2" opacity="0.78" fill="none">
-            <polyline points="170,116 170,152 150,152" stroke="var(--accent)" />
-            <polyline points="240,116 240,152 262,152" stroke="var(--ok)" />
-            <polyline points="480,116 480,152 496,152" stroke="var(--accent)" />
-          </g>
-          <g font-size="11.5" fill="var(--muted)">
-            <text x="144" y="148" text-anchor="end"><tspan fill="var(--accent)" font-weight="600">向量投影</tspan></text>
-            <text x="144" y="163" text-anchor="end" font-size="11">(3.84, 2.88) m/s</text>
-            <text x="266" y="148"><tspan fill="var(--ok)" font-weight="600">第 2 次 ÷ ‖u‖</tspan></text>
-            <text x="266" y="163" font-size="11">方向 û = u/‖u‖ = (0.8, 0.6)</text>
-            <text x="500" y="148"><tspan fill="var(--accent)" font-weight="600">原方向 u = (4, 3)</tspan></text>
-            <text x="500" y="163" font-size="11">无需提前开根号</text>
-          </g>
-
-          <!-- Dashed bottom check -->
-          <line x1="20" y1="188" x2="620" y2="188" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4" />
-          <text x="320" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">代入数值：<tspan font-family="var(--font-mono)" fill="var(--accent)" font-weight="600">(24 / 25) × (4, 3) = 0.96 × (4, 3) = (3.84, 2.88) m/s</tspan></text>
-          <text x="320" y="229" text-anchor="middle" font-size="12" fill="var(--muted)">横向残差：<tspan font-family="var(--font-mono)" fill="currentColor">v⊥ = v − v∥ = (−0.84, 1.12) m/s</tspan>　·　验算 <tspan font-family="var(--font-mono)">v⊥ · u = 0</tspan></text>
-        </svg>
-      </figure>
-
-      <div class="layer-bridge">
-        <div class="layer-bridge__head">
-          <span>直觉</span>
-          <span></span>
-          <span>定义</span>
+      <div class="def-list">
+        <div class="def-row" id="def-orthogonal">
+          <div class="def-term"><strong>正交</strong><span class="def-en">Orthogonality</span></div>
+          <div>
+            <div class="def-formula">v · u = 0</div>
+            <div class="def-note">若两个同维向量 <code>v, u</code> 满足点积 <code>v · u = 0</code>，则称它们正交（记作 <code>v ⊥ u</code>）。当两向量均非零时，正交等价于夹角为 <code>90°</code>（彼此沿对方方向无投影分量）。</div>
+          </div>
         </div>
-        <div class="layer-bridge__row" id="def-vector-proj">
-          <span>把带正负号的刻度 <code>s</code> 乘回单位方向 <code>û</code>，画出从原点到垂足的那支箭头（<code>s &lt; 0</code> 就沿 <code>−û</code> 画）</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>向量投影（vector projection）</strong> <code>v∥ = s û = [(v · u) / (u · u)] u</code>（<code>u ≠ 0</code>）</span>
-        </div>
-        <div class="layer-bridge__row" id="def-decomp">
-          <span>把原箭头唯一拆成“沿参考轴走”和“垂直横着走”两段首尾相接的箭头，两者互不干扰</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>正交分解（orthogonal decomposition）</strong> <code>v = v∥ + v⊥</code>，其中 <code>v⊥ = v − v∥</code> 且满足<a class="concept-link" data-concept="orthogonality" href="#def-orthogonal">正交</a> <code>v⊥ · u = 0</code></span>
+        <div class="def-row" id="def-decomp">
+          <div class="def-term"><strong>正交分解</strong><span class="def-en">Orthogonal decomposition</span></div>
+          <div>
+            <div class="def-formula">v = v∥ + v⊥</div>
+            <div class="def-note">将任意向量 <code>v</code> 相对非零参考方向 <code>u</code> 唯一拆分为平行分量 <code>v∥</code> 与正交分量 <code>v⊥ = v − v∥</code> 之和，满足 <code>v∥</code> 沿 <code>u</code> 方向，且 <code>v⊥</code> 与 <code>u</code> <a class="concept-link" data-concept="orthogonality" href="#def-orthogonal">正交</a>（<code>v⊥ · u = 0</code>）。</div>
+          </div>
         </div>
       </div>
 
       <div class="micro-check">
-        <p><strong>小验证：</strong>沿用上一节的负投影例子 <code>v = (−4, 3) m/s</code>、<code>û = (0.8, 0.6)</code>（已算出 <code>s = −1.4 m/s</code>），求<a class="concept-link" data-concept="vector-projection" href="#def-vector-proj">向量投影</a> <code>v∥</code>、横向残差 <code>v⊥</code> 与横向速度大小 <code>‖v⊥‖</code>，并验算 <code>v⊥ · û</code>。</p>
+        <p><strong>小验证：</strong>已知 <code>v = (−4, 3) m/s</code>、<code>û = (0.8, 0.6)</code>（<code>s = v · û = −1.4 m/s</code>），求<a class="concept-link" data-concept="vector-projection" href="#def-vector-proj">向量投影</a> <code>v∥</code>、横向速度 <code>v⊥</code> 与 <code>‖v⊥‖</code>，并验算 <code>v⊥ · û</code>。</p>
         <details class="self-check">
           <summary>核对答案</summary>
-          <p><code>v∥ = −1.4 × (0.8, 0.6) = (−1.12, −0.84) m/s</code>（指向 <code>−û</code> 一侧）；<code>v⊥ = (−4, 3) − (−1.12, −0.84) = (−2.88, 3.84) m/s</code>；<code>‖v⊥‖ = √((−2.88)² + 3.84²) = 4.8 m/s</code>。</p>
-          <p><strong>验算：</strong><code>v⊥ · û = (−2.88)(0.8) + (3.84)(0.6) = −2.304 + 2.304 = 0</code>；勾股核验 <code>(−1.4)² + 4.8² = 1.96 + 23.04 = 25 = 5²</code>。</p>
-          <p><strong>易错边界：</strong>若直接拿未归一化的 <code>u = (4, 3)</code> 算 <code>(v · u) u</code> 而漏掉两次除以 <code>‖u‖</code>，结果会被放大 <code>‖u‖² = 25</code> 倍（漏掉一次也会放大 5 倍），残差立刻不再垂直于 <code>u</code>。</p>
+          <div class="math-deriv">
+            <div class="math-deriv__row"><span class="math-deriv__lhs">v∥</span><span class="math-deriv__rhs">= −1.4 × (0.8, 0.6) = (−1.12, −0.84) m/s</span><span class="math-deriv__note">指向 −û 一侧</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">v⊥</span><span class="math-deriv__rhs">= (−4, 3) − (−1.12, −0.84) = (−2.88, 3.84) m/s</span><span class="math-deriv__note">横向速度</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">‖v⊥‖</span><span class="math-deriv__rhs">= √((−2.88)² + 3.84²) = 4.8 m/s</span><span class="math-deriv__note">横向大小</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">v⊥ · û</span><span class="math-deriv__rhs">= (−2.88)(0.8) + (3.84)(0.6) = 0</span><span class="math-deriv__note">正交验算</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">s² + ‖v⊥‖²</span><span class="math-deriv__rhs">= (−1.4)² + 4.8² = 25 = 5²</span><span class="math-deriv__note">勾股核验</span></div>
+          </div>
+          <p><strong>易错边界：</strong>若参考向量 <code>u</code> 未归一化，必须先单位化得 <code>û = u / ‖u‖</code> 再算 <code>s = v · û</code> 与 <code>v∥ = s û</code>，否则算出的 <code>v⊥</code> 不再与 <code>u</code> 正交。</p>
         </details>
       </div>
 
-      <p>现在能把任意速度拆成沿线与横向两部分了。不过只知道横向速度 <code>1.4 m/s</code>，还不能直接说球离线 <code>1.4 m</code>——这还缺一个位置起点。在那之前，我们先做个小实验：如果把参考尺掉个头或者拉长十倍，<code>u · v</code>、<code>cos θ</code>、<code>s</code>、<code>v∥</code>、<code>v⊥</code> 里哪些会变、哪些纹丝不动？</p>
+      <p>现在能把任意速度拆成沿线与横向两部分了。在把这把尺从<strong>速度图（m/s）</strong>搬回<strong>位置图（m）</strong>之前，先做个小实验：如果把参考尺掉个头或者拉长十倍，<code>v · u</code>、<code>cos θ</code>、<code>s</code>、<code>v∥</code>、<code>v⊥</code> 里哪些会变、哪些纹丝不动？</p>
     </section>
 
     <section aria-labelledby="sec-lab">
       <h2 id="sec-lab">05 · 交互实验：把尺掉个头或拉长，影子会动吗？</h2>
-      <p>下面四个小实验按顺序试一遍。每次点击前先在心里猜一猜结果，再看画布和右侧读数验证你的直觉：</p>
-      <ol>
-        <li><strong>翻转参考方向：</strong>在「球斜向飞行」下（<code>u = (0, −3)</code>、<code>v = (3.5, 2.5)</code>），如果把 <code>u</code> 掉头成 <code>(0, +3)</code>，点积、<code>cos θ</code>、<code>s</code> 会怎么变？垂足和 <code>v∥</code>、<code>v⊥</code> 会跟着动吗？猜完点「翻转 u」。</li>
-        <li><strong>拉长参考尺：</strong>重新点一次「球斜向飞行」复位，预测把 <code>u</code> 放大 10 倍后，哪些数会跟着放大 10 倍，哪些量完全不变，再点 <code>u × 10</code>。</li>
-        <li><strong>接近反向 vs 完全反向：</strong>依次切换「折返候选」与「完全反向」（满足 <code>v = −k u</code>，<code>k &gt; 0</code>），留意 <code>v⊥</code> 的长度何时才真正归零。</li>
-        <li><strong>零向量边界：</strong>点「零向量 v = 0」，看看点积为 <code>0</code> 时，夹角读数为什么不报 <code>90°</code>。</li>
-      </ol>
+      <p>保持向量 <code>v</code> 不变，改变参考方向 <code>u</code>（取反或拉长），观察各数值与分解箭头的变化。</p>
       <div class="interactive-lab" id="projection-lab">
-        <div class="label">Interactive Lab · 2D Dot Product &amp; Orthogonal Decomposition</div>
         <div class="lab-toolbar" role="group" aria-label="场景预设">
           <button type="button" class="lab-btn is-active" data-preset="ball">球斜向飞行</button>
           <button type="button" class="lab-btn" data-preset="elbow">肘关节 90° 正交</button>
           <button type="button" class="lab-btn" data-preset="reversal">折返候选</button>
           <button type="button" class="lab-btn" data-preset="opposite">完全反向</button>
+          <button type="button" class="lab-btn" data-preset="pause">零向量 v = 0</button>
         </div>
 
-        <div class="lab-toolbar" role="group" aria-label="预测后验证">
-          <button type="button" class="lab-btn" id="flip-u">翻转 u</button>
+        <div class="lab-toolbar" role="group" aria-label="变换参考尺 u">
+          <button type="button" class="lab-btn" id="flip-u">取反 u → −u</button>
           <button type="button" class="lab-btn" id="scale-u" aria-pressed="false">u × 10</button>
-          <button type="button" class="lab-btn" data-preset="pause">零向量 v = 0</button>
         </div>
         <div class="lab-layout">
           <div class="lab-visual">
@@ -894,9 +717,9 @@
             </div>
             <div class="lab-legend" id="projection-legend" role="group" aria-label="向量图例">
               <span><i aria-hidden="true" style="color:var(--accent)">━</i> u / û 参考轴</span>
-              <span><i aria-hidden="true" style="color:var(--text)">━</i> v 目标向量</span>
+              <span><i aria-hidden="true" style="color:var(--text)">━</i> v 被投影向量</span>
               <span><i aria-hidden="true" id="projection-swatch">━</i> v∥ 向量投影</span>
-              <span><i aria-hidden="true" style="color:var(--muted)">┄</i> v⊥ 正交残差</span>
+              <span><i aria-hidden="true" style="color:var(--muted)">┄</i> v⊥ 正交分量</span>
             </div>
           </div>
 
@@ -905,39 +728,43 @@
               <dt>参考向量 u 与模长 ‖u‖</dt>
               <dd id="ro-u">—</dd>
 
-              <dt>目标向量 v 与模长 ‖v‖</dt>
+              <dt>被投影向量 v 与模长 ‖v‖</dt>
               <dd id="ro-v">—</dd>
 
-              <dt>代数点积 u · v = u<sub>x</sub>v<sub>x</sub> + u<sub>y</sub>v<sub>y</sub></dt>
+              <dt>代数点积 v · u = v<sub>x</sub>u<sub>x</sub> + v<sub>y</sub>u<sub>y</sub></dt>
               <dd id="ro-dot">—</dd>
 
-              <dt>夹角 θ 与归一化对齐度 cos θ = û · v̂</dt>
+              <dt>夹角 θ 与归一化对齐度 cos θ = v̂ · û</dt>
               <dd id="ro-angle">—</dd>
 
               <dt>标量投影 s = v · û</dt>
               <dd id="ro-scalar">—</dd>
 
-              <dt>向量投影 v<sub>∥</sub> = proj<sub>u</sub>(v)</dt>
+              <dt>向量投影 v<sub>∥</sub> = s û</dt>
               <dd id="ro-vpar">—</dd>
 
-              <dt>正交残差 v<sub>⊥</sub> = v − v<sub>∥</sub>（模长与校验 v<sub>⊥</sub> · u）</dt>
+              <dt>正交分量 v<sub>⊥</sub> = v − v<sub>∥</sub>（模长与校验 v<sub>⊥</sub> · u）</dt>
               <dd id="ro-vperp">—</dd>
             </dl>
             <div class="sign-badge is-neg" id="ro-badge">—</div>
           </div>
         </div>
       </div>
-      <details class="aside-note">
-        <summary>实验显示与数值精度说明</summary>
-        <p>点击 <code>u × 10</code> 放大时，画布为了不撑出边界仅对 <code>u</code> 使用压缩显示（端点旁标出倍率），实际长度以右侧数值读数为准；右侧数值按显示位数四舍五入，方向状态徽章基于舍入前的真实向量计算（<code>完全反向</code>按共线相对容差 <code>10⁻⁹</code> 判定，自由拖动时的微小偏差仍视为「接近反向」）。拖动任一箭头端点即可自由改题（参考轴会保留非零长度）。</p>
-      </details>
+      <p>可以在画布里顺手试这 4 件事：</p>
+      <ul>
+        <li><strong>取反 <code>u</code>：</strong>在默认「球斜向飞行」下点「取反 u → −u」，哪些读数反号、哪些箭头不动？</li>
+        <li><strong>拉长 <code>u × 10</code>：</strong>复位「球斜向飞行」再点「u × 10」，哪个量跟着放大 10 倍、哪些不变？</li>
+        <li><strong>接近反向 vs 完全反向：</strong>切换对比「折返候选」与「完全反向」，<code>cos θ ≈ −0.998</code> 时 <code>‖v⊥‖</code> 归零了吗？</li>
+        <li><strong>零向量边界：</strong>切到「零向量 v = 0」，点积也是 <code>0</code>，为什么右侧不报成 <code>90°</code>？</li>
+      </ul>
       <details class="self-check">
         <summary>核对四组实验的变与不变</summary>
+        <div class="oi-table-scroll">
         <table>
           <thead>
             <tr>
               <th>操作（相对初始 <code>u=(0,−3), v=(3.5,2.5)</code>）</th>
-              <th><code>u · v</code></th>
+              <th><code>v · u</code></th>
               <th><code>cos θ</code></th>
               <th><code>s = v · û</code></th>
               <th><code>v∥</code> 与 <code>v⊥</code></th>
@@ -952,7 +779,7 @@
               <td><code>(0, 2.5)</code> / <code>(3.5, 0)</code></td>
             </tr>
             <tr>
-              <td><strong>翻转 u</strong>（<code>u → −u</code>）</td>
+              <td><strong>取反 u</strong>（<code>u → −u</code>）</td>
               <td>反号 <code>+7.50</code></td>
               <td>反号 <code>+0.5812</code></td>
               <td>反号 <code>+2.50</code></td>
@@ -967,75 +794,20 @@
             </tr>
           </tbody>
         </table>
-        <p>「折返候选」<code>u = (3, 1)</code>、<code>v = (−2.5, −1)</code> 的余弦约 <code>−0.9983</code>（<code>θ ≈ 176.63°</code>），横向残差仍有 <code>‖v⊥‖ ≈ 0.16</code>。「完全反向」取 <code>v = −u</code>，只要 <code>v = −k u</code> 且 <code>k &gt; 0</code>，<code>cos θ = −1</code> 且 <code>v⊥ = (0, 0)</code>。在「零向量 <code>v = 0</code>」中，点积虽然为 <code>0</code>，但零向量没有方向，因此夹角与余弦没有定义。</p>
+        </div>
+        <p><strong>规律：</strong>变的是<strong>带方向或带尺长的标量读数</strong>（<code>v · u</code>、<code>cos θ</code>、<code>s</code>）；只要直线本身没换，几何上的垂足和正交分解（<code>v∥</code>、<code>v⊥</code>）始终不变。</p>
+        <p>「折返候选」<code>u = (3, 1)</code>、<code>v = (−2.5, −1)</code> 的余弦约 <code>−0.9983</code>（<code>θ ≈ 176.63°</code>），横向分量仍有 <code>‖v⊥‖ ≈ 0.16</code>。「完全反向」取 <code>v = −u</code>，只要 <code>v = −k u</code> 且 <code>k &gt; 0</code>，<code>cos θ = −1</code> 且 <code>v⊥ = (0, 0)</code>。在「零向量 <code>v = 0</code>」中，点积虽然为 <code>0</code>，但零向量没有方向，夹角与余弦没有定义（不能把所有 <code>v · u = 0</code> 都当成 <code>90°</code>）。</p>
       </details>
-      <p>想自己构造两组对比吗？试着拖动箭头让 <code>s = 2</code> 且 <code>‖v⊥‖ = 3</code>，再让两根长度都超过 3 的箭头点积为负。</p>
-      <details class="self-check">
-        <summary>参考构造方式</summary>
-        <p>固定 <code>u = (4, 0)</code>，先把 <code>v</code> 拖到 <code>(2, 3)</code>（此时 <code>s = 2</code>、<code>‖v⊥‖ = 3</code>），再把 <code>v</code> 移到 <code>(−2, 3)</code>，点积就变成 <code>−8</code>，且 <code>‖v‖ = √13 &gt; 3</code>。</p>
-      </details>
+      <p>看清参考尺本身的变化规律后，我们把这把尺从<strong>速度图（m/s）</strong>搬回<strong>位置图（m）</strong>——这下就能回答第 04 节留下的问题：球心离直轨到底有多远，哪个点离观测最近？</p>
     </section>
 
     <section aria-labelledby="sec-fit">
       <h2 id="sec-fit">06 · 观测偏离了轨道，为什么垂足是唯一的最近点？</h2>
-      <p>把斜尺放回球场，不过这次投影的是<strong>位置</strong>，刻度单位换成了米。直轨过原点，方向向量 <code>u = (3, 4) m</code>，测得球心 <code>V</code> 的位置向量 <code>v = (5, 0) m</code>。轨道上每个候选点都能写成 <code>Q = tu = (3t, 4t) m</code>，能调的只有一个数 <code>t</code>（无单位倍数，即 1 个自由度 degree of freedom）。</p>
-      <p>先关掉勾股辅助线，拖动滑杆试着让 <code>QV</code> 最短；再打开辅助线，看看你停下的 <code>Q</code> 离垂足 <code>P</code> 还有多远。</p>
+      <p>直轨过原点，方向向量 <code>u = (3, 4) m</code>，测得球心 <code>V</code> 的位置向量 <code>v = (5, 0) m</code>。轨道上每个候选点都能写成 <code>Q = tu = (3t, 4t) m</code>——能调的只有一个无单位<span class="concept-link" role="button" tabindex="0" data-concept="parameter">参数</span> <code>t</code>（1 个自由度 degree of freedom）。</p>
       <div id="fit-lab"></div>
-      <details class="aside-note">
-        <summary>结合滑杆读懂斜尺上的 5t、3 和 4</summary>
-        <p>尺上每增加一个 <code>u</code> 的长度，刻度就增加 <code>5 m</code>，所以 <code>Q</code> 的刻度是 <code>5t m</code>。垂足 <code>P</code> 的刻度是 <code>s = v · û = 5 × 0.6 + 0 × 0.8 = 3 m</code>；由勾股定理，<code>PV = √(5² − 3²) = 4 m</code>。拖动滑杆只能改变沿轨那一段 <code>QP = |5t − 3| m</code>。</p>
-      </details>
 
       <h3>滑杆能消掉哪一段误差？</h3>
-      <p>从轨道预测点 <code>Q</code> 指向观测点 <code>V</code> 的箭头是<strong><a class="concept-link" data-concept="residual" href="#def-residual">残差</a>（residual）</strong> <code>r(t) = v − tu</code>。要让距离最短，等价于让距离的平方 <code>E(t) = ‖r(t)‖²</code> 最小——这就是一个一维<strong><a class="concept-link" data-concept="least-squares" href="#def-least-squares">最小二乘</a>（least squares）</strong>问题，<code>t* = arg min E(t)</code> 表示让平方误差最小的那个参数。</p>
-      <p>在尺上，垂足刻度是 <code>s = v · û</code>，而 <code>t</code> 每增加 <code>1</code>，刻度增加 <code>‖u‖</code>，因此垂足对应的参数是 <code>t* = s / ‖u‖ = (v · u) / (u · u)</code>。本例 <code>s = 3 m</code>、<code>‖u‖ = 5 m</code>，故 <code>t* = 3 / 5 = 0.6</code>，垂足 <code>P = t* u = (1.8, 2.4) m</code>。</p>
-
-      <figure class="formula-anatomy">
-        <svg class="oi-diagram" viewBox="0 0 640 256" role="img" aria-label="最优参数公式与平方误差分解" aria-describedby="fa-fit-desc">
-          <desc id="fa-fit-desc">上方为最优参数公式 t* = (v · u) / (u · u)，标出分子 15 m²、分母 25 m² 与无量纲最优倍数 0.6；下方为平方误差分解 ‖v − tu‖² = ‖r*‖² + (t − t*)² ‖u‖²，标出固定垂距平方 16 m² 与可消除的沿轨偏离平方 (5t − 3)² m²。</desc>
-          <text x="16" y="18" font-family="var(--font-heading)" font-size="13" font-weight="700" fill="var(--accent)">最优参数</text>
-          <text id="fa5-top" x="320" y="66" text-anchor="middle" font-family="var(--font-mono)" font-size="21" font-weight="700" fill="var(--text)">t* = (v · u) / (u · u)</text>
-          <g stroke-width="2" fill="none">
-            <line x1="204" y1="74" x2="226" y2="74" stroke="var(--accent)" />
-            <line x1="257" y1="74" x2="331" y2="74" stroke="var(--oi-blue)" />
-            <line x1="362" y1="74" x2="436" y2="74" stroke="var(--muted)" />
-          </g>
-          <g stroke-width="1.2" opacity="0.78" fill="none">
-            <polyline points="294,44 294,24 270,24" stroke="var(--oi-blue)" />
-            <polyline points="399,44 399,24 426,24" stroke="var(--muted)" />
-            <polyline points="215,74 215,94 196,94" stroke="var(--accent)" />
-          </g>
-          <g font-size="11.5" fill="var(--muted)">
-            <text x="264" y="28" text-anchor="end"><tspan fill="var(--oi-blue)" font-weight="600">v · u = 15 m²</tspan></text>
-            <text x="430" y="28"><tspan fill="currentColor" font-weight="600">‖u‖² = 25 m²</tspan></text>
-            <text x="190" y="98" text-anchor="end"><tspan fill="var(--accent)" font-weight="600">t* = 0.6（无单位倍数）</tspan></text>
-            <text x="320" y="98" font-size="11">垂足 P = t* u = (1.8, 2.4) m</text>
-          </g>
-
-          <line x1="20" y1="116" x2="620" y2="116" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4" />
-
-          <text x="16" y="136" font-family="var(--font-heading)" font-size="13" font-weight="700" fill="var(--accent)">平方误差分解</text>
-          <text id="fa5-bot" x="320" y="176" text-anchor="middle" font-family="var(--font-mono)" font-size="20" font-weight="700" fill="var(--text)">‖v − tu‖² = ‖r*‖² + (t − t*)² ‖u‖²</text>
-          <g stroke-width="2" fill="none">
-            <line x1="120" y1="184" x2="230" y2="184" stroke="var(--accent)" />
-            <line x1="260" y1="184" x2="330" y2="184" stroke="var(--ok)" />
-            <line x1="360" y1="184" x2="520" y2="184" stroke="var(--oi-blue)" />
-          </g>
-          <g stroke-width="1.2" opacity="0.78" fill="none">
-            <polyline points="175,184 175,204 156,204" stroke="var(--accent)" />
-            <polyline points="295,184 295,210" stroke="var(--ok)" />
-            <polyline points="440,184 440,204 458,204" stroke="var(--oi-blue)" />
-          </g>
-          <g font-size="11.5" fill="var(--muted)">
-            <text x="150" y="208" text-anchor="end"><tspan fill="var(--accent)" font-weight="600">误差平方 E(t)</tspan></text>
-            <text x="295" y="224" text-anchor="middle"><tspan fill="var(--ok)" font-weight="600">固定垂距² = 4² = 16 m²</tspan></text>
-            <text x="462" y="208"><tspan fill="var(--oi-blue)" font-weight="600">沿轨偏离² = (5t − 3)² m²</tspan></text>
-          </g>
-
-          <line x1="20" y1="233" x2="620" y2="233" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4" />
-          <text x="320" y="246" text-anchor="middle" font-size="11" fill="var(--muted)">残差约定：<tspan font-family="var(--font-mono)">r(t) = v − tu</tspan>（观测减预测，箭头 Q → V）；若反向写为 <tspan font-family="var(--font-mono)">tu − v</tspan>，平方误差不变</text>
-        </svg>
-      </figure>
+      <p>这里不再拆解速度，而是比较“实际观测 <code>v</code>”与“轨道模型预测 <code>Q = tu</code>”，因此差箭头 <code>r(t) = v − tu</code> 称为<strong><a class="concept-link" data-concept="residual" href="#def-residual">残差</a>（residual）</strong>。要让距离最短，等价于让<strong>平方误差</strong> <code>E(t) = ‖r(t)‖²</code> 最小。这种最小化平方误差的问题叫一维<strong><a class="concept-link" data-concept="least-squares" href="#def-least-squares">最小二乘</a>（least squares）</strong>，记最优参数 <code>t* = arg min<sub>t</sub> E(t)</code>（让 <code>E(t)</code> 取最小值的那个 <code>t</code>）。</p>
 
       <p>换到直线上别处会更近吗？<span class="cue-phrase" role="button" tabindex="0" data-cue-target="closest" data-cue-step="legs" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>任选一个不同于 <code>P</code> 的轨道点 <code>Q</code>，沿轨的 <code>QP</code> 与横向的 <code>PV</code> 互相垂直。</span><span class="cue-phrase" role="button" tabindex="0" data-cue-target="closest" data-cue-step="hyp" aria-pressed="false"><span class="cue-icon" aria-hidden="true">▶</span>连接 <code>Q</code> 和 <code>V</code>，这条斜边就是要比较的距离。</span></p>
 
@@ -1043,8 +815,8 @@
         <svg class="oi-diagram" viewBox="0 0 470 284" style="max-width:30rem" role="img" aria-label="直角三角形 QPV 证明垂足 P 是直线上唯一的最近点" aria-describedby="closest-desc">
           <desc id="closest-desc">在方格纸上，轨道过原点 O=(0,0) 与垂足 P=(1.8,2.4)，观测点 V=(5,0) 在轨道外。对轨道上任意另一点 Q=(3.3,4.4)，QP 垂直于 PV，所以斜边 QV 严格大于直角边 PV。</desc>
           <defs>
-            <marker id="m-acc-5" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-              <path d="M0,0 L7,3.5 L0,7 z" fill="var(--accent)" />
+            <marker id="m-rail-6" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 z" fill="var(--muted)" />
             </marker>
           </defs>
           <!-- Static 2D graph paper: Origin O=(68,224), scale=40 -->
@@ -1082,9 +854,10 @@
           </g>
           <!-- Origin O=(68, 224), scale=40; P=(140, 128), Q=(200, 48), V=(268, 224) -->
           <g class="step-group" data-group="rail">
-            <line x1="42" y1="258.7" x2="226" y2="13.3" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 4" />
+            <line x1="42" y1="258.7" x2="226" y2="13.3" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#m-rail-6)" />
             <circle cx="68" cy="224" r="3.4" fill="currentColor" />
             <text x="50" y="238" font-size="13" fill="currentColor">O</text>
+            <text x="234" y="20" font-size="12.5" fill="var(--muted)" font-weight="600">轨道方向 u = (3, 4)</text>
           </g>
           <g class="step-group" data-group="legs">
             <line class="draw-line" x1="140" y1="128" x2="200" y2="48" stroke="var(--oi-blue)" stroke-width="3.2" />
@@ -1097,8 +870,8 @@
               <text x="128" y="124" text-anchor="end" fill="var(--ok)" font-weight="600">P = t*u (垂足)</text>
               <text x="208" y="45" fill="var(--oi-blue)" font-weight="600">Q = tu (任意点)</text>
               <text x="276" y="214" font-weight="600">V = v (观测)</text>
-              <text x="150" y="84" text-anchor="end" fill="var(--oi-blue)">(t − t*)u</text>
-              <text x="150" y="204" fill="var(--ok)" font-weight="600">r* (最小残差)</text>
+              <text x="144" y="80" text-anchor="end" fill="var(--oi-blue)">QP = (t − t*)u</text>
+              <text x="96" y="211" fill="var(--ok)" font-weight="600">PV = r* (最小残差)</text>
             </g>
           </g>
           <g class="step-group" data-group="hyp">
@@ -1110,57 +883,149 @@
           <button type="button" class="anim-ctrl-btn" data-cue-action="play-all" aria-pressed="false">▶ 连播</button>
           <button type="button" class="anim-ctrl-btn" data-cue-action="reset">↺ 全图</button>
         </div>
-        <figcaption class="figcap">勾股定理给出 QV² = PV² + QP²。因为 QP = |t − t*| ‖u‖，只有 t = t* 能让多出的平方项为零；本例最短距离 4 m，最小平方误差 16 m²。</figcaption>
+        <figcaption class="figcap">勾股定理给出 QV² = PV² + QP²。因为 QP = |t − t*| ‖u‖，只有 t = t* 能让多出的平方项为零。</figcaption>
       </figure>
 
-      <div class="layer-bridge">
-        <div class="layer-bridge__head">
-          <span>直觉</span>
-          <span></span>
-          <span>定义</span>
+      <div class="math-deriv">
+        <div class="math-deriv__row"><span class="math-deriv__lhs">s</span><span class="math-deriv__rhs">= v · û</span><span class="math-deriv__note">垂足在斜尺上的刻度</span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs">t*</span><span class="math-deriv__rhs">= s / ‖u‖ = (v · (u / ‖u‖)) / ‖u‖</span><span class="math-deriv__note">t 每加 1 沿轨走 ‖u‖</span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs"></span><span class="math-deriv__rhs">= (v · u) / (u · u)</span><span class="math-deriv__note">化简为未归一化点积之比</span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs"></span><span class="math-deriv__rhs">= 15 / 25 = 0.6</span><span class="math-deriv__note">无单位倍数</span></div>
+        <div class="math-deriv__row"><span class="math-deriv__lhs">P</span><span class="math-deriv__rhs">= t* u = (1.8, 2.4) m</span><span class="math-deriv__note">垂足坐标</span></div>
+      </div>
+
+      <p>把上面直角三角形的两条直角边代进勾股定理，就得到平方误差分解：</p>
+
+      <figure class="formula-anatomy">
+        <div class="formula-anatomy__title">平方误差分解</div>
+        <svg class="oi-diagram" viewBox="0 0 640 128" role="img" aria-label="平方误差分解各项含义" aria-describedby="fa-fit-desc">
+          <desc id="fa-fit-desc">平方误差分解 ‖v − tu‖² = ‖r*‖² + (t − t*)² ‖u‖²，标出总误差平方 E(t)、固定垂距平方 16 m² 与可消除的沿轨偏离平方 (5t − 3)² m²。</desc>
+
+          <text id="fa5-bot" x="320" y="42" text-anchor="middle" font-family="var(--font-mono)" font-size="20" font-weight="700" fill="var(--text)">‖v − tu‖² = ‖r*‖² + (t − t*)² ‖u‖²</text>
+          <g stroke-width="2" fill="none">
+            <line x1="120" y1="50" x2="230" y2="50" stroke="var(--accent)" />
+            <line x1="260" y1="50" x2="330" y2="50" stroke="var(--ok)" />
+            <line x1="360" y1="50" x2="520" y2="50" stroke="var(--oi-blue)" />
+          </g>
+          <g stroke-width="1.2" opacity="0.78" fill="none">
+            <polyline points="175,50 175,70 156,70" stroke="var(--accent)" />
+            <polyline points="295,50 295,76" stroke="var(--ok)" />
+            <polyline points="440,50 440,70 458,70" stroke="var(--oi-blue)" />
+          </g>
+          <g font-size="11.5" fill="var(--muted)">
+            <text x="150" y="74" text-anchor="end"><tspan fill="var(--accent)" font-weight="600">误差平方 E(t)</tspan></text>
+            <text x="295" y="90" text-anchor="middle"><tspan fill="var(--ok)" font-weight="600">固定垂距² = 4² = 16 m²</tspan></text>
+            <text x="462" y="74"><tspan fill="var(--oi-blue)" font-weight="600">沿轨偏离² = (5t − 3)² m²</tspan></text>
+          </g>
+
+          <line x1="20" y1="100" x2="620" y2="100" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4" />
+          <text x="320" y="117" text-anchor="middle" font-size="11" fill="var(--muted)">单位核对：<tspan font-family="var(--font-mono)">m² / m²</tspan> 消成无单位倍数 <tspan font-family="var(--font-mono)">t*</tspan>；残差反写成 <tspan font-family="var(--font-mono)">tu − v</tspan> 时平方误差不变</text>
+        </svg>
+      </figure>
+
+      <div class="def-list">
+        <div class="def-row" id="def-residual">
+          <div class="def-term"><strong>残差</strong><span class="def-en">Residual</span></div>
+          <div>
+            <div class="def-formula">r(t) = v − tu</div>
+            <div class="def-note">在模型 <code>Q = tu</code> 下，实际观测向量 <code>v</code> 与模型预测值 <code>tu</code> 之差 <code>r(t) = v − tu</code>（既包含测量噪声，也包含模型本身的偏差）。</div>
+          </div>
         </div>
-        <div class="layer-bridge__row">
-          <span>轨道上允许滑动的那一个旋钮，每加 1 就沿 <code>u</code> 多走一个整步</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>参数（parameter）/ 自由度（degree of freedom）</strong>：<code>Q = tu</code> 中唯一可调的数 <code>t</code>（无单位）</span>
-        </div>
-        <div class="layer-bridge__row" id="def-residual">
-          <span>从轨道上的候选点 <code>Q</code> 出发，还差哪一支箭头才够到实际观测点 <code>V</code></span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>残差（residual）</strong> <code>r(t) = v − tu</code>（观测减预测；不等于纯测量噪声，模型本身偏斜也会造成残差）</span>
-        </div>
-        <div class="layer-bridge__row" id="def-least-squares">
-          <span>在整条直线上找唯一能让误差箭头最短的位置——停在垂足，消除沿轨偏离平方</span>
-          <span class="layer-bridge__arrow" aria-hidden="true">→</span>
-          <span><strong>最小二乘（least squares）</strong>：最小化<strong>平方误差</strong> <code>‖r(t)‖²</code>（单位为 <code>m²</code>），最优参数 <code>t* = (v · u) / (u · u)</code></span>
+        <div class="def-row" id="def-least-squares">
+          <div class="def-term"><strong>最小二乘</strong><span class="def-en">Least squares</span></div>
+          <div>
+            <div class="def-formula def-eq">
+              <div class="def-eq__row"><span class="def-eq__lhs">t*</span><span class="def-eq__rhs">= arg min<sub>t</sub> ‖r(t)‖²</span></div>
+              <div class="def-eq__row"><span class="def-eq__lhs"></span><span class="def-eq__rhs">= (v · u) / (u · u)</span></div>
+            </div>
+            <div class="def-note">选取参数 <code>t*</code> 使残差模长的平方（平方误差 <code>E(t) = ‖r(t)‖²</code>）达到最小的估计方法；在过原点无限直线 <code>Q = tu</code>（<code>u ≠ 0</code>）上，最优解唯一且等于 <code>(v · u) / (u · u)</code>。</div>
+          </div>
         </div>
       </div>
 
-      <p>如果轨道限制在射线（<code>t ≥ 0</code>）或线段（<code>0 ≤ t ≤ 1</code>）上，且 <code>t*</code> 落在区间外，就把它截断（clamp）到更近的端点——因为 <code>(t − t*)²</code> 离 <code>t*</code> 越远越大，但截断后的残差不再保证与 <code>u</code> 垂直。</p>
+      <h3>什么时候“最近点的残差”不再垂直于 u？</h3>
+      <p>只有整条无限直线保证 <code>r* ⊥ u</code>。如果轨道被限制成射线（<code>t ≥ 0</code>）或线段（<code>0 ≤ t ≤ 1</code>，即从原点 <code>O</code> 到 <code>u</code>），而 <code>t*</code> 落在区间外，就把它<strong>截断（clamp）</strong>到最近的端点——因为 <code>(t − t*)²</code> 离 <code>t*</code> 越远越大，但截断后残差与 <code>u</code> 不再正交：</p>
+
+      <figure class="figure">
+        <svg class="oi-diagram" viewBox="0 0 600 226" style="max-width:38rem" role="img" aria-label="无限直线正交残差与射线截断端点非正交残差对比" aria-describedby="ray-clamp-desc">
+          <desc id="ray-clamp-desc">以 u=(4,3)、v=(-3,1) 为例。左图为无限直线，t*=-0.36 落在原点后方延长线上，残差 r* 与 u 垂直，平方误差 6.76；右图为射线 t>=0，参数截断到端点 t=0，残差 r(0)=v 与 u 成钝角约 124.7°，点积 -9 不为零，平方误差 10。</desc>
+          <defs>
+            <marker id="m-ray-acc" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 z" fill="var(--accent)" />
+            </marker>
+          </defs>
+
+          <!-- Divider -->
+          <line x1="300" y1="16" x2="300" y2="212" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4" />
+
+          <!-- Left panel: Unclamped infinite line (O=(135,138), scale=30) -->
+          <text x="150" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ok)">① 无限直线（t ∈ ℝ）</text>
+          <line x1="57" y1="196.5" x2="135" y2="138" stroke="var(--muted)" stroke-width="2" />
+          <line x1="135" y1="138" x2="231" y2="66" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#m-ray-acc)" />
+          <line x1="91.8" y1="170.4" x2="45" y2="108" stroke="var(--ok)" stroke-width="2.6" />
+          <path d="M99.8,164.4 L93.8,156.4 L85.8,162.4" fill="none" stroke="var(--ok)" stroke-width="1.5" />
+          <circle cx="135" cy="138" r="3.4" fill="currentColor" />
+          <circle cx="91.8" cy="170.4" r="4" fill="var(--ok)" />
+          <circle cx="45" cy="108" r="3.8" fill="currentColor" />
+          <g font-size="12" fill="currentColor">
+            <text x="145" y="148">O</text>
+            <text x="234" y="64" fill="var(--accent)" font-weight="600">u</text>
+            <text x="42" y="96" text-anchor="middle" font-weight="600">V(−3, 1)</text>
+            <text x="98" y="188" fill="var(--ok)" font-weight="600">P (t* = −0.36)</text>
+            <text x="58" y="147" text-anchor="end" fill="var(--ok)" font-weight="600">r*</text>
+            <text x="150" y="214" text-anchor="middle" font-size="11.5" fill="var(--ok)" font-weight="600">r* · u = 0（正交）· E* = 6.76</text>
+          </g>
+
+          <!-- Right panel: Clamped ray t >= 0 (O=(435,138), scale=30) -->
+          <text x="450" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bad)">② 射线（t ≥ 0，截断）</text>
+          <line x1="357" y1="196.5" x2="435" y2="138" stroke="var(--border)" stroke-width="1.6" stroke-dasharray="4 4" />
+          <line x1="435" y1="138" x2="531" y2="66" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#m-ray-acc)" />
+          <line x1="435" y1="138" x2="345" y2="108" stroke="var(--bad)" stroke-width="2.6" />
+          <path d="M451.0,126.0 A20,20 0 0,0 416.0,131.7" fill="none" stroke="var(--bad)" stroke-width="1.6" />
+          <circle cx="391.8" cy="170.4" r="3.4" fill="var(--muted)" fill-opacity="0.55" />
+          <circle cx="435" cy="138" r="4.2" fill="var(--bad)" />
+          <circle cx="345" cy="108" r="3.8" fill="currentColor" />
+          <g font-size="12" fill="currentColor">
+            <text x="444" y="154" fill="var(--bad)" font-weight="600">O (截断 t = 0)</text>
+            <text x="534" y="64" fill="var(--accent)" font-weight="600">u</text>
+            <text x="342" y="96" text-anchor="middle" font-weight="600">V(−3, 1)</text>
+            <text x="394" y="188" fill="var(--muted)" font-size="11">垂足被禁</text>
+            <text x="392" y="114" text-anchor="middle" fill="var(--bad)" font-weight="600">r(0)</text>
+            <text x="435" y="112" text-anchor="middle" fill="var(--bad)" font-size="11">≈124.7°</text>
+            <text x="450" y="214" text-anchor="middle" font-size="11.5" fill="var(--bad)" font-weight="600">r(0) · u = −9 ≠ 0 · E(0) = 10</text>
+          </g>
+        </svg>
+        <figcaption class="figcap">示意取 u = (4, 3)、v = (−3, 1)。线段 [0, 1] 同理：t* &lt; 0 截断到 t = 0，t* &gt; 1 截断到 t = 1，截断后都失去正交条件。</figcaption>
+      </figure>
 
       <div class="micro-check">
-        <p><strong>小验证：</strong>换一条轨道方向 <code>u = (4, 3) m</code>，观测点 <code>v = (0, 5) m</code>。求最优参数 <code>t*</code>、最近点 <code>P</code>、最小<a class="concept-link" data-concept="residual" href="#def-residual">残差</a> <code>r*</code>、最小平方误差 <code>E(t*)</code>，并算一下 <code>t = 1</code> 时的平方误差 <code>E(1)</code> 比它多出多少。</p>
+        <p><strong>小验证：</strong>换一条过原点的直轨 <code>Q = tu</code>（<code>u = (4, 3) m</code>），观测点 <code>v = (0, 5) m</code>。求最优参数 <code>t*</code>、最近点 <code>P</code>、最小<a class="concept-link" data-concept="residual" href="#def-residual">残差</a> <code>r*</code>、最小平方误差 <code>E(t*)</code>，并算一下 <code>t = 1</code> 时的平方误差 <code>E(1)</code> 比它多出多少。</p>
         <details class="self-check">
           <summary>核对答案</summary>
-          <p><code>t* = (0×4 + 5×3) / (4² + 3²) = 15 / 25 = 0.6</code>；<code>P = 0.6 × (4, 3) = (2.4, 1.8) m</code>；<code>r* = (0, 5) − (2.4, 1.8) = (−2.4, 3.2) m</code>（验算 <code>r* · u = −9.6 + 9.6 = 0</code>）；<code>E(t*) = (−2.4)² + 3.2² = 16 m²</code>。</p>
-          <p><code>t = 1</code> 时 <code>Q = (4, 3)</code>，<code>E(1) = (0−4)² + (5−3)² = 20 m²</code>，恰好比 <code>16 m²</code> 多出 <code>(1 − 0.6)² × 25 = 4 m²</code>。</p>
-          <p><strong>边界提醒：</strong>若轨道改为射线 <code>t ≥ 0</code> 或线段 <code>0 ≤ t ≤ 1</code>，先截断再算残差，截断后不再正交。</p>
+          <div class="math-deriv">
+            <div class="math-deriv__row"><span class="math-deriv__lhs">t*</span><span class="math-deriv__rhs">= (0×4 + 5×3) / (4² + 3²) = 15 / 25 = 0.6</span><span class="math-deriv__note">最优参数</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">P</span><span class="math-deriv__rhs">= 0.6 × (4, 3) = (2.4, 1.8) m</span><span class="math-deriv__note">最近点</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">r*</span><span class="math-deriv__rhs">= (0, 5) − (2.4, 1.8) = (−2.4, 3.2) m</span><span class="math-deriv__note">验算 r* · u = −9.6 + 9.6 = 0</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">E(t*)</span><span class="math-deriv__rhs">= (−2.4)² + 3.2² = 16 m²</span><span class="math-deriv__note">最小平方误差</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">E(1)</span><span class="math-deriv__rhs">= (0 − 4)² + (5 − 3)² = 20 m²</span><span class="math-deriv__note">比 16 m² 多出 (1 − 0.6)² × 25 = 4 m²</span></div>
+          </div>
+          <p><strong>边界提醒：</strong>若改为射线 <code>t ≥ 0</code> 或线段 <code>0 ≤ t ≤ 1</code>，需先截断 <code>t*</code> 再算残差；本例 <code>t* = 0.6 ∈ [0, 1]</code> 未触发截断。</p>
         </details>
       </div>
 
       <details class="aside-note">
-        <summary>代数验证 · 展开配方 E(t) = 25(t − 0.6)² + 16 是怎样算出来的？</summary>
-        <p>把两条直角边的长度代进去，直接得到 <code>E(t) = 4² + (5t − 3)² = 16 + 25(t − 0.6)²</code>。也可以从坐标验算：展开 <code>E(t) = (5 − 3t)² + (−4t)² = 25t² − 30t + 25</code>，前两项补上 <code>9</code> 就是 <code>(5t − 3)²</code>，常数项还剩 <code>25 − 9 = 16</code>。</p>
-      </details>
-      <details class="aside-note">
         <summary>适用边界 · 轨道不过原点，或 u = 0 怎么办？</summary>
-        <p>对不过原点的直线 <code>A + tu</code>，用 <code>v − A</code> 算 <code>t* = ((v − A) · u) / (u · u)</code>，最近点为 <code>A + t* u</code>；若同样是射线或线段，截断规则不变。若 <code>u = 0</code>，所有 <code>t</code> 都给出同一点 <code>A</code>，最近点仍然唯一，参数 <code>t</code> 却不唯一。</p>
+        <ul>
+          <li><strong>仿射直线 <code>A + tu</code>：</strong>把坐标平移到以 <code>A</code> 为起点，用 <code>v − A</code> 计算 <code>t* = ((v − A) · u) / (u · u)</code>，最近点为 <code>A + t* u</code>。</li>
+          <li><strong>退化方向 <code>u = 0</code>：</strong>所有 <code>t</code> 都给出同一点 <code>A</code>——最近点仍然唯一，参数 <code>t</code> 却不唯一（公式分母为 0，必须提前拦住）。</li>
+        </ul>
       </details>
+      <p>现在位置上的垂足与残差都清楚了，我们把这套几何尺放回开场的三帧球轨迹：以第二帧球心 <code>B</code> 为零点、上一步方向 <code>â</code> 为尺，就能同时读出前后折返与横向跳点。</p>
     </section>
 
     <section aria-labelledby="sec-motion">
       <h2 id="sec-motion">07 · 回到三帧球轨迹：怎样把直觉变成排错判断？</h2>
-      <p>回到开场的三帧球心 <code>A、B、C</code>。把尺的零点放在 <code>B</code>，用上一步 <code>a = B − A</code> 定正向（<code>â = a / ‖a‖</code>），把下一步 <code>b = C − B</code> 做一次<a class="concept-link" data-concept="orthogonal-decomp" href="#def-decomp">正交分解</a>。先看两步是否都超过了噪声门槛 <code>ε</code>（代码里写作 <code>min_step</code>），再把四种常见情况并排看：</p>
+      <p>回到开场的三帧球心 <code>A、B、C</code>。把尺的零点放在 <code>B</code>，用上一步 <code>a = B − A</code> 定正向（<code>â = a / ‖a‖</code>），把下一步 <code>b = C − B</code> 做一次<a class="concept-link" data-concept="orthogonal-decomp" href="#def-decomp">正交分解</a>。先看两步的长度 <code>‖a‖</code>、<code>‖b‖</code> 是否都大于噪声门槛 <code>ε</code>（代码里写作 <code>min_step</code>），再把四种常见情况并排看：</p>
 
       <figure class="figure">
         <svg class="oi-diagram" viewBox="0 0 640 162" role="img" aria-label="三帧球轨迹四种诊断情况示意图" aria-describedby="cases4-desc">
@@ -1221,14 +1086,18 @@
             <text x="80" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--oi-blue)">③ 横向跳点</text>
             <line x1="18" y1="106" x2="144" y2="106" stroke="var(--border)" stroke-width="1.4" stroke-dasharray="3 4" />
             <line x1="24" y1="106" x2="72" y2="106" stroke="var(--muted)" stroke-width="2" marker-end="url(#m-s7-muted)" />
-            <line x1="104" y1="48" x2="104" y2="106" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="3 3" />
+            <line x1="78" y1="106" x2="104" y2="106" stroke="var(--ok)" stroke-width="3.2" />
+            <line x1="104" y1="48" x2="104" y2="106" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="3 3" />
             <path d="M96,106 v-8 h8" fill="none" stroke="var(--muted)" stroke-width="1.2" />
             <line x1="78" y1="106" x2="102" y2="52" stroke="var(--oi-blue)" stroke-width="2.8" marker-end="url(#m-s7-blue)" />
             <circle cx="24" cy="106" r="3" fill="var(--muted)" />
             <circle cx="78" cy="106" r="3.4" fill="currentColor" />
-            <circle cx="104" cy="106" r="2.6" fill="var(--accent)" />
+            <circle cx="104" cy="106" r="2.8" fill="var(--accent)" />
             <text x="24" y="122" text-anchor="middle" font-size="11" fill="var(--muted)">A</text>
             <text x="78" y="122" text-anchor="middle" font-size="11" fill="currentColor">B</text>
+            <text x="91" y="121" text-anchor="middle" font-size="10.5" fill="var(--ok)" font-weight="600">s</text>
+            <text x="110" y="122" font-size="11" fill="var(--accent)">P</text>
+            <text x="82" y="75" text-anchor="end" font-size="10.5" fill="var(--oi-blue)" font-weight="600">b</text>
             <text x="108" y="45" font-size="11" fill="var(--oi-blue)">C</text>
             <text x="122" y="82" font-size="10.5" fill="var(--accent)">b⊥</text>
             <text x="80" y="142" text-anchor="middle" font-size="11.5" fill="var(--muted)">s &gt; 0 · 横偏大</text>
@@ -1239,20 +1108,23 @@
             <text x="80" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--muted)">④ 亚噪声 / 零步</text>
             <line x1="18" y1="90" x2="144" y2="90" stroke="var(--border)" stroke-width="1.4" stroke-dasharray="3 4" />
             <line x1="24" y1="90" x2="72" y2="90" stroke="var(--muted)" stroke-width="2" marker-end="url(#m-s7-muted)" />
-            <circle cx="78" cy="90" r="22" fill="var(--accent-soft)" fill-opacity="0.45" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="3 3" />
+            <circle cx="78" cy="90" r="23" fill="var(--accent-soft)" fill-opacity="0.45" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="3 3" />
+            <line x1="78" y1="90" x2="86" y2="84" stroke="var(--accent)" stroke-width="1.8" />
             <circle cx="78" cy="90" r="3.4" fill="currentColor" />
-            <circle cx="85" cy="86" r="2.8" fill="var(--accent)" />
+            <circle cx="86" cy="84" r="2.8" fill="var(--accent)" />
             <text x="24" y="108" text-anchor="middle" font-size="11" fill="var(--muted)">A</text>
-            <text x="78" y="125" text-anchor="middle" font-size="10.5" fill="var(--accent)">噪声半径 ε</text>
-            <text x="96" y="82" font-size="10.5" fill="var(--accent)">C</text>
+            <text x="72" y="103" text-anchor="end" font-size="11" fill="currentColor">B</text>
+            <text x="78" y="126" text-anchor="middle" font-size="10.5" fill="var(--accent)">噪声半径 ε</text>
+            <text x="105" y="74" font-size="10.5" fill="var(--accent)">C</text>
             <text x="80" y="142" text-anchor="middle" font-size="11.5" fill="var(--muted)">‖b‖ ≤ ε · 拒绝判向</text>
           </g>
         </svg>
         <figcaption class="figcap">四幅图都已平移、旋转到以 B 为原点、上一步单位方向 â 水平向右的视角，方便直接比较沿线刻度 s 与横向距离 ‖b⊥‖。</figcaption>
       </figure>
 
-      <p>固定上一步 <code>a = B − A = (3, 4) m</code>（单位方向 <code>â = (0.6, 0.8)</code>，噪声门槛 <code>ε = 0.01 m</code>），下表给出四个具体数值案例的诊断结论：</p>
+      <p>固定上一步 <code>a = B − A = (3, 4) m</code>（单位方向 <code>â = (0.6, 0.8)</code>，噪声门槛 <code>ε = 0.01 m</code>），四个数值案例：</p>
 
+      <div class="oi-table-scroll">
       <table>
         <thead>
           <tr>
@@ -1269,91 +1141,51 @@
             <td><code>(3.0, 4.0) m</code></td>
             <td><code>+5.0 m</code></td>
             <td><code>0.0 m</code></td>
-            <td>方向连续，放行</td>
+            <td>放行</td>
           </tr>
           <tr>
             <td><strong>② 原路折返</strong></td>
             <td><code>(−3.0, −4.0) m</code></td>
             <td><code>−5.0 m</code></td>
             <td><code>0.0 m</code></td>
-            <td>标记复查（有朝后分量）</td>
+            <td>标记复查</td>
           </tr>
           <tr>
             <td><strong>③ 横向跳点</strong></td>
             <td><code>(−2.6, 3.2) m</code></td>
             <td><code>+1.0 m</code></td>
             <td><code>4.0 m</code></td>
-            <td>按横偏报警（单看 <code>s &lt; 0</code> 会漏掉）</td>
+            <td>按横偏报警（超过阈值 <code>max_lat</code>，<code>s &gt; 0</code> 会漏）</td>
           </tr>
           <tr>
             <td><strong>④ 亚噪声 / 零步</strong></td>
             <td><code>(0.003, 0.004) m</code></td>
             <td>不可信（<code>‖b‖ = 0.005 ≤ ε</code>）</td>
             <td>不可信</td>
-            <td>跳过方向与转角判断</td>
+            <td>跳过判向</td>
           </tr>
         </tbody>
       </table>
-
-      <p>另外注意两个零向量细节：若 <code>a = 0</code>，尺的方向 <code>â</code> 本身无法确定；若 <code>a ≠ 0</code> 但 <code>b = 0</code>，垂足就在 <code>B</code>（<code>s = 0</code>），但转角没有定义。而垂足 <code>P = B + s â</code> 用到了第三帧观测 <code>C</code>，不能把它当成提前预测出来的球心。</p>
+      </div>
 
       <div class="compare-grid">
         <div class="compare-card">
-          <span class="tag">观察 ≠ 原因：看到 s &lt; 0 先复查</span>
-          <p><code>s &lt; 0</code> 只是一个几何观察：下一步有朝后的分量。<strong>真实反弹</strong>和<strong>跟踪跳点</strong>都会触发它，不能武断删帧。反过来，误检也可能只改变步长（如一维的 <code>0 → 0.7 → 2 m</code>）而始终保持 <code>s &gt; 0</code>。</p>
+          <span class="tag">边界：零步与垂足不是预测</span>
+          <p><code>a = 0</code> 时参考方向 <code>â</code> 无定义，整组三帧跳过；<code>a ≠ 0</code> 但 <code>b = 0</code> 时垂足落在 <code>B</code>（<code>s = 0</code>），但零向量无转角。垂足 <code>P = B + s â</code> 用到了第三帧 <code>C</code>，是事后诊断而非提前预测。</p>
         </div>
         <div class="compare-card">
-          <span class="tag">保留原始帧，先排查噪声与共享步</span>
-          <p>定位噪声约 5 mm 而步长只有 1 mm 时，算出的 <code>â</code> 主要由噪声决定；工程上先用静止片段估计假位移范围来标定 <code>ε</code>。复查时保留原始 <code>A, B, C</code>、时间戳、检测置信度和前后帧，尤其留意相邻两次报警是否共用了同一步位移。</p>
+          <span class="tag">观察 ≠ 原因：只标记复查，保留原始帧</span>
+          <p><code>s &lt; 0</code> 只说明有朝后分量——<strong>真实反弹</strong>和<strong>跟踪跳点</strong>都会触发它；反过来，沿同一直线的步长突跳（如一维位置 <code>0 → 0.7 → 2 m</code>，两步为 <code>+0.7 m</code> 与 <code>+1.3 m</code>）既满足 <code>s &gt; 0</code> 又没有横偏。工程上用静止片段标定噪声门槛 <code>ε</code>，报警后保留原始 <code>A, B, C</code>、时间戳与检测置信度，尤其检查相邻两次报警是否共用了同一步。</p>
         </div>
       </div>
 
-      <details class="aside-note">
-        <summary>物理边界 · 同一竖直速度读数，为何对应不止一种运动状态？</summary>
-        <p>取竖直向上为正时，竖直分量为零既可能是球在地面水平滚动，也可能是空中抛物线的最高点；要判断反弹，还需查看前后帧是否由降转升、球心高度是否接近半径以及接触证据。单看平移速度也无法区分滚动和滑动。</p>
-      </details>
-      <details class="aside-note">
-        <summary>进阶延伸 · 刚体前臂为什么检查相对速度 (v<sub>腕</sub> − v<sub>肘</sub>) · û？</summary>
-        <p>肘和腕一起沿前臂平移时，腕的速度很大，骨长却没变。把两帧的肘对齐且坐标轴不旋转，定长前臂的腕相对位置 <code>W − E</code> 落在固定半径的球面上，瞬时相对速度沿切平面，故沿半径 <code>û = (W − E) / ‖W − E‖</code> 的分量 <code>(v腕 − v肘) · û</code> 为零。</p>
-        <figure class="figure">
-          <svg class="oi-diagram" viewBox="0 0 360 196" style="max-width:22rem" role="img" aria-label="刚性前臂绕肘旋转的瞬时切向相对速度与有限帧弦差">
-            <defs>
-              <marker id="m-acc-6" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                <path d="M0,0 L6,3 L0,6 z" fill="var(--accent)" />
-              </marker>
-              <marker id="m-ok-6" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                <path d="M0,0 L6,3 L0,6 z" fill="var(--ok)" />
-              </marker>
-              <marker id="m-blue-6" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                <path d="M0,0 L6,3 L0,6 z" fill="var(--oi-blue)" />
-              </marker>
-            </defs>
-            <path d="M178,144 A92,92 0 0,0 86,52" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 4" />
-            <line x1="86" y1="144" x2="167" y2="106.2" stroke="var(--accent)" stroke-width="2.6" marker-end="url(#m-acc-6)" />
-            <line x1="86" y1="144" x2="129.2" y2="62.8" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="3 3" />
-            <line x1="169.4" y1="105.1" x2="132" y2="65.6" stroke="var(--oi-blue)" stroke-width="2.2" marker-end="url(#m-blue-6)" />
-            <line x1="169.4" y1="105.1" x2="147.6" y2="58.4" stroke="var(--ok)" stroke-width="2.6" marker-end="url(#m-ok-6)" />
-            <path d="M160.3,109.3 l-4.2,-9.1 9.1,-4.2" fill="none" stroke="var(--muted)" stroke-width="1.4" />
-            <circle cx="86" cy="144" r="3.4" fill="currentColor" />
-            <circle cx="169.4" cy="105.1" r="3.4" fill="var(--accent)" />
-            <circle cx="129.2" cy="62.8" r="3.2" fill="var(--oi-blue)" />
-            <g font-size="12.5" fill="currentColor">
-              <text x="78" y="150" text-anchor="end">E(肘)</text>
-              <text x="178" y="112" fill="var(--accent)">W(腕)</text>
-              <text x="120" y="54" text-anchor="end" fill="var(--oi-blue)">W' (下一帧)</text>
-              <text x="136" y="135" fill="var(--accent)">û</text>
-              <text x="162" y="50" fill="var(--ok)">瞬时相对速度（切向）</text>
-              <text x="174" y="84" fill="var(--oi-blue)">有限帧弦</text>
-            </g>
-          </svg>
-        </figure>
-        <p>两帧间有旋转时，弦向量 <code>(W′ − E′) − (W − E)</code> 带有朝内分量；若只检验两帧骨长是否一致，直接比较 <code>‖W′ − E′‖</code> 与 <code>‖W − E‖</code>。</p>
-      </details>
+      <p>把上面这套“先筛噪声门槛，再同时读 <code>s</code> 与 <code>‖b⊥‖</code>”的规则落到真实代码里，来看看 Python/NumPy 和 C++/Eigen 各怎么写、哪里最容易埋坑。</p>
     </section>
 
     <section aria-labelledby="sec-code">
       <h2 id="sec-code">08 · 把复查规则写成 Python，再对照 Eigen</h2>
-      <p>把第 02–07 节的公式逐行落到代码里，先看数学符号与 NumPy、Eigen 写法的直接对照：</p>
+      <p>数学符号与 NumPy、Eigen 写法的对照：</p>
+      <div class="oi-table-scroll">
       <table>
         <thead>
           <tr>
@@ -1391,19 +1223,21 @@
           <tr>
             <td><code>v∥ = s û</code>，<code>v⊥ = v − v∥</code></td>
             <td><code>par = s * u_hat; perp = v - par</code></td>
-            <td><code>par = s * u_hat; perp = v - par;</code></td>
+            <td><code>Eigen::Vector3d par = s * u_hat, perp = v - par;</code></td>
           </tr>
           <tr>
-            <td><code>t* = (v · u) / (u · u)</code></td>
+            <td><code>t* = (v · u) / (u · u)</code>（<code>u ≠ 0</code>）</td>
             <td><code>t = (v @ u) / (u @ u)</code></td>
             <td><code>double t = v.dot(u) / u.dot(u);</code></td>
           </tr>
         </tbody>
       </table>
+      </div>
 
       <p>下面的完整 NumPy 脚本先用三帧滑窗同时检查沿线刻度 <code>s</code> 与横向偏离 <code>lat</code>，标记需要复查的转折，再演示位置最近点与速度正交分解。示例将可信步长下限设为 <code>0.01 m</code>、横偏阈值设为 <code>0.5 m</code>，实际阈值需按定位噪声与运动尺度标定：</p>
       <pre><code>import numpy as np
 
+# 1. 三帧滑窗复查（第 07 节）
 pts = np.array([[0., 0., 1.], [0.5, 0., 1.2], [1., 0., 1.3],
                 [0.2, 0., 1.1], [1.5, 0., 1.2], [2., 0., 1.]])
 min_step = 0.01
@@ -1412,7 +1246,7 @@ steps = np.diff(pts, axis=0)  # steps[i] = pts[i+1] - pts[i]
 for i in range(1, len(steps)):
     a, b = steps[i-1], steps[i]
     na, nb = np.linalg.norm(a), np.linalg.norm(b)
-    if min(na, nb) &lt;= min_step:
+    if not (na &gt; min_step and nb &gt; min_step):
         print(i, 'direction unavailable')
         continue
     a_hat = a / na
@@ -1422,6 +1256,7 @@ for i in range(1, len(steps)):
     flag = 'review' if (s &lt; 0 or lat &gt; max_lat) else '-'
     print(f'{i} s={s:.3f} lat={lat:.3f} cos={cosine:.3f} {flag}')
 
+# 2. 直线最近点（第 06 节）
 u, v = np.array([3., 4.]), np.array([5., 0.])
 if u @ u == 0:
     raise ValueError('zero track direction')
@@ -1431,6 +1266,7 @@ r = v - point
 print('t, point, residual, cost:', t, point, r, r @ r)
 assert np.isclose(r @ u, 0.)
 
+# 3. 速度正交分解（第 05 节）
 velocity = np.array([3.5, 0., 2.5])
 down = np.array([0., 0., -1.])
 s = velocity @ down
@@ -1438,7 +1274,11 @@ parallel = s * down
 side = velocity - parallel
 print('s, parallel, side:', s, parallel, side)
 assert np.isclose(side @ down, 0.)</code></pre>
-      <p>输出行号 <code>i</code> 是三帧窗口的中间帧。跑完第一遍后，试着做两个边界实验：先在 <code>steps = ...</code> 前加上 <code>pts[3] = pts[2]</code> 制造重复帧，猜猜哪几行会被跳过、第 4 行余弦是否变化；再把 <code>down</code> 改成 <code>np.array([0., 0., -2.])</code>，预测 <code>parallel</code> 会变成多少、最后的断言为什么会报错。</p>
+      <p>输出开头的整数 <code>i</code> 是三帧窗口 <code>(pts[i-1], pts[i], pts[i+1])</code> 的中间帧索引（从 0 编号）。跑完第一遍后，先预测再动手做两个边界实验：</p>
+      <ul>
+        <li><strong>实验 1（制造重复帧）：</strong>在 <code>steps = ...</code> 前加上 <code>pts[3] = pts[2]</code>。猜猜哪几行会被跳过、第 4 行的余弦是否还会变？</li>
+        <li><strong>实验 2（忘记归一化）：</strong>把 <code>down</code> 改成 <code>np.array([0., 0., -2.])</code>。预测 <code>parallel</code> 会变成多少、最后的 <code>assert</code> 为什么会报错？</li>
+      </ul>
       <details class="self-check">
         <summary>对照实测输出，解释两个边界实验</summary>
         <pre><code>1 s=0.501 lat=0.093 cos=0.983 -
@@ -1447,13 +1287,13 @@ assert np.isclose(side @ down, 0.)</code></pre>
 4 s=0.483 lat=0.238 cos=0.897 -
 t, point, residual, cost: 0.6 [1.8 2.4] [ 3.2 -2.4] 16.0
 s, parallel, side: -2.5 [-0. -0.  2.5] [3.5 0.  0. ]</code></pre>
-        <p>原样例里行 <code>2、3</code> 由 <code>s &lt; 0</code> 触发 <code>review</code>，且两者共用了「帧 2 → 帧 3」那一步，单凭一次报警不能武断判定哪一帧出错；若改写 <code>pts[3] = [1.2, 0.8, 1.3]</code> 制造前向横向跳点（情况 ③），行 <code>2</code> 会打印 <code>2 s=0.196 lat=0.801 cos=0.238 review</code>，<code>s &gt; 0</code> 时仍能靠 <code>lat &gt; max_lat</code> 捕获。</p>
+        <p>原样例里行 <code>2、3</code> 由 <code>s &lt; 0</code> 触发 <code>review</code>，且两者共用了「帧 2 → 帧 3」那一步，单凭一次报警不能武断判定哪一帧出错；若改为 <code>pts[3] = [1.2, 0.8, 1.3]</code> 制造前向横向跳点（情况 ③），行 <code>2</code> 会打印 <code>2 s=0.196 lat=0.801 cos=0.238 review</code>（<code>s &gt; 0</code> 仍被 <code>lat &gt; max_lat</code> 捕获），随后的行 <code>3、4</code> 也会因该点偏移一并报警。</p>
         <p><strong>实验 1（<code>pts[3] = pts[2]</code>）：</strong>第 2 步变成零位移，行 <code>2</code> 和行 <code>3</code> 都输出 <code>direction unavailable</code>；而行 <code>4</code> 现在比较的是 <code>帧 3(同帧 2)→4</code> 与 <code>帧 4→5</code>，得到 <code>4 s=0.530 lat=0.098 cos=0.983 -</code>（余弦从 <code>0.897</code> 变为 <code>0.983</code>）。</p>
         <p><strong>实验 2（<code>down = [0, 0, -2]</code>）：</strong>未归一化时 <code>s = -5.0</code>，乘回未单位化的 <code>down</code> 得到 <code>parallel = [0, 0, 10.0]</code>（比真实值 <code>2.5</code> 放大了 <code>‖down‖² = 4</code> 倍！），于是 <code>side = [3.5, 0, -7.5]</code>，<code>side @ down = 15.0 ≠ 0</code>，最后的 <code>assert</code> 直接抛出 <code>AssertionError</code>。先检查非零再执行 <code>down /= np.linalg.norm(down)</code> 即可修复。</p>
       </details>
 
       <h3>C++ / Eigen 对照</h3>
-      <p>生产代码中，对测量到的参考方向先筛可信步长再手动除以 <code>norm()</code>，方向不可用时返回 <code>false</code>（注意 Eigen 文档指出：若 <code>norm() == 0</code>，<code>normalized()</code> 会静默返回输入副本，不会抛错）：</p>
+      <p>生产代码中，对测量到的参考方向先筛可信步长再手动除以 <code>norm()</code>，方向不可用时返回 <code>false</code>（Eigen 文档指出：若 <code>norm() == 0</code>，<code>normalized()</code> 会静默返回输入副本，不会抛错；写成 <code>!(length &gt; minStep)</code> 还能顺带拦住 <code>NaN</code>）：</p>
       <pre><code>#include &lt;Eigen/Dense&gt;
 
 bool splitVelocity(const Eigen::Vector3d&amp; velocity,
@@ -1480,18 +1320,19 @@ bool closestPointParam(const Eigen::Vector2d&amp; track,
       <h2 id="sec-practice">09 · 分层练习：换一条轨道，换一组观测</h2>
 
       <div class="exercise-card">
-        <div class="ex-meta">Practice 1 · 视角迁移与几何转角</div>
+        <div class="ex-meta">Practice 1 · 手臂关节角与转角</div>
         <h3>离相机越远，手臂弯得越厉害？</h3>
         <p>肩 <code>S = (2, 5, 20)</code>、肘 <code>E = (2, 8, 20)</code>、腕 <code>W = (5, 8, 20)</code>，单位为分米。有同事直接用 <code>S · W</code> 来衡量肘关节角度。如果三点的 <code>z</code> 坐标同时增加 <code>10</code>，<code>S · W</code> 会怎样变化？请你选出真正决定肘角的两根向量算出两次的肘角，并说明什么情况下这个角无法计算。</p>
         <p>回到最初的肩和肘，只把腕移到 <code>W = (5, 11, 20)</code>。不用反余弦，画出平面草图判断：肘角是多少度？如果沿 <code>S → E → W</code> 行进，在肘部转了多少度？</p>
         <details class="self-check">
-          <summary>核对两种读数</summary>
-          <p><code>S · W</code> 从 <code>450</code> 暴涨到 <code>950</code>，因为它把相机原点当成了夹角顶点。肘角必须把两根箭头的共同起点放到肘 <code>E</code>：<code>S − E = (0, −3, 0)</code>，<code>W − E = (3, 0, 0)</code>，点积为 <code>0</code> 且都非零，所以两次都是 <code>90°</code>（平移不变）。若肩或腕与肘重合，缺少一条非零边，就不能由点积为零报出直角。</p>
+          <summary>核对答案（平移对比）</summary>
+          <p><code>S · W</code> 从 <code>450 dm²</code> 暴涨到 <code>950 dm²</code>，因为它把相机原点当成了夹角顶点。肘角必须把两根箭头的共同起点放到肘 <code>E</code>：<code>S − E = (0, −3, 0)</code>，<code>W − E = (3, 0, 0)</code>，点积为 <code>0</code> 且都非零，所以两次都是 <code>90°</code>（平移不变）。若肩或腕与肘重合，缺少一条非零边，就不能由点积为零报出直角。</p>
         </details>
         <details class="self-check">
-          <summary>核对肘角和行进转角</summary>
+          <summary>核对答案（肘角与转角）</summary>
           <figure class="figure">
-            <svg class="oi-diagram" viewBox="0 0 340 226" style="max-width:21rem" role="img" aria-label="平面 z=20 上 S(2,5)、E(2,8)、W(5,11) 的肘角 135 度与行进转角 45 度">
+            <svg class="oi-diagram" viewBox="0 0 340 226" style="max-width:21rem" role="img" aria-label="平面 z=20 上 S(2,5)、E(2,8)、W(5,11) 的肘角 135 度与行进转角 45 度" aria-describedby="elbow-turn-desc">
+              <desc id="elbow-turn-desc">在 z=20 分米平面上，S(2,5) 竖直向上到 E(2,8)，继续向上是虚线延长线；从 E 到 W(5,11) 向右上 45 度。延长线与 E 到 W 之间是 45 度行进转角，E 到 S 与 E 到 W 之间是 135 度肘内角。</desc>
               <defs>
                 <marker id="m-txt-7" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
                   <path d="M0,0 L6,3 L0,6 z" fill="currentColor" />
@@ -1515,38 +1356,45 @@ bool closestPointParam(const Eigen::Vector2d&amp; track,
                 <text x="94" y="196" text-anchor="end">S(2, 5)</text>
                 <text x="94" y="124" text-anchor="end">E(2, 8)</text>
                 <text x="184" y="52" fill="var(--accent)">W(5, 11)</text>
-                <text x="122" y="72" fill="var(--oi-blue)" font-weight="600">转角 45°</text>
+                <text x="109" y="59" text-anchor="start" fill="var(--oi-blue)" font-weight="600">转角 45°</text>
                 <text x="140" y="138" fill="var(--accent)" font-weight="600">肘角 135°</text>
               </g>
             </svg>
+            <figcaption class="figcap">z = 20 dm 平面视图（x 向右、y 向上）</figcaption>
           </figure>
-          <p><code>E − S = (0, 3, 0)</code>（正上方），<code>W − E = (3, 3, 0)</code>（右上 45° 对角线）。所以<strong>肘角</strong>（<code>E→S</code> 与 <code>E→W</code> 夹角）是 <code>90° + 45° = 135°</code> 钝角（点积 <code>−9</code>）；而沿 <code>S → E → W</code> 行进时，从正上方转向右上只转了 <strong>45°</strong>（点积 <code>+9</code>），两者互补成 <code>180°</code>。</p>
+          <p><code>E − S = (0, 3, 0)</code>（正上方），<code>W − E = (3, 3, 0)</code>（右上 45° 对角线）。所以<strong>肘角</strong>（<code>E→S</code> 与 <code>E→W</code> 夹角）是 <code>90° + 45° = 135°</code> 钝角（<code>(S − E) · (W − E) = −9 dm²</code>）；而沿 <code>S → E → W</code> 行进时，从正上方转向右上只转了 <strong>45°</strong>（<code>(E − S) · (W − E) = +9 dm²</code>），两者互补成 <code>180°</code>。</p>
         </details>
       </div>
 
       <div class="exercise-card">
-        <div class="ex-meta">Practice 2 · 最近点与射线边界</div>
+        <div class="ex-meta">Practice 2 · 斜轨最近点与射线边界</div>
         <h3>斜轨上的最近点</h3>
-        <p>不看公式，用一句话向同伴解释为什么直线上任意其他点都不可能比垂足更近。然后对轨道方向 <code>u = (−1, 2)</code>、观测 <code>v = (4, 1)</code> 手算出 <code>t*</code>、最近点和平方距离；如果轨道是一条只允许 <code>t ≥ 0</code> 的射线呢？</p>
+        <p>不看公式，用一句话向同伴解释为什么直线上任意其他点都不可能比垂足更近。然后对过原点的直轨 <code>Q = tu</code>（<code>u = (−1, 2)</code>）与观测 <code>v = (4, 1)</code> 手算出 <code>t*</code>、最近点和平方距离；如果轨道是一条只允许 <code>t ≥ 0</code> 的射线呢？</p>
         <details class="self-check">
-          <summary>用正交和勾股两次验算</summary>
-          <p>在直线上离开垂足 <code>P</code> 到任意 <code>Q</code>，会与 <code>PV</code> 多出一条垂直腿，斜边必然更长。计算得 <code>t* = (4×(−1) + 1×2) / (1 + 4) = −2/5 = −0.4</code>，最近点 <code>(0.4, −0.8)</code>，残差 <code>(3.6, 1.8)</code>（验算 <code>r* · u = −3.6 + 3.6 = 0</code>），平方距离 <code>16.2</code>（加上投影长平方 <code>0.8</code> 恰为 <code>‖v‖² = 17</code>）。</p>
+          <summary>核对答案</summary>
+          <p>在直线上离开垂足 <code>P</code> 到任意 <code>Q</code>，会与 <code>PV</code> 多出一条垂直腿，斜边必然更长。</p>
+          <div class="math-deriv">
+            <div class="math-deriv__row"><span class="math-deriv__lhs">t*</span><span class="math-deriv__rhs">= (4×(−1) + 1×2) / (1 + 4) = −2/5 = −0.4</span><span class="math-deriv__note">最优参数</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">P</span><span class="math-deriv__rhs">= −0.4 × (−1, 2) = (0.4, −0.8)</span><span class="math-deriv__note">最近点</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">r*</span><span class="math-deriv__rhs">= (4, 1) − (0.4, −0.8) = (3.6, 1.8)</span><span class="math-deriv__note">验算 r* · u = −3.6 + 3.6 = 0</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">‖r*‖²</span><span class="math-deriv__rhs">= 3.6² + 1.8² = 16.2</span><span class="math-deriv__note">加投影长平方 0.8 恰为 ‖v‖² = 17</span></div>
+          </div>
           <p><strong>射线边界：</strong>若只允许 <code>t ≥ 0</code>，由于 <code>t* = −0.4 &lt; 0</code> 落在区间外，最近点被截断到端点 <code>t = 0</code>（原点），平方距离变为 <code>17</code>；此时残差就是 <code>v = (4, 1)</code>，与 <code>u</code> 的点积为 <code>−2 ≠ 0</code>，不再正交。</p>
         </details>
       </div>
 
       <div class="exercise-card">
-        <div class="ex-meta">Practice 3 · 辨别长度混淆与单位缩放</div>
+        <div class="ex-meta">Practice 3 · 方向比较与单位换算</div>
         <h3>角度很大，点积却超过 1000</h3>
         <p>构造一对夹角接近 <code>90°</code>、点积却大于 <code>1000</code> 的二维向量。如果某段代码用 <code>a.dot(b) &gt; 0.95</code> 来判断“近乎同向”，该怎么修改？把坐标单位从米换成毫米时，哪些数值门槛会变、哪些判断不变？</p>
         <details class="self-check">
-          <summary>检查量纲与阈值</summary>
+          <summary>核对答案</summary>
           <p>例如 <code>a = (2000, 0)</code>，<code>b = (1, 100)</code>，点积高达 <code>2000</code>，但余弦仅约 <code>0.01</code>（约 <code>89.43°</code>）。正确做法是先用可信步长过滤掉零或极小向量，再比较归一化后的 <code>cos θ = â · b̂ &gt; 0.95</code>。米换毫米后，未归一化的点积放大 <code>10⁶</code> 倍，步长门槛需放大 <code>1000</code> 倍，而无量纲的余弦和角度阈值 <code>0.95</code> 保持不变。</p>
         </details>
       </div>
 
       <div class="exercise-card">
-        <div class="ex-meta">Practice 4 · 正交基与带符号纠偏</div>
+        <div class="ex-meta">Practice 4 · 机器人路线偏离速度</div>
         <h3>巡检机器人偏向哪侧？</h3>
         <p>世界坐标 <code>x</code> 向右、<code>y</code> 向上。机器人规划路线从 <code>(10, 4)</code> 指向 <code>(13, 8)</code>，当前实测速度为 <code>(2, 1) m/s</code>。控制器需要“沿路线前进速度”和“带左右正负号的偏离速度（以路线左侧为正方向）”。请算出这两个输出，并说明为什么只给横向速度的模长不够。</p>
         <details class="self-check">
@@ -1554,46 +1402,57 @@ bool closestPointParam(const Eigen::Vector2d&amp; track,
           <p>把任意单位向量 <code>(x, y)</code> 逆时针（向左）转 <code>90°</code> 得到 <code>(−y, x)</code>，检验 <code>x(−y) + yx = 0</code> 正交。</p>
         </details>
         <details class="self-check">
-          <summary>核对输出并重建原速度</summary>
-          <p>路线单位前向为 <code>û = (0.6, 0.8)</code>，左向单位法向量为 <code>n̂ = (−0.8, 0.6)</code>。两次点积得到前向速度 <code>2 m/s</code>、左向偏离速度 <code>−1 m/s</code>（即向路线右侧运动 <code>1 m/s</code>）。验算重建：<code>2(0.6, 0.8) − 1(−0.8, 0.6) = (2, 1)</code>。若只交付模长 <code>1</code>，就分不出横向运动朝左还是朝右；而要判断机器人此刻站在路线哪一侧，还需要当前位置。</p>
+          <summary>核对答案</summary>
+          <div class="math-deriv">
+            <div class="math-deriv__row"><span class="math-deriv__lhs">û</span><span class="math-deriv__rhs">= (13 − 10, 8 − 4) / 5 = (0.6, 0.8)</span><span class="math-deriv__note">路线单位前向</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">n̂</span><span class="math-deriv__rhs">= (−0.8, 0.6)</span><span class="math-deriv__note">左向单位法向量</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">v · û</span><span class="math-deriv__rhs">= 2 × 0.6 + 1 × 0.8 = 2 m/s</span><span class="math-deriv__note">前向速度</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">v · n̂</span><span class="math-deriv__rhs">= 2 × (−0.8) + 1 × 0.6 = −1 m/s</span><span class="math-deriv__note">左向偏离（即朝右 1 m/s）</span></div>
+            <div class="math-deriv__row"><span class="math-deriv__lhs">重建</span><span class="math-deriv__rhs">= 2(0.6, 0.8) − 1(−0.8, 0.6) = (2, 1)</span><span class="math-deriv__note">与实测速度一致</span></div>
+          </div>
+          <p>若只交付模长 <code>1</code>，就分不出横向运动朝左还是朝右；而要判断机器人此刻站在路线哪一侧，还需要当前位置。</p>
         </details>
       </div>
 
       <div class="exercise-card">
-        <div class="ex-meta">Practice 5 · 开放建模与误报 / 漏报分析</div>
+        <div class="ex-meta">Practice 5 · 腕部抖动复查规则</div>
         <h3>给腕部抖动设置复查条件</h3>
         <p>输入为带时间戳的三维肩、肘、腕坐标。请设计一条能容忍“整个人在画面里整体平移”的腕部异常复查规则，各举出一个可能产生误报（false positive）和漏报（false negative）的场景，并说明复查时应调取哪些辅助数据。</p>
         <details class="self-check">
-          <summary>参考方案与它的盲点</summary>
-          <p><strong>判别依据：</strong>先逐帧取相对向量 <code>W − E</code>，整人平移会在减法中自动抵消；再用相邻帧骨长变化率 <code>|‖W−E‖<sub>t</sub> − ‖W−E‖<sub>t−1</sub>| / Δt</code> 与稳定片段的噪声基线对比。</p>
-          <p><strong>误报例子：</strong>肘部 <code>E</code> 发生跳点但腕部正常时，骨长同样突变。<strong>漏报例子：</strong>腕部恰好沿着以 <code>E</code> 为圆心的等长圆弧瞬移时，<code>‖W − E‖</code> 不变却发生了明显跳动。复查时应同时检查肘角（由同起点的 <code>S−E</code>、<code>W−E</code> 求出，对整人刚性旋转同样不变）、关节检测置信度与原始视频帧。</p>
+          <summary>参考方案与盲点</summary>
+          <p><strong>判别依据：</strong>先逐帧取相对向量 <code>W − E</code>，整人平移会在减法中自动抵消。主线做法是把相邻帧的 <code>W − E</code> 做三帧正交分解（看 <code>s</code> 与 <code>‖b⊥‖</code>）；更直接检查骨长抖动时，可用相邻帧骨长变化率 <code>|‖W−E‖<sub>t</sub> − ‖W−E‖<sub>t−1</sub>| / Δt</code>（<code>Δt &gt; 0</code>）与稳定片段噪声基线对比。</p>
+          <p><strong>误报例子：</strong>肘部 <code>E</code> 发生跳点但腕部正常时，骨长同样突变。<strong>漏报例子：</strong>腕部恰好沿着以 <code>E</code> 为圆心的等长圆弧瞬移时，<code>‖W − E‖</code> 不变却发生了明显跳动（此时三帧正交分解反而能报警）。复查时应同时检查肘角（由同起点的 <code>S−E</code>、<code>W−E</code> 求出，对整人刚性旋转同样不变）、关节检测置信度与原始视频帧。</p>
         </details>
       </div>
     </section>
 
     <section class="takeaway" aria-labelledby="sec-takeaway">
       <h2 id="sec-takeaway">Takeaway · 给球轨迹写下一条判断规则</h2>
-      <p>同一次<a class="concept-link" data-concept="orthogonal-decomp" href="#def-decomp">正交分解</a>同时给出两个诊断量：沿上一步方向的刻度 <code>s = b · â</code> 告诉你朝前还是朝后，横向残差长度 <code>‖b − s â‖</code> 告诉你偏离原直线多远。一次原路折返完全可以有负刻度、零横偏；一次横向跳点也可能 <code>s &gt; 0</code> 但横偏很大。</p>
-      <p>先比对可信步长与噪声门槛：方向不可信时拒绝判向；方向可信时，<code>s &lt; 0</code> 或横偏过大都只<strong>标记复查</strong>、保留原始观测，再结合前后帧判断是真实反弹还是跟踪跳点。找直线上最近点用 <code>t* = (v · u) / (u · u)</code>；若轨迹是射线或线段，截断后残差未必垂直于轨道。</p>
+      <ul class="takeaway-list">
+        <li><strong>先过噪声门槛：</strong>只要上一步或下一步的长度 <code>≤ ε</code>（即 <code>‖a‖ ≤ ε</code> 或 <code>‖b‖ ≤ ε</code>），方向 <code>â</code> 与转角就不可信，直接跳过判向（零向量点积为零不等于 <code>90°</code>）。</li>
+        <li><strong>一次<a class="concept-link" data-concept="orthogonal-decomp" href="#def-decomp">正交分解</a>给齐两个量：</strong>沿线刻度 <code>s = b · â</code> 看前后，横向分量大小 <code>‖b − s â‖</code> 看偏离——原路折返可以有负刻度、零横偏，横向跳点也可能 <code>s &gt; 0</code> 但横偏很大。</li>
+        <li><strong>观察 ≠ 原因，区间 ≠ 直线：</strong><code>s &lt; 0</code> 或横偏过大只<strong>标记复查</strong>、保留原始帧再排查反弹、跳点与共享步；最近点用 <code>t* = (v · u) / (u · u)</code>，但截断到射线或线段端点后，残差未必再与 <code>u</code> 垂直。</li>
+      </ul>
       <p>下一课，我们把前、左、上多条方向的点积排成矩阵的行，一次算完多个方向的读数。</p>
     </section>
 
     <section aria-labelledby="sec-bilingual">
       <h2 id="sec-bilingual">附录 · 公式、双语术语与延伸学习</h2>
-      <p>以下用非零向量 <code>u</code>（或 <code>a</code>）表示参考方向，<code>v</code>（或 <code>b</code>）表示目标向量，严格对齐本课术语表。</p>
+      <p>以下非零向量 <code>u</code>（或 <code>a</code>）为参考方向，<code>v</code>（或 <code>b</code>）为被投影向量。</p>
       <dl>
         <dt>位移向量 · Displacement vector</dt><dd><code>d = B − A</code> — Difference between two points in the same frame; unchanged by shifting the origin.</dd>
         <dt>欧氏模长 · Norm / Euclidean norm</dt><dd><code>‖v‖ = √(∑ v<sub>i</sub>²)</code> — Euclidean length in the original units.</dd>
-        <dt>单位向量 · Unit vector / Normalized vector</dt><dd><code>û = u / ‖u‖</code> (<code>u ≠ 0</code>) — Normalize before comparing directions or reading scalar projections.</dd>
+        <dt>单位向量 · Unit vector / Normalized vector</dt><dd><code>û = u / ‖u‖</code> (<code>u ≠ 0</code>) — Unitless direction vector of length 1, obtained by dividing <code>u</code> by its norm.</dd>
         <dt>点积 · Dot product / Inner product</dt><dd><code>v · u = ∑ v<sub>i</sub>u<sub>i</sub> = ‖v‖‖u‖cos θ</code> — Combines magnitudes and directional alignment.</dd>
         <dt>余弦相似度 · Cosine similarity</dt><dd><code>v̂ · û = cos θ ∈ [−1, 1]</code> — Dot product of two normalized nonzero vectors; measures pure directional alignment.</dd>
-        <dt>正交 · Orthogonality</dt><dd><code>v · u = 0</code> — Right angle only when both vectors are nonzero.</dd>
+        <dt>正交 · Orthogonality</dt><dd><code>v · u = 0</code> — Two same-dimension vectors with zero dot product (<code>v ⊥ u</code>); equivalent to a 90° angle when both are nonzero.</dd>
         <dt>标量投影 · Scalar projection</dt><dd><code>s = v · û = (v · u) / ‖u‖</code> — Signed length along the unit reference direction.</dd>
-        <dt>向量投影 · Vector projection</dt><dd><code>v<sub>∥</sub> = s û = [(v · u) / (u · u)] u</code> — Component of <code>v</code> parallel to <code>u</code>.</dd>
+        <dt>向量投影 · Vector projection</dt><dd><code>v<sub>∥</sub> = s û</code> — Component of <code>v</code> parallel to unit direction <code>û</code>.</dd>
         <dt>正交分解 · Orthogonal decomposition</dt><dd><code>v = v<sub>∥</sub> + v<sub>⊥</sub></code>, <code>v<sub>⊥</sub> · u = 0</code> — Split into parallel and perpendicular components.</dd>
         <dt>参数 / 自由度 · Parameter / Degree of freedom</dt><dd><code>t</code> in line model <code>Q = tu</code> — Single free scalar controlling the prediction along the line.</dd>
         <dt>残差 · Residual</dt><dd><code>r(t) = v − tu</code> — Observation minus prediction; check orthogonality only on an unclamped line.</dd>
-        <dt>平方误差 · Squared error / Least squares</dt><dd><code>E(t) = ‖r(t)‖²</code> — Minimize squared residual norm (in squared observation units).</dd>
+        <dt>平方误差 · Squared error</dt><dd><code>E(t) = ‖r(t)‖²</code> — Squared Euclidean norm of the residual, in squared observation units.</dd>
+        <dt>最小二乘 · Least squares</dt><dd><code>t* = arg min<sub>t</sub> E(t)</code> — Minimizing squared residual norm; equals <code>(v · u) / (u · u)</code> on an unclamped line with <code>u ≠ 0</code>.</dd>
       </dl>
 
       <div class="ext-practice">
@@ -1611,7 +1470,7 @@ bool closestPointParam(const Eigen::Vector2d&amp; track,
       <div class="ext-practice">
         <div class="ex-meta">Verified Study Pointers</div>
         <ol>
-          <li><a href="https://www.3blue1brown.com/lessons/dot-products/#geometric-interpretation" target="_blank" rel="noopener">3Blue1Brown · Dot products and duality</a> — 对照 <em>Geometric Interpretation</em> 一节的动画，观察翻转参考方向时点积符号如何变化。</li>
+          <li><a href="https://www.3blue1brown.com/lessons/dot-products/#geometric-interpretation" target="_blank" rel="noopener">3Blue1Brown · Dot products and duality</a> — 对照 <em>Geometric Interpretation</em> 一节的动画，观察将参考方向取反（<code>u → −u</code>）时点积符号如何变化。</li>
           <li>《鸢尾花书 · 矩阵力量》— 按需复习 <a href="https://github.com/Visualize-ML/Book4_Power-of-Matrix/blob/main/Book4_Ch01_向量__矩阵力量__从加减乘除到机器学习.pdf" target="_blank" rel="noopener">第 1 章《向量》</a>、<a href="https://github.com/Visualize-ML/Book4_Power-of-Matrix/blob/main/Book4_Ch02_向量运算__矩阵力量__从加减乘除到机器学习.pdf" target="_blank" rel="noopener">第 2 章《向量运算》</a>、<a href="https://github.com/Visualize-ML/Book4_Power-of-Matrix/blob/main/Book4_Ch03_向量范数__矩阵力量__从加减乘除到机器学习.pdf" target="_blank" rel="noopener">第 3 章《向量范数》</a>，并用<a href="https://github.com/Visualize-ML/Book4_Power-of-Matrix/blob/main/Book4_Ch09_正交投影__矩阵力量__从加减乘除到机器学习.pdf" target="_blank" rel="noopener">第 9 章《正交投影》</a>复画斜轨垂足。</li>
           <li>Georgia Tech · <em>Interactive Linear Algebra</em> — 阅读 <a href="https://textbooks.math.gatech.edu/ila/projections.html" target="_blank" rel="noopener">§6.3 Orthogonal Projection</a> 看直线最近点的几何证明；后续可接 <a href="https://textbooks.math.gatech.edu/ila/least-squares.html" target="_blank" rel="noopener">§6.5 The Method of Least Squares</a>。</li>
           <li>官方 API 对照 — 查阅 <a href="https://numpy.org/doc/stable/reference/generated/numpy.dot.html" target="_blank" rel="noopener">NumPy <code>dot</code></a>、<a href="https://numpy.org/doc/stable/reference/generated/numpy.linalg.norm.html" target="_blank" rel="noopener"><code>norm</code></a> 与 Eigen 3.4 的 <a href="https://libeigen.gitlab.io/eigen/docs-3.4/classEigen_1_1MatrixBase.html#a7b43194239d11dd6579517098303e08b" target="_blank" rel="noopener"><code>dot()</code></a>、<a href="https://libeigen.gitlab.io/eigen/docs-3.4/classEigen_1_1MatrixBase.html#a5cf2fd4c57e59604fd4116158fd34308" target="_blank" rel="noopener"><code>normalized()</code></a>，核对第 08 节代码在何时拦截零步长与极小步长。</li>
@@ -1815,6 +1674,7 @@ bool closestPointParam(const Eigen::Vector2d&amp; track,
         const vPar = [scalarProj * uHat[0], scalarProj * uHat[1]];
         const vPerp = [vx - vPar[0], vy - vPar[1]];
         const normPerp = Math.hypot(vPerp[0], vPerp[1]);
+        const opposite = dot < 0 && Math.abs(ux * vy - uy * vx) < 1e-9 * Math.hypot(ux, uy) * normV;
 
         let cosTheta = normV > 0 ? dot / (normU * normV) : 0;
         cosTheta = Math.max(-1, Math.min(1, cosTheta));
@@ -1883,19 +1743,22 @@ bool closestPointParam(const Eigen::Vector2d&amp; track,
         const parColor = dot > 0 ? c.ok : dot < 0 ? c.bad : c.muted;
         projectionSwatch.style.color = parColor;
         if (Math.abs(scalarProj) > 0.04) {
-          drawArrow([0, 0], vPar, parColor, 3.2, false);
+          drawArrow([0, 0], vPar, parColor, opposite ? 4.2 : 3.2, false);
           drawLabel("v∥", [vPar[0] * 0.55, vPar[1] * 0.55], -uHat[1] * 14, -uHat[0] * 14, parColor);
         }
 
         // v_perp (from vPar to v)
         if (normPerp > 0.04) {
           const outSign = scalarProj >= 0 ? 1 : -1;
+          const [offX, offY] = normPerp < 0.65
+            ? [-(vPerp[0] / normPerp) * 20, (vPerp[1] / normPerp) * 20]
+            : [outSign * uHat[0] * 16, -outSign * uHat[1] * 16];
           drawArrow(vPar, [vx, vy], c.muted, 2.2, true);
           drawLabel(
             "v⊥",
             [(vPar[0] + vx) / 2, (vPar[1] + vy) / 2],
-            outSign * uHat[0] * 16,
-            -outSign * uHat[1] * 16,
+            offX,
+            offY,
             c.muted
           );
         }
@@ -1910,13 +1773,17 @@ bool closestPointParam(const Eigen::Vector2d&amp; track,
         ctx.fill();
         ctx.restore();
         drawLabel("û", uHat, -uHat[1] * 14, -uHat[0] * 14, c.accent);
-        drawLabel(state.multiplier === 1 ? "u" : "u ×10", [ux, uy],
+        drawLabel(state.multiplier === 1 ? "u" : "u ×10（未缩放）", [ux, uy],
           Math.abs(ux) > 4.8 ? -uHat[0] * 32 : uHat[0] * 15, -uHat[1] * 15, c.accent);
 
         // v vector
         drawArrow([0, 0], [vx, vy], c.text, 2.8, false);
-        const vNormSafe = normV > 0.1 ? normV : 1;
-        drawLabel("v", [vx, vy], (vx / vNormSafe) * 14, -(vy / vNormSafe) * 14, c.text);
+        if (normV === 0) {
+          drawLabel("v=0", [0, 0], 0, 22, c.text);
+        } else {
+          const vNormSafe = normV > 0.1 ? normV : 1;
+          drawLabel("v", [vx, vy], (vx / vNormSafe) * 14, -(vy / vNormSafe) * 14, c.text);
+        }
 
         // Draggable tip handles
         [
@@ -1937,7 +1804,6 @@ bool closestPointParam(const Eigen::Vector2d&amp; track,
 
         // Update readout
         const perpCheck = vPerp[0] * actualX + vPerp[1] * actualY;
-        const opposite = dot < 0 && Math.abs(ux * vy - uy * vx) < 1e-9 * Math.hypot(ux, uy) * normV;
         elU.textContent = `(${fmt(actualX)}, ${fmt(actualY)})  |  ‖u‖ ≈ ${fmt(normU)}`;
         elV.textContent = `(${fmt(vx)}, ${fmt(vy)})  |  ‖v‖ ≈ ${fmt(normV)}`;
         elDot.textContent = fmt(dot);
@@ -1958,22 +1824,22 @@ bool closestPointParam(const Eigen::Vector2d&amp; track,
           elBadge.textContent = "v = 0：零向量（点积恒为 0）";
         } else if (opposite) {
           elBadge.classList.add("is-neg");
-          elBadge.textContent = "完全反向，横向残差为零";
+          elBadge.textContent = "完全反向，横向分量为零";
         } else if (cosTheta < -0.99) {
           elBadge.classList.add("is-neg");
-          elBadge.textContent = "接近反向，仍有横向残差";
+          elBadge.textContent = "接近反向，仍有横向分量";
         } else if (dot === 0) {
           elBadge.classList.add("is-zero");
-          elBadge.textContent = "u · v = 0：正交 90°（无平行投影）";
+          elBadge.textContent = "v · u = 0：正交 90°（无平行投影）";
         } else if (Math.abs(cosTheta) < 0.018) {
           elBadge.classList.add("is-zero");
           elBadge.textContent = "cos θ ≈ 0：近乎正交（≈ 90°）";
         } else if (dot > 0) {
           elBadge.classList.add("is-pos");
-          elBadge.textContent = "u · v > 0：有向前分量（投影为正）";
+          elBadge.textContent = "v · u > 0：有向前分量（投影为正）";
         } else {
           elBadge.classList.add("is-neg");
-          elBadge.textContent = "u · v < 0：有向后分量（投影为负）";
+          elBadge.textContent = "v · u < 0：有向后分量（投影为负）";
         }
       }
 

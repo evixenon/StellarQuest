@@ -6,100 +6,94 @@
     displacement: {
       title: '位移向量',
       en: 'Displacement vector',
-      target: '#def-displacement',
       definition: '<code>d = B − A</code>，同一参考系下两点之差，对整体平移不变。',
-      intuition: '不管从哪出发，只要一步的横向和纵向变化相同，走法就完全相同。',
+      intuition: '不管从球场哪头出发，只要一步都是“向右 3 米、向上 4 米”，走法就完全相同。',
       boundary: '必须终点减起点（带方向）；两帧必须在同一坐标系里相减。'
     },
     norm: {
       title: '欧氏模长',
       en: 'Euclidean norm',
-      target: '#def-norm',
-      definition: '<code>‖d‖ = √(d<sub>x</sub>² + d<sub>y</sub>²)</code>，向量的欧氏长度。',
-      intuition: '这一步实际跨出的直线距离（直角边平方和开根号）。',
+      definition: '<code>‖d‖ = √(d<sub>x</sub>² + d<sub>y</sub>²)</code>（三维加 <code>d<sub>z</sub>²</code>），向量的欧氏长度。',
       boundary: '恒 ≥ 0，单位与原向量相同；模长为 0 时没有方向。'
     },
     'unit-vector': {
       title: '单位向量',
       en: 'Unit vector',
       target: '#def-unit-vector',
-      definition: '<code>d̂ = d / ‖d‖</code>，模长恒为 <code>1</code> 的纯方向向量。',
-      intuition: '把非零箭头等比例缩成刚好 1 单位长，只留纯粹朝向。',
+      definition: '<code>d̂ = d / ‖d‖</code>，模长为 <code>1</code> 的无单位方向向量；将非零向量除以自身模长即可得到与其同向的单位向量。',
       boundary: '仅对非零向量可算（不能除以 0），消去物理单位。'
     },
     'dot-product': {
       title: '点积',
       en: 'Dot product',
       target: '#def-dot-product',
-      definition: '<code>v · u = v<sub>x</sub>u<sub>x</sub> + v<sub>y</sub>u<sub>y</sub> = ‖v‖‖u‖cos θ</code>（三维加 <code>v<sub>z</sub>u<sub>z</sub></code>）。',
-      intuition: '把两者的方向对齐度与两边各自的大小全部乘在一起（如做功 <code>W = F · d</code>、误差平方 <code>r · r</code>）。',
+      definition: '<code>v · u = v<sub>x</sub>u<sub>x</sub> + v<sub>y</sub>u<sub>y</sub> = ‖v‖‖u‖cos θ</code>，两个同维实向量对应分量相乘再相加得到的标量（三维再加 <code>v<sub>z</sub>u<sub>z</sub></code>）。',
+      intuition: '斜着拉箱子做功 <code>W = F · d</code>：拉力方向越顺、拉得越远，做功越多。',
       boundary: '同时包含两边长度；只有参考向量是单位向量时才等于标量投影。'
     },
     'scalar-projection': {
       title: '标量投影',
       en: 'Scalar projection',
       target: '#def-scalar-proj',
-      definition: '<code>s = v · û = (v · u) / ‖u‖ = ‖v‖ cos θ</code>，点积在参考方向单位化时的特例。',
-      intuition: '把目标向量垂直投到参考尺上读出带正负号的影长，与参考向量本身多长无关。',
+      definition: '<code>s = v · û = (v · u) / ‖u‖</code>，向量 <code>v</code> 在非零参考方向 <code>u</code> 上的带符号投影长度（沿 <code>+û</code> 为正，沿 <code>−û</code> 为负）。',
       boundary: '参考向量未归一化时会多乘 <code>‖u‖</code>；<code>s &lt; 0</code> 只表示钝角，未必完全反向。'
     },
     'cosine-similarity': {
       title: '余弦相似度',
       en: 'Cosine similarity',
       target: '#def-cosine',
-      definition: '<code>v̂ · û = cos θ ∈ [−1, 1]</code>，两归一化向量的点积。',
-      intuition: '去掉两边各自的长度，只衡量两支箭头朝向有多一致。',
+      definition: '<code>v̂ · û = cos θ ∈ [−1, 1]</code>，两个非零向量归一化后的点积，等于两向量夹角的余弦值，与各自长度无关。',
       boundary: '<code>+1</code> 同向、<code>0</code> 垂直、<code>−1</code> 完全反向；零向量无夹角。'
     },
     orthogonality: {
       title: '正交',
       en: 'Orthogonality',
       target: '#def-orthogonal',
-      definition: '<code>v · u = 0</code>，两向量的点积为零。',
-      intuition: '投到参考轴上的垂足刚好落在零点，没有沿轴分量。',
-      boundary: '仅当两向量都非零时，才等价于夹角 <code>90°</code>。'
+      definition: '若同维向量 <code>v, u</code> 满足点积 <code>v · u = 0</code>，则称它们正交（记作 <code>v ⊥ u</code>）。当两向量均非零时，等价于夹角为 <code>90°</code>（彼此沿对方方向无投影分量）。',
+      boundary: '零向量与任意向量点积都为 <code>0</code>，但零向量无夹角。'
     },
     'vector-projection': {
       title: '向量投影',
       en: 'Vector projection',
       target: '#def-vector-proj',
-      definition: '<code>v<sub>∥</sub> = s û = [(v · u) / (u · u)] u</code>（<code>u ≠ 0</code>），沿参考方向的分量向量。',
-      intuition: '把带正负号的刻度 <code>s</code> 乘回单位方向 <code>û</code>，画出从原点到垂足的箭头。',
-      boundary: '参考向量未归一化时必须除以 <code>u · u = ‖u‖²</code>，否则会多放大 <code>‖u‖²</code> 倍。'
+      definition: '<code>v<sub>∥</sub> = s û</code>，带方向的标量投影：将标量投影 <code>s</code> 乘回单位方向 <code>û</code>，得到沿参考方向的分量向量。',
+      boundary: '参考向量未归一化时，必须先单位化得 <code>û = u / ‖u‖</code>（<code>u ≠ 0</code>），否则投影长度会按 <code>‖u‖²</code> 失真（放大或缩小）。'
     },
     'orthogonal-decomp': {
       title: '正交分解',
       en: 'Orthogonal decomposition',
       target: '#def-decomp',
-      definition: '<code>v = v<sub>∥</sub> + v<sub>⊥</sub></code>，其中 <code>v<sub>⊥</sub> = v − v<sub>∥</sub></code> 且 <code>v<sub>⊥</sub> · u = 0</code>（<code>u ≠ 0</code>）。',
-      intuition: '把一支箭头唯一拆成“沿参考轴走”和“垂直横着走”两段首尾相接的箭头。',
+      definition: '将任意向量 <code>v</code> 相对非零参考方向 <code>u</code> 唯一拆分为平行分量 <code>v<sub>∥</sub></code> 与正交分量 <code>v<sub>⊥</sub> = v − v<sub>∥</sub></code> 之和，满足 <code>v<sub>⊥</sub> · u = 0</code>。',
       boundary: '满足勾股关系 <code>‖v‖² = s² + ‖v<sub>⊥</sub>‖²</code>；<code>s &lt; 0</code> 时 <code>v<sub>∥</sub></code> 指向 <code>−û</code>。'
     },
     residual: {
       title: '残差',
       en: 'Residual',
       target: '#def-residual',
-      definition: '<code>r(t) = v − tu</code>，观测值减去模型预测值（本课取箭头 <code>Q → V</code>）。',
-      intuition: '从轨道上的候选点出发，还差哪一支箭头才够到实际测到的球心。',
-      boundary: '若改写为预测减观测，残差箭头反向但平方误差不变；残差不等于纯粹的测量噪声。'
+      definition: '<code>r(t) = v − tu</code>，在模型 <code>Q = tu</code> 下实际观测向量 <code>v</code> 与模型预测值 <code>tu</code> 之差。',
+      boundary: '既包含测量噪声，也包含模型本身的偏差；改写为预测减观测时残差反向但平方误差不变。'
     },
     'least-squares': {
       title: '最小二乘',
       en: 'Least squares',
       target: '#def-least-squares',
-      definition: '选参数 <code>t* = arg min ‖r(t)‖²</code>，使平方误差最小；过原点直线时 <code>t* = (v · u) / (u · u)</code>。',
-      intuition: '沿直线滑动候选点，只有停在垂足处，多余的沿轨偏差平方项才归零。',
+      definition: '选取参数 <code>t* = arg min<sub>t</sub> ‖r(t)‖²</code> 使平方误差最小的估计方法；过原点无限直线（<code>u ≠ 0</code>）上最优解唯一且等于 <code>(v · u) / (u · u)</code>。',
       boundary: '仅对整条无限直线且 <code>u ≠ 0</code> 保证残差与 <code>u</code> 垂直；射线或线段截断在端点时未必垂直。'
     },
     pythagoras: {
       title: '勾股定理',
       en: 'Pythagorean theorem',
-      definition: '直角三角形中，斜边平方等于两直角边平方和：<code>c = √(a² + b²)</code>；三维先算水平面对角线再与高度 <code>z</code> 合成，得 <code>√(x² + y² + z²)</code>。'
+      definition: '直角三角形中，斜边长为两直角边平方和的平方根：<code>c = √(a² + b²)</code>；三维先算水平面对角线再与高度 <code>z</code> 合成，得 <code>√(x² + y² + z²)</code>。'
     },
     cosine: {
       title: '余弦',
       en: 'Cosine (cos θ)',
       definition: '直角三角形中，锐角 <code>θ</code> 的<strong>邻边 / 斜边</strong>；钝角定义为 <code>cos θ = −cos(180° − θ) &lt; 0</code>（<code>180°</code> 时为 <code>−1</code>）。'
+    },
+    parameter: {
+      title: '参数 / 自由度',
+      en: 'Parameter · Degree of freedom',
+      definition: '直线模型 <code>Q = tu</code> 中唯一可调的无单位数 <code>t</code>。'
     }
   };
 

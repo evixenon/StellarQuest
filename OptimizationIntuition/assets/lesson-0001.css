@@ -241,6 +241,188 @@ html[data-theme="light"] {
   }
 }
 
+.def-list {
+  border-left: 2.5px solid var(--accent);
+  padding-left: 1.05rem;
+  margin: 1.25rem 0 1.45rem;
+}
+
+.def-row {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  gap: 0.25rem 1.2rem;
+  align-items: baseline;
+  padding: 0.62rem 0.25rem 0.62rem 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.def-row:first-child {
+  padding-top: 0.15rem;
+}
+
+.def-row:last-child {
+  padding-bottom: 0.15rem;
+  border-bottom: none;
+}
+
+.def-term strong {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.def-en {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.35;
+  margin-top: 0.12rem;
+}
+
+.def-formula {
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.def-eq {
+  display: table;
+  border-spacing: 0;
+}
+
+.def-eq__row {
+  display: table-row;
+}
+
+.def-eq__lhs,
+.def-eq__rhs {
+  display: table-cell;
+  vertical-align: baseline;
+  padding-bottom: 0.08rem;
+}
+
+.def-eq__lhs {
+  padding-right: 0.45em;
+  white-space: nowrap;
+}
+
+.def-eq__row:last-child .def-eq__lhs,
+.def-eq__row:last-child .def-eq__rhs {
+  padding-bottom: 0;
+}
+
+.math-deriv {
+  display: table;
+  border-collapse: collapse;
+  margin: 0.75rem 0 1.05rem 0.2rem;
+  border-left: 2px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.self-check .math-deriv,
+.micro-check .math-deriv {
+  margin: 0.55rem 0 0.7rem 0.1rem;
+  font-size: 0.9rem;
+}
+
+.math-deriv__row {
+  display: table-row;
+}
+
+.math-deriv__lhs,
+.math-deriv__rhs,
+.math-deriv__note {
+  display: table-cell;
+  vertical-align: baseline;
+  padding: 0.12rem 0;
+}
+
+.math-deriv__lhs {
+  text-align: right;
+  padding-left: 0.9rem;
+  padding-right: 0.45em;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.math-deriv__rhs {
+  white-space: nowrap;
+  padding-right: 1.2rem;
+}
+
+.math-deriv__note {
+  font-family: var(--font-sans, inherit);
+  font-size: 0.84rem;
+  color: var(--muted);
+  padding-left: 0.2rem;
+}
+
+@media (max-width: 640px) {
+  .math-deriv {
+    display: block;
+    overflow-x: auto;
+    padding-left: 0.75rem;
+  }
+  .math-deriv__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.45rem;
+    margin-bottom: 0.25rem;
+  }
+  .math-deriv__lhs {
+    padding-left: 0;
+    padding-right: 0;
+    text-align: left;
+  }
+  .math-deriv__rhs {
+    white-space: normal;
+    padding-right: 0.5rem;
+  }
+  .math-deriv__note {
+    padding-left: 0;
+  }
+}
+
+.def-note {
+  font-size: 0.87rem;
+  color: var(--muted);
+  line-height: 1.55;
+  margin-top: 0.18rem;
+}
+
+.oi-table-scroll th code {
+  white-space: nowrap;
+}
+
+.def-note code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  font-size: 0.94em;
+}
+
+@media (max-width: 640px) {
+  .def-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.22rem;
+  }
+  .def-term strong,
+  .def-en {
+    display: inline;
+  }
+  .def-en {
+    margin-left: 0.45rem;
+  }
+}
+
 #projection-legend {
   display: flex;
   flex-wrap: wrap;
@@ -357,4 +539,61 @@ main > section {
   .cue-phrase:hover .cue-icon {
     transform: none;
   }
+}
+
+/* Section 05 predict-before-click experiment cards */
+.lab-prompts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0.9rem 0 1.15rem;
+}
+
+.lab-prompt-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.72rem 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.lab-prompt-card strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 0.86rem;
+  color: var(--accent);
+  margin-bottom: 0.25rem;
+}
+
+.lab-prompt-card p {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .lab-prompts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Compact bullet list inside takeaway card */
+.takeaway-list {
+  margin: 0.6rem 0 0.95rem;
+  padding-left: 1.25rem;
+}
+
+.takeaway-list li {
+  margin-bottom: 0.45rem;
+}
+
+/* Horizontal scroll wrapper for wide tables on narrow viewports */
+.oi-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  margin: 1.25rem 0 1.5rem;
+}
+
+.oi-table-scroll > table {
+  margin: 0;
 }
